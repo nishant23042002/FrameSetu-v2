@@ -194,6 +194,28 @@ test("Inspiration brings work into focus and returns focus after viewing a photo
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
+test("creator portfolios open the chosen photo and keep navigation within the creator’s work", async ({ page, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/#creators");
+  const section = page.getByRole("region", { name: "Creators to know" });
+  const photo = section.getByRole("button", { name: /flower garland.*Bharat Thakre/ });
+  await photo.click();
+  const viewer = page.getByRole("dialog", { name: /Bharat Thakre/ });
+  await expect(viewer).toContainText("Photo 2 of 3");
+  await page.keyboard.press("ArrowRight");
+  await expect(viewer).toContainText("Photo 3 of 3");
+  await page.keyboard.press("Escape");
+  await expect(photo).toBeFocused();
+  await section.getByRole("button", { name: /View Jay Satve/ }).click();
+  const jay = page.getByRole("dialog", { name: /Jay Satve/ });
+  await expect(jay).toContainText("Photo 1 of 3");
+  await jay.getByRole("button", { name: "Previous photo" }).click();
+  await expect(jay).toContainText("Photo 3 of 3");
+  await jay.getByRole("button", { name: "Close portfolio" }).click();
+  await expect(jay).toBeHidden();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
 test("footer: preview notice and Instagram link", async ({ page, isMobile }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
