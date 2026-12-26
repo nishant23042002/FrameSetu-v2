@@ -27,7 +27,7 @@ const groups = [
   },
 ];
 
-const availableSections = new Set(["/#feed", "/#styles"]);
+const availableSections = new Set(["/#feed", "/#styles", "/#locations"]);
 const support = ["Help & support", "Report a problem", "Privacy policy", "Terms of use"];
 
 function FooterGroup({ title, defaultOpen = false, children }: { title: string; defaultOpen?: boolean; children: ReactNode }) {

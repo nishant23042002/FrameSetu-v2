@@ -219,6 +219,36 @@ test("creator portfolios open the chosen photo and keep navigation within the cr
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
+test("Locations previews a town and service without sending a request", async ({ page, isMobile }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/");
+  await page.getByRole("contentinfo").getByRole("link", { name: "Locations" }).click();
+  await expect(page).toHaveURL(/#locations$/);
+  const area = page.getByRole("region", { name: "Raigad first." });
+  const review = area.getByRole("button", { name: "Preview request" });
+  const service = area.getByRole("combobox", { name: "Service" });
+  const preview = page.getByRole("dialog", { name: "Area request" });
+  await area.getByRole("radio", { name: "Alibag" }).check();
+  await service.selectOption({ label: "Wedding Photography" });
+  await review.click();
+  await expect(preview).toContainText("Alibag, Raigad");
+  await expect(preview).toContainText("Wedding Photography");
+  await page.keyboard.press("Escape");
+  await expect(review).toBeFocused();
+  await area.getByRole("radio", { name: "Another town" }).check();
+  const town = area.getByRole("textbox", { name: "Town", exact: true });
+  await town.fill("Karjat");
+  await review.click();
+  await expect(preview).toBeHidden();
+  await area.getByRole("textbox", { name: "District" }).fill("Raigad");
+  await review.click();
+  await expect(preview).toContainText("Karjat, Raigad");
+  await preview.getByRole("button", { name: "Edit request" }).click();
+  await expect(town).toHaveValue("Karjat");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
 test("footer: preview notice and Instagram link", async ({ page, isMobile }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   if (isMobile) await page.setViewportSize({ width: 320, height: 568 });

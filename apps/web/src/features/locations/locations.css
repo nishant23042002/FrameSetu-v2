@@ -1,0 +1,423 @@
+@layer components {
+  .locations {
+    --gap: clamp(36px, 5vw, 64px);
+    max-width: 1240px;
+    margin-inline: auto;
+    padding: 0 20px var(--gap);
+    scroll-margin-top: var(--hdr-h);
+    color: var(--ink);
+    font-family: var(--font-sans);
+  }
+
+  .locations-heading {
+    border-top: 1px solid var(--line);
+    padding: var(--gap) 0 clamp(24px, 3vw, 40px);
+    text-align: center;
+  }
+
+  .locations-heading h2 {
+    font: 550 clamp(30px, 3.8vw, 48px)/1.06 var(--font-display);
+    letter-spacing: -0.045em;
+  }
+
+  .locations-heading em {
+    color: var(--accent-text);
+    font: italic 400 1.08em/1 var(--font-accent);
+    letter-spacing: -0.02em;
+  }
+
+  .locations-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+    gap: clamp(32px, 5vw, 72px);
+    align-items: center;
+  }
+
+  .locations-landscape {
+    position: relative;
+    align-self: stretch;
+    overflow: hidden;
+    border-radius: 24px;
+    background: var(--midnight);
+    box-shadow: var(--shadow-card);
+  }
+
+  .locations-landscape img {
+    object-fit: cover;
+    object-position: 55% 50%;
+  }
+
+  .locations-landscape figcaption {
+    position: absolute;
+    inset: auto 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2px 12px;
+    padding: 60px 22px 12px;
+    background: linear-gradient(transparent, rgb(8 10 12 / 0.82));
+    color: white;
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .locations-landscape figcaption > * {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .locations-landscape a {
+    min-height: 44px;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--on-midnight);
+  }
+
+  .locations-landscape a:focus-visible {
+    outline-color: white;
+  }
+
+  .area-request {
+    display: grid;
+    gap: 18px;
+    min-width: 0;
+  }
+
+  .area-request :is(input, select, button) {
+    scroll-margin-bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+
+  .area-request legend,
+  .area-preview h3 {
+    font: 550 clamp(23px, 2.2vw, 31px)/1.15 var(--font-display);
+    letter-spacing: -0.035em;
+  }
+
+  .area-towns {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 20px;
+  }
+
+  .area-request label,
+  .area-request select,
+  .locations button {
+    cursor: pointer;
+  }
+
+  .area-towns label {
+    position: relative;
+  }
+
+  .area-towns input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .area-towns span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 48px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--card);
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 500;
+    transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
+  }
+
+  .area-towns svg {
+    display: none;
+  }
+
+  .area-towns input:checked + span {
+    color: var(--accent-text);
+    border-color: currentColor;
+    background: color-mix(in srgb, var(--accent-text) 7%, var(--card));
+  }
+
+  .area-towns input:checked + span svg {
+    display: block;
+  }
+
+  .area-towns input:focus-visible + span {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 2px;
+  }
+
+  .area-other {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: fit-content;
+    min-height: 44px;
+    margin-top: 4px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  .area-other input {
+    width: 17px;
+    height: 17px;
+    accent-color: var(--accent-text);
+  }
+
+  .area-custom {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .area-custom label,
+  .area-service {
+    display: grid;
+    gap: 7px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  .area-custom input,
+  .area-service select {
+    width: 100%;
+    min-width: 0;
+    min-height: 52px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 0 15px;
+    font-size: 16px;
+    font-weight: 400;
+    background: var(--card);
+    color: var(--ink);
+  }
+
+  .area-service span {
+    position: relative;
+    min-width: 0;
+  }
+
+  .area-service select {
+    appearance: none;
+    padding-right: 42px;
+    text-overflow: ellipsis;
+  }
+
+  .area-service select:invalid {
+    color: var(--muted);
+  }
+
+  .area-service svg {
+    position: absolute;
+    top: 50%;
+    right: 14px;
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+
+  .area-action {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 52px;
+    border-radius: 999px;
+    background: var(--btn-bg);
+    color: var(--btn-fg);
+    font-size: 15px;
+    font-weight: 550;
+    transition: box-shadow 200ms ease;
+  }
+
+  .area-action svg {
+    transition: transform 200ms ease;
+  }
+
+  .area-request p,
+  .area-preview p {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .area-request p {
+    margin-top: -8px;
+    text-align: center;
+  }
+
+  .area-preview {
+    position: fixed;
+    width: min(92vw, 430px);
+    max-height: 90dvh;
+    margin: auto;
+    border-radius: 22px;
+    background: var(--card);
+    color: var(--ink);
+    overscroll-behavior: contain;
+  }
+
+  .area-preview::backdrop {
+    background: color-mix(in srgb, var(--midnight) 72%, transparent);
+  }
+
+  html:has(.area-preview[open]) {
+    overflow: hidden;
+  }
+
+  .area-preview > div {
+    padding: 28px 24px 24px;
+  }
+
+  .area-preview dl {
+    margin-block: 22px;
+    padding-block: 16px;
+    border-block: 1px solid var(--line);
+    overflow-wrap: anywhere;
+  }
+
+  .area-preview dt {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .area-preview dd + dt,
+  .area-preview .area-action {
+    margin-top: 16px;
+  }
+
+  .area-close {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--surface-2);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .locations-landscape a:hover {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .area-towns label:hover span {
+      border-color: var(--field-border);
+    }
+    .area-action:hover {
+      box-shadow: var(--shadow-lift);
+    }
+    .area-action:hover svg {
+      transform: translateX(3px);
+    }
+  }
+
+  @media (max-width: 859px) {
+    .locations {
+      --gap: var(--section-gap);
+    }
+    .locations-layout {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 24px;
+      max-width: 580px;
+      margin-inline: auto;
+    }
+    .locations-landscape {
+      aspect-ratio: 1.9;
+      border-radius: 18px;
+    }
+    .locations-landscape figcaption {
+      padding: 42px 15px 4px;
+      font-size: 13px;
+    }
+    .area-request {
+      gap: 12px;
+    }
+    .area-towns {
+      margin-top: 16px;
+    }
+  }
+
+  @media (max-width: 420px) {
+    .locations-landscape figcaption {
+      padding-bottom: 0;
+      gap: 0 6px;
+    }
+    .locations-landscape a {
+      min-height: 44px;
+      width: fit-content;
+    }
+    .area-towns span {
+      font-size: 13px;
+    }
+  }
+
+  @media (max-width: 359px) {
+    .locations {
+      padding-inline: 16px;
+    }
+    .area-towns input:checked + span svg {
+      display: none;
+    }
+    .area-request legend {
+      font-size: 20px;
+    }
+    .area-towns {
+      margin-top: 12px;
+    }
+    .area-towns span {
+      min-height: 44px;
+    }
+    .locations-heading {
+      padding-block: 24px 18px;
+    }
+    .locations-layout {
+      gap: 18px;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .locations-landscape {
+      aspect-ratio: 2.25;
+    }
+    .area-custom input,
+    .area-service select {
+      min-height: 48px;
+    }
+  }
+
+  @media (min-width: 601px) {
+    .locations {
+      padding-inline: 32px;
+    }
+  }
+
+  @media (min-width: 860px) {
+    .locations {
+      padding-inline: 40px;
+    }
+  }
+
+  @media (min-width: 1920px) {
+    .locations {
+      max-width: 1440px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .locations * {
+      transition: none;
+    }
+  }
+}
