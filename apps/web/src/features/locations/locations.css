@@ -1,118 +1,144 @@
 @layer components {
+  /* The fort fills the section. Phones get it as a tall header with the finder as a sheet over it. */
   .locations {
-    --gap: clamp(36px, 5vw, 64px);
-    max-width: 1240px;
-    margin-inline: auto;
-    padding: 0 20px var(--gap);
+    --view: 330px;
+    position: relative;
+    display: flex;
+    background: var(--card);
     scroll-margin-top: var(--hdr-h);
     color: var(--ink);
     font-family: var(--font-sans);
   }
 
-  .locations-heading {
-    border-top: 1px solid var(--line);
-    padding: var(--gap) 0 clamp(24px, 3vw, 40px);
-    text-align: center;
-  }
-
-  .locations-heading h2 {
-    font: 550 clamp(30px, 3.8vw, 48px)/1.06 var(--font-display);
-    letter-spacing: -0.045em;
-  }
-
-  .locations-heading em {
-    color: var(--accent-text);
-    font: italic 400 1.08em/1 var(--font-accent);
-    letter-spacing: -0.02em;
-  }
-
-  .locations-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
-    gap: clamp(32px, 5vw, 72px);
-    align-items: center;
-  }
-
-  .locations-landscape {
-    position: relative;
-    align-self: stretch;
-    overflow: hidden;
-    border-radius: 24px;
-    background: var(--midnight);
-    box-shadow: var(--shadow-card);
-  }
-
-  .locations-landscape img {
-    object-fit: cover;
-    object-position: 55% 50%;
-  }
-
-  .locations-landscape figcaption {
+  .locations-photo {
     position: absolute;
-    inset: auto 0 0;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 2px 12px;
-    padding: 60px 22px 12px;
-    background: linear-gradient(transparent, rgb(8 10 12 / 0.82));
-    color: white;
-    font-size: 14px;
-    font-weight: 500;
+    inset: 0 0 auto;
+    width: 100%;
+    height: var(--view);
+    object-fit: cover;
+    object-position: 56% 60%;
   }
 
-  .locations-landscape figcaption > * {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
+  .locations::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 1;
+    height: var(--view);
+    background: linear-gradient(rgb(14 14 16 / 0.55), rgb(14 14 16 / 0.05) 40%, rgb(14 14 16 / 0.78));
+    pointer-events: none;
   }
 
-  .locations-landscape a {
-    min-height: 44px;
-    font-size: 12px;
-    font-weight: 400;
-    color: var(--on-midnight);
-  }
-
-  .locations-landscape a:focus-visible {
-    outline-color: white;
-  }
-
-  .area-request {
-    display: grid;
-    gap: 18px;
+  .locations-inner {
+    position: relative;
+    z-index: 2;
+    width: 100%;
     min-width: 0;
   }
 
-  .area-request :is(input, select, button) {
+  /* An open list goes over the floating buttons, and still under the header. */
+  .locations:has([aria-expanded="true"]) .locations-inner {
+    z-index: 65;
+  }
+
+  .locations-intro {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 16px;
+    height: var(--view);
+    padding: 28px 20px 36px;
+    color: white;
+  }
+
+  .locations-intro h2 {
+    font: 550 clamp(40px, 11.8vw, 46px)/1 var(--font-display);
+    letter-spacing: -0.045em;
+  }
+
+  .locations-intro em {
+    color: #f1e4c6;
+    font: italic 400 1.14em/1 var(--font-accent);
+    letter-spacing: -0.02em;
+  }
+
+  .locations-intro h2 + p {
+    display: none;
+  }
+
+  .locations-credit {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 10px;
+    font-size: 13px;
+  }
+
+  .locations-credit > * {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+  }
+
+  .locations-credit span {
+    font-weight: 600;
+  }
+
+  .locations-credit a {
+    color: var(--on-midnight);
+  }
+
+  .locations-intro a:focus-visible {
+    outline-color: white;
+  }
+
+  .finder {
+    position: relative;
+    min-width: 0;
+    margin-top: -28px;
+    padding: 24px 16px 22px;
+    border-radius: 28px 28px 0 0;
+    background: var(--card);
+  }
+
+  .finder-card {
+    container-type: inline-size;
+    display: grid;
+    gap: 12px;
+    max-width: 520px;
+    margin-inline: auto;
+  }
+
+  .finder :is(input, button, a) {
     scroll-margin-bottom: calc(84px + env(safe-area-inset-bottom));
   }
 
-  .area-request legend,
-  .area-preview h3 {
-    font: 550 clamp(23px, 2.2vw, 31px)/1.15 var(--font-display);
-    letter-spacing: -0.035em;
+  .finder legend {
+    font: 600 22px/1.2 var(--font-display);
+    letter-spacing: -0.025em;
   }
 
-  .area-towns {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* Wrapping rows, so the last choice always fills what is left, however many towns there are. */
+  .finder-towns {
+    --columns: 3;
+    display: flex;
+    flex-wrap: wrap;
     gap: 8px;
-    margin-top: 20px;
+    margin-top: 14px;
   }
 
-  .area-request label,
-  .area-request select,
-  .locations button {
+  .finder-towns label {
+    position: relative;
+    flex: 0 0 calc((100% - (var(--columns) - 1) * 8px) / var(--columns));
     cursor: pointer;
   }
 
-  .area-towns label {
-    position: relative;
+  .finder-towns .finder-unlisted {
+    flex-grow: 1;
   }
 
-  .area-towns input {
+  .finder-towns input {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -121,137 +147,266 @@
     cursor: pointer;
   }
 
-  .area-towns span {
+  .finder-towns input + span {
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 6px;
     min-height: 48px;
+    padding-inline: 4px;
     border: 1px solid var(--line);
-    border-radius: 999px;
-    background: var(--card);
-    color: var(--muted);
+    border-radius: 14px;
     font-size: 14px;
     font-weight: 500;
+    white-space: nowrap;
     transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
   }
 
-  .area-towns svg {
-    display: none;
+  .finder-towns small {
+    font-size: 12px;
+    opacity: 0.65;
   }
 
-  .area-towns input:checked + span {
-    color: var(--accent-text);
-    border-color: currentColor;
-    background: color-mix(in srgb, var(--accent-text) 7%, var(--card));
+  .finder-towns [data-empty] input + span {
+    border-color: transparent;
+    background: var(--surface-2);
+    color: var(--muted);
   }
 
-  .area-towns input:checked + span svg {
-    display: block;
+  .finder-towns .finder-unlisted input + span {
+    border-style: dashed;
+    border-color: var(--field-border);
   }
 
-  .area-towns input:focus-visible + span {
+  .finder-towns label input:checked + span {
+    border-color: var(--btn-bg);
+    background: var(--btn-bg);
+    color: var(--btn-fg);
+  }
+
+  .finder-towns input:focus-visible + span {
     outline: 2px solid var(--accent-text);
     outline-offset: 2px;
   }
 
-  .area-other {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    width: fit-content;
-    min-height: 44px;
-    margin-top: 4px;
-    font-size: 14px;
-    color: var(--muted);
+  .finder button {
+    cursor: pointer;
   }
 
-  .area-other input {
-    width: 17px;
-    height: 17px;
-    accent-color: var(--accent-text);
-  }
-
-  .area-custom {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-  }
-
-  .area-custom label,
-  .area-service {
-    display: grid;
-    gap: 7px;
-    font-size: 14px;
-    font-weight: 500;
-    color: var(--ink);
-  }
-
-  .area-custom input,
-  .area-service select {
-    width: 100%;
-    min-width: 0;
-    min-height: 52px;
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    padding: 0 15px;
-    font-size: 16px;
-    font-weight: 400;
-    background: var(--card);
-    color: var(--ink);
-  }
-
-  .area-service span {
+  .finder-service {
     position: relative;
+  }
+
+  .finder-service > button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    min-height: 56px;
+    padding: 8px 18px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    text-align: left;
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .finder-service small {
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 400;
+  }
+
+  .finder-service svg {
+    flex: none;
+    transition: transform 200ms ease;
+  }
+
+  .finder-service [aria-expanded="true"] svg {
+    transform: rotate(180deg);
+  }
+
+  .finder-service ul {
+    position: absolute;
+    inset: calc(100% + 8px) 0 auto;
+    z-index: 3;
+    display: grid;
+    gap: 2px;
+    max-height: 320px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 8px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: var(--card);
+    box-shadow: var(--shadow-lift);
+  }
+
+  .finder-service li button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 12px;
+    text-align: left;
+    font-size: 14px;
+  }
+
+  .finder-service li button[aria-pressed="true"] {
+    background: var(--surface-2);
+    font-weight: 600;
+  }
+
+  /* One height for every answer, so picking a town never moves the card. */
+  .finder-answer {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 12px;
+    min-height: 210px;
+  }
+
+  .finder-result {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    padding: 16px;
+    border-radius: 18px;
+    background: var(--surface-2);
+  }
+
+  .finder-who {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 56px;
+  }
+
+  .finder-who > div {
     min-width: 0;
   }
 
-  .area-service select {
-    appearance: none;
-    padding-right: 42px;
-    text-overflow: ellipsis;
-  }
-
-  .area-service select:invalid {
-    color: var(--muted);
-  }
-
-  .area-service svg {
-    position: absolute;
-    top: 50%;
-    right: 14px;
-    transform: translateY(-50%);
-    pointer-events: none;
-  }
-
-  .area-action {
+  .finder-faces {
     display: flex;
+    flex: none;
+    padding-left: 12px;
+  }
+
+  .finder-faces img {
+    width: 44px;
+    height: 44px;
+    margin-left: -12px;
+    border: 2px solid var(--surface-2);
+    border-radius: 50%;
+    background: var(--surface);
+    object-fit: cover;
+  }
+
+  .finder-who p:first-child,
+  .finder-none {
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+
+  .finder-who p + p {
+    margin-top: 2px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.45;
+  }
+
+  .finder-price {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    align-content: center;
+    column-gap: 10px;
+    min-height: 44px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .finder-price strong {
+    color: var(--ink);
+    font: 600 24px/1.3 var(--font-display);
+    white-space: nowrap;
+  }
+
+  .finder-action {
+    display: flex;
+    flex: none;
     align-items: center;
-    justify-content: center;
-    gap: 10px;
+    justify-content: space-between;
+    gap: 16px;
     width: 100%;
-    min-height: 52px;
+    min-height: 56px;
+    padding: 0 8px 0 24px;
     border-radius: 999px;
     background: var(--btn-bg);
     color: var(--btn-fg);
     font-size: 15px;
-    font-weight: 550;
+    font-weight: 600;
     transition: box-shadow 200ms ease;
   }
 
-  .area-action svg {
+  .finder-action i {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--gh-2);
+    color: #0e0e10;
+  }
+
+  .finder-action svg {
     transition: transform 200ms ease;
   }
 
-  .area-request p,
-  .area-preview p {
-    color: var(--muted);
-    font-size: 13px;
-    line-height: 1.5;
+  .finder-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
   }
 
-  .area-request p {
-    margin-top: -8px;
+  .finder-fields label {
+    display: grid;
+    gap: 4px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .finder-fields input {
+    width: 100%;
+    min-width: 0;
+    min-height: 48px;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--card);
+    color: var(--ink);
+    font-size: 16px;
+  }
+
+  .finder-none {
+    text-align: center;
+  }
+
+  .finder-hint,
+  .finder-note {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.5;
     text-align: center;
   }
 
@@ -278,6 +433,11 @@
     padding: 28px 24px 24px;
   }
 
+  .area-preview h3 {
+    font: 550 clamp(23px, 2.2vw, 31px)/1.15 var(--font-display);
+    letter-spacing: -0.035em;
+  }
+
   .area-preview dl {
     margin-block: 22px;
     padding-block: 16px;
@@ -285,14 +445,22 @@
     overflow-wrap: anywhere;
   }
 
-  .area-preview dt {
-    font-size: 13px;
+  .area-preview dt,
+  .area-preview p {
     color: var(--muted);
+    font-size: 13px;
+    line-height: 1.5;
   }
 
-  .area-preview dd + dt,
-  .area-preview .area-action {
+  .area-preview dd + dt {
     margin-top: 16px;
+  }
+
+  .area-preview .finder-action {
+    justify-content: center;
+    margin-top: 16px;
+    padding-inline: 24px;
+    cursor: pointer;
   }
 
   .area-close {
@@ -305,113 +473,123 @@
     height: 44px;
     border-radius: 50%;
     background: var(--surface-2);
+    cursor: pointer;
   }
 
   @media (hover: hover) and (pointer: fine) {
-    .locations-landscape a:hover {
+    .locations-credit a:hover {
       text-decoration: underline;
       text-underline-offset: 3px;
     }
-    .area-towns label:hover span {
+    .finder-towns label:hover input:not(:checked) + span {
       border-color: var(--field-border);
     }
-    .area-action:hover {
+    .finder-service > button:hover {
+      border-color: var(--field-border);
+    }
+    .finder-service li button:hover {
+      background: var(--surface-2);
+    }
+    .finder-action:hover {
       box-shadow: var(--shadow-lift);
     }
-    .area-action:hover svg {
+    .finder-action:hover svg {
       transform: translateX(3px);
     }
   }
 
-  @media (max-width: 859px) {
-    .locations {
-      --gap: var(--section-gap);
+  @container (min-width: 440px) {
+    .finder-towns {
+      --columns: 4;
     }
-    .locations-layout {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 24px;
-      max-width: 580px;
+  }
+
+  @media (min-width: 600px) {
+    .locations {
+      --view: 420px;
+    }
+    .locations-intro {
+      padding: 40px 32px 72px;
+    }
+    .locations-intro h2 {
+      font-size: 64px;
+    }
+    .locations-intro h2 + p {
+      display: block;
+      max-width: 420px;
+      margin-top: 14px;
+      font-size: 17px;
+      line-height: 1.5;
+    }
+    .finder {
+      max-width: 600px;
+      margin: -48px auto 40px;
+      padding: 28px;
+      border-radius: 28px;
+      box-shadow: var(--shadow-lift);
+    }
+    .locations {
+      background: var(--surface);
+    }
+  }
+
+  @media (min-width: 960px) {
+    .locations {
+      min-height: clamp(720px, calc(100svh - var(--hdr-h)), 920px);
+      background: var(--midnight);
+    }
+    .locations-photo {
+      inset: 0;
+      height: 100%;
+      object-position: 42% 60%;
+    }
+    .locations::before {
+      inset: 0;
+      height: auto;
+      background: linear-gradient(90deg, rgb(14 14 16 / 0.78), rgb(14 14 16 / 0.3) 52%, rgb(14 14 16 / 0.12));
+    }
+    .locations-inner {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 460px);
+      gap: 40px;
+      max-width: 1440px;
       margin-inline: auto;
+      padding: 48px 40px 36px;
     }
-    .locations-landscape {
-      aspect-ratio: 1.9;
-      border-radius: 18px;
+    .locations-intro {
+      height: auto;
+      padding: 0;
     }
-    .locations-landscape figcaption {
-      padding: 42px 15px 4px;
-      font-size: 13px;
+    .locations-intro > div {
+      padding-top: 56px;
     }
-    .area-request {
-      gap: 12px;
+    .locations-intro h2 {
+      font-size: clamp(72px, 7.8vw, 112px);
+      line-height: 0.96;
+      letter-spacing: -0.05em;
     }
-    .area-towns {
-      margin-top: 16px;
+    .locations-intro em {
+      display: block;
     }
-  }
-
-  @media (max-width: 420px) {
-    .locations-landscape figcaption {
-      padding-bottom: 0;
-      gap: 0 6px;
-    }
-    .locations-landscape a {
-      min-height: 44px;
-      width: fit-content;
-    }
-    .area-towns span {
-      font-size: 13px;
-    }
-  }
-
-  @media (max-width: 359px) {
-    .locations {
-      padding-inline: 16px;
-    }
-    .area-towns input:checked + span svg {
-      display: none;
-    }
-    .area-request legend {
+    .locations-intro h2 + p {
+      margin-top: 24px;
       font-size: 20px;
     }
-    .area-towns {
-      margin-top: 12px;
-    }
-    .area-towns span {
-      min-height: 44px;
-    }
-    .locations-heading {
-      padding-block: 24px 18px;
-    }
-    .locations-layout {
-      gap: 18px;
+    .finder {
+      align-self: center;
+      width: 100%;
+      margin: 0;
+      padding: 28px;
+      border-radius: 32px;
+      box-shadow: 0 40px 100px -30px rgb(0 0 0 / 0.5);
     }
   }
 
-  @media (max-width: 600px) {
-    .locations-landscape {
-      aspect-ratio: 2.25;
-    }
-    .area-custom input,
-    .area-service select {
-      min-height: 48px;
-    }
-  }
-
-  @media (min-width: 601px) {
-    .locations {
-      padding-inline: 32px;
-    }
-  }
-
-  @media (min-width: 860px) {
-    .locations {
-      padding-inline: 40px;
-    }
-  }
-
-  @media (min-width: 1920px) {
-    .locations {
-      max-width: 1440px;
+  @media (min-width: 1180px) {
+    .locations-inner {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 520px);
+      gap: 48px;
+      padding-inline: 56px;
     }
   }
 

@@ -381,33 +381,57 @@ test("a finger along the lens ring turns it without moving the page, and across 
   await expect(section.getByRole("status")).toContainText("Portrait Photography");
 });
 
-test("Locations previews a town and service without sending a request", async ({ page, isMobile }) => {
+test("Locations shows who can come to a town, and what one service costs", async ({ page, isMobile }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("/");
   await page.getByRole("contentinfo").getByRole("link", { name: "Locations" }).click();
   await expect(page).toHaveURL(/#locations$/);
   const area = page.getByRole("region", { name: "Raigad first." });
-  const review = area.getByRole("button", { name: "Preview request" });
-  const service = area.getByRole("combobox", { name: "Service" });
-  const preview = page.getByRole("dialog", { name: "Area request" });
+  const service = area.getByRole("button", { name: /^Service/ });
+  const answer = area.getByRole("status");
   await area.getByRole("radio", { name: "Alibag" }).check();
-  await service.selectOption({ label: "Wedding Photography" });
-  await review.click();
-  await expect(preview).toContainText("Alibag, Raigad");
-  await expect(preview).toContainText("Wedding Photography");
+  await expect(answer).toContainText("can come to Alibag");
+  await expect(answer).toContainText("Choose a service to see prices.");
+  await service.click();
   await page.keyboard.press("Escape");
-  await expect(review).toBeFocused();
-  await area.getByRole("radio", { name: "Another town" }).check();
+  await expect(service).toHaveAttribute("aria-expanded", "false");
+  await expect(service).toBeFocused();
+  await service.click();
+  await area.getByRole("button", { name: /^Wedding Photography/ }).click();
+  await expect(service).toBeFocused();
+  await expect(answer).toContainText(/₹[\d,]+–₹[\d,]+ per event, estimated/);
+  // A town nobody brings this to says so, and offers the way out.
+  await area.getByRole("radio", { name: "Mumbai" }).check();
+  await expect(answer).toContainText("No one brings this to Mumbai yet.");
+  await area.getByRole("button", { name: "Show all services" }).click();
+  await expect(answer).toContainText("can come to Mumbai");
+  await area.getByRole("radio", { name: "Alibag" }).check();
+  await service.click();
+  await area.getByRole("button", { name: /^Wedding Photography/ }).click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await area.getByRole("link", { name: /^See \d+ creators?$/ }).click();
+  await expect(page).toHaveURL(/\/creators\?town=Alibag&service=Wedding\+Photography$/);
+});
+
+test("Locations previews an unlisted town without sending a request", async ({ page, isMobile }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/#locations");
+  const area = page.getByRole("region", { name: "Raigad first." });
+  const preview = page.getByRole("dialog", { name: "Area request" });
+  const review = area.getByRole("button", { name: "Preview request" });
+  await area.getByRole("radio", { name: "Town not listed?" }).check();
   const town = area.getByRole("textbox", { name: "Town", exact: true });
-  await town.fill("Karjat");
+  await town.fill("Mahad");
   await review.click();
   await expect(preview).toBeHidden();
   await area.getByRole("textbox", { name: "District" }).fill("Raigad");
   await review.click();
-  await expect(preview).toContainText("Karjat, Raigad");
+  await expect(preview).toContainText("Mahad, Raigad");
+  await expect(preview).toContainText("Not sure yet");
   await preview.getByRole("button", { name: "Edit request" }).click();
-  await expect(town).toHaveValue("Karjat");
+  await expect(town).toHaveValue("Mahad");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
