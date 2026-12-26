@@ -1,0 +1,48 @@
+:root {
+  --font-display: var(--font-bricolage), "Bricolage Grotesque", system-ui, sans-serif;
+  --font-sans: var(--font-geist), "Geist", system-ui, sans-serif;
+  --font-accent: var(--font-instrument), "Instrument Serif", Georgia, serif;
+}
+
+.hdr {
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: normal;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  /* Offset in-page destinations without scrolling the sticky controls into the page. */
+  main [id], main :focus-visible, footer :focus-visible {
+    scroll-margin-top: 88px;
+  }
+  .hdr :focus-visible {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 2px;
+  }
+
+  .hdr ::selection {
+    background: var(--platinum);
+    color: var(--midnight);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hdr,
+  .hdr *,
+  .hdr *::before,
+  .hdr *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

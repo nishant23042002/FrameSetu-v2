@@ -1,0 +1,99 @@
+// Creator photographs are credited directly. Stock previews link to their Pexels sources.
+// Replace with approved, credited projects when the public catalogue is available.
+export const frames = [
+  {
+    style: "Candid",
+    craft: "Photography",
+    src: "/media/hero/bharat-thakre-candid.webp",
+    alt: "A father lifts his smiling daughter into the air in a park",
+    credit: "Bharat Thakre",
+    position: "50% 0%",
+  },
+  {
+    style: "Cinematic",
+    craft: "Films",
+    src: "/media/hero/31559059.webp",
+    alt: "A couple walking along the shore at sunset",
+    credit: "Seljan Salimova",
+    source: "https://www.pexels.com/photo/romantic-couple-walking-on-sunset-beach-31559059/",
+    position: "50% 63%",
+  },
+  {
+    style: "HD Bridal",
+    craft: "Makeup",
+    src: "/media/hero/15789321.webp",
+    alt: "A bridal portrait with red fabric and gold jewellery",
+    credit: "Ajay Gill",
+    source: "https://www.pexels.com/photo/bridal-wedding-portrait-15789321/",
+    position: "50% 32%",
+  },
+  {
+    style: "Editorial",
+    craft: "Photography",
+    src: "/media/hero/jay-satve-editorial.webp",
+    alt: "A woman in a red sari and gold jewellery poses in warm light",
+    credit: "Jay Satve",
+    position: "50% 40%",
+  },
+  {
+    style: "Wedding films",
+    craft: "Films",
+    src: "/media/hero/36248931.webp",
+    alt: "A wedding couple beneath hanging lights at night",
+    credit: "Deepak Sharma",
+    source: "https://www.pexels.com/photo/romantic-indian-wedding-couple-portrait-at-night-36248931/",
+    position: "50% 48%",
+  },
+  {
+    style: "Natural Makeup",
+    craft: "Makeup",
+    src: "/media/hero/32427370.webp",
+    alt: "A makeup artist applying a finishing touch beside a window",
+    credit: "Alexander Mass",
+    source: "https://www.pexels.com/photo/bridal-makeup-preparation-in-soft-lighting-32427370/",
+    position: "50% 40%",
+  },
+  {
+    style: "Traditional",
+    craft: "Photography",
+    src: "/media/hero/bharat-thakre-traditional.webp",
+    alt: "A couple in traditional wedding attire embrace under warm lights",
+    credit: "Bharat Thakre",
+    position: "50% 58%",
+  },
+  {
+    style: "Behind the scenes",
+    craft: "Films",
+    src: "/media/hero/5652622.webp",
+    alt: "A videographer holding a camera on a stabiliser",
+    credit: "Nur Andi Ravsanjani Gusma",
+    source: "https://www.pexels.com/photo/side-view-of-a-videographer-holding-a-camera-5652622/",
+    position: "60% 50%",
+  },
+  {
+    style: "Glam Makeup",
+    craft: "Makeup",
+    src: "/media/hero/30495792.webp",
+    alt: "A bride in a red and gold ensemble with dramatic eye makeup",
+    credit: "AMA International Academy",
+    source: "https://www.pexels.com/photo/elegant-indian-bridal-portrait-in-traditional-attire-30495792/",
+    position: "50% 30%",
+  },
+] as const;
+
+export type Frame = (typeof frames)[number];
+export type Craft = Frame["craft"];
+
+/** Draw every frame once per round. Keep the last two out of the next round's first two slots. */
+export function shuffledRound(previous: readonly Frame[] = []): Frame[] {
+  const pool: Frame[] = [...frames];
+  const result: Frame[] = [];
+  while (pool.length) {
+    const recent = [...previous.slice(-2), ...result].slice(-2);
+    const candidates = pool.filter((frame) => !recent.includes(frame));
+    const pick = candidates[Math.floor(Math.random() * candidates.length)]!;
+    result.push(pick);
+    pool.splice(pool.indexOf(pick), 1);
+  }
+  return result;
+}

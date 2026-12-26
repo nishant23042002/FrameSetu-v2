@@ -1,0 +1,79 @@
+/* Shared surfaces, typography colours and interaction states for both themes. */
+:root,
+[data-theme="light"] {
+  /* Silver Print: gallery white, true black and one kumkum red, so creators' photos supply the colour. */
+  color-scheme: light;
+  --surface: #f7f7f6;
+  --surface-2: #ececea;
+  --card: #ffffff;
+  --ink: #0e0e10;
+  --muted: #56565a;
+  --accent-text: #a1201c;
+  --bracket: #b58b58;
+  --line: rgb(14 14 16 / 0.13);
+  --field-border: rgb(14 14 16 / 0.55);
+  --btn-bg: #0e0e10;
+  --btn-fg: #ffffff;
+  --danger: #a3262a;
+  --ok: #1f6b4a;
+  --warn: #8a5a00;
+  --footer-light: rgb(14 14 16 / 0.04);
+}
+
+[data-theme="dark"] {
+  /* Silver Print in negative: gallery white on near-black, with the kumkum red lifted so it reads. */
+  color-scheme: dark;
+  --surface: #151619;
+  --surface-2: #1d1e22;
+  --card: #25262b;
+  --ink: #f7f7f6;
+  --muted: #b9b9bb;
+  --accent-text: #f4736d;
+  --bracket: #d1ae7c;
+  --line: rgb(247 247 246 / 0.15);
+  --field-border: rgb(247 247 246 / 0.55);
+  --btn-bg: #f7f7f6;
+  --btn-fg: #0e0e10;
+  --danger: #ff9aa0;
+  --ok: #7fd1a7;
+  --warn: #e8b04a;
+  --footer-light: rgb(255 255 255 / 0.04);
+}
+
+:root {
+  --midnight: #151619;
+  --on-midnight: #f6f3ed;
+  --mist: #d6d4d0;
+  --platinum: #b8b7b4;
+}
+
+/*
+ * Golden hour: the only metal is the logo's own gold, in both themes. Decoration only (progress line, button
+ * glow, focus rings on dark): never a text colour, so it has no contrast pairs to hold.
+ */
+:root {
+  --gh-1: #f1e4c6;
+  --gh-2: #d1ae7c;
+  --gh-3: #b58b58;
+  --golden-hour: linear-gradient(100deg, var(--gh-1) 0%, var(--gh-2) 52%, var(--gh-3) 100%);
+}
+
+/* One shadow for every card on the site, so they all sit the same height above the page: a soft, short drop
+   (--shadow-card), a bit more when lifted by hover or when it is the card in front (--shadow-lift), and the
+   large panels that stack (--shadow-panel). The inset line is the card's bright top edge. */
+:root {
+  --shadow-card: 0 8px 18px -15px rgb(10 18 36 / 0.34);
+  --shadow-lift: 0 16px 30px -22px rgb(10 18 36 / 0.46);
+  --shadow-panel: 0 -4px 14px -12px rgb(10 18 36 / 0.18), 0 12px 24px -20px rgb(10 18 36 / 0.26);
+}
+
+/* One small label for every card on the site (number, role, "Demo data", counts): the same size, type,
+   dark glass and edge line everywhere, sitting the same distance from the corner. */
+:root {
+  --label-pad: 4px 9px;
+  --label-fs: 10px;
+  --label-ls: 0.12em;
+  --label-bg: rgb(10 18 36 / 0.6);
+  --label-line: 1px solid rgb(255 255 255 / 0.22);
+  --label-inset: 10px;
+}

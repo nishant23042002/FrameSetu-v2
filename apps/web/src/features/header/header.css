@@ -1,0 +1,1934 @@
+/*
+ * Header (fresh redesign, 2026-12). Nothing here is final.
+ *
+ * A flat bar docked to the top, with the logo in the middle. Clear over the page at the top, frosted glass
+ * once you scroll, with a golden-hour reading line along its bottom edge. From 1100px the links sit on the
+ * left ("Discover" opens a glass panel that drops from the bar) and search, theme, shortlist and Join on the
+ * right. Below that the left holds the menu button and a full-screen menu carries the links. Footprint:
+ * 60px on phones, 76px from 561px, so nothing below it moves.
+ *
+ * Rules this file follows:
+ *  - Motion uses transform and opacity (the Discover panel uses a clip-path), with strong custom
+ *    curves, never ease-in or linear (except the spinning ring, which is constant motion).
+ *  - Blur is used only on fixed layers (bar, panel, menu, palette), never on scrolling content.
+ *  - Glass colours are written as rgb(r g b / a) so tests/unit/glass-contrast.test.ts can read them and
+ *    check text contrast against the worst backdrops (pure white and pure black behind the glass).
+ *  - Hover effects only where hover exists; reduced motion and reduced transparency are respected.
+ */
+
+@property --hdr-a {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@property --vt-r {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+/* ---------- glass tokens (both themes) ---------- */
+:root,
+[data-theme="light"] {
+  --hdr-glass: rgb(247 247 246 / 0.8);
+  --hdr-glass-strong: rgb(247 247 246 / 0.94);
+  --hdr-sheet: var(--surface);
+  --hdr-edge: rgb(14 14 16 / 0.1);
+  --hdr-hi: rgb(255 255 255 / 0.75);
+  --hdr-fill: rgb(14 14 16 / 0.06);
+  --hdr-fill-2: rgb(14 14 16 / 0.1);
+  --hdr-tile: rgb(255 255 255 / 0.6);
+  --hdr-shadow: 0 34px 60px -30px rgb(14 14 16 / 0.4);
+  --hdr-scrim: rgb(14 14 16 / 0.34);
+  --hdr-glow: rgb(209 174 124 / 0.5);
+  --hdr-wash-a: rgb(209 174 124 / 0.16);
+  --hdr-wash-b: rgb(14 14 16 / 0.04);
+}
+[data-theme="dark"] {
+  --hdr-glass: rgb(21 22 25 / 0.8);
+  --hdr-glass-strong: rgb(21 22 25 / 0.94);
+  --hdr-sheet: var(--surface);
+  --hdr-edge: rgb(255 255 255 / 0.11);
+  --hdr-hi: rgb(255 255 255 / 0.1);
+  --hdr-fill: rgb(255 255 255 / 0.07);
+  --hdr-fill-2: rgb(255 255 255 / 0.13);
+  --hdr-tile: rgb(255 255 255 / 0.05);
+  --hdr-shadow: 0 38px 70px -28px rgb(0 0 0 / 0.8);
+  --hdr-scrim: rgb(0 0 0 / 0.62);
+  --hdr-glow: rgb(209 174 124 / 0.42);
+  --hdr-wash-a: rgb(209 174 124 / 0.14);
+  --hdr-wash-b: rgb(255 255 255 / 0.04);
+}
+
+@layer components {
+  /* ---------- frame of the header ---------- */
+  .hdr {
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+    --hdr-h: 60px;
+    position: sticky;
+    top: 0;
+    z-index: 70; /* above the tab bar (55), tray (55) and hero suggestions (60); below toasts (120) */
+    height: var(--hdr-h);
+  }
+  @media (min-width: 561px) {
+    .hdr {
+      --hdr-h: 76px;
+    }
+  }
+
+  .hdr-bar {
+    position: absolute;
+    inset: 0;
+    z-index: 2; /* above the full-screen menu (1) */
+    isolation: isolate;
+    color: var(--ink);
+    box-shadow: inset 0 -1px var(--hdr-edge);
+  }
+  /* The glass fades in on scroll and while either navigation panel is open. */
+  .hdr-bar::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(180deg, var(--hdr-glass-strong), var(--hdr-glass));
+    -webkit-backdrop-filter: blur(24px) saturate(1.8);
+    backdrop-filter: blur(24px) saturate(1.8);
+    box-shadow: inset 0 1px 0 var(--hdr-hi);
+    opacity: 0;
+    transition: opacity 340ms var(--ease-out);
+  }
+  .hdr-bar[data-scrolled]::before,
+  .hdr-bar[data-drop]::before,
+  html[data-menu-open] .hdr-bar::before {
+    opacity: 1;
+  }
+  @media (prefers-reduced-transparency: no-preference) {
+    @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+      html[data-menu-open] .hdr-bar::before {
+        background: color-mix(in srgb, var(--hdr-glass) 84%, transparent);
+      }
+    }
+  }
+
+  /* The golden-hour reading line. Its length is set from the script as you scroll. */
+  .hdr-progress {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    z-index: 3;
+    height: 2px;
+    background: var(--golden-hour);
+    box-shadow: 0 0 14px var(--hdr-glow);
+    transform: scaleX(0);
+    transform-origin: left center;
+    opacity: 0;
+    transition: opacity 300ms var(--ease-out);
+    pointer-events: none;
+  }
+  .hdr-bar[data-scrolled] .hdr-progress {
+    opacity: 1;
+  }
+
+  /* Three zones: left, logo, right. The outer two share the space left over, so the logo is truly centred. */
+  .hdr-in {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    column-gap: 8px;
+    height: 100%;
+    max-width: 1240px; /* the page's own width, so the bar lines up with the sections below */
+    margin-inline: auto;
+    padding-inline: 8px; /* 8 + half the 44px button's spare = the page's 20px edge */
+  }
+  @media (min-width: 561px) {
+    .hdr-in {
+      padding-inline: 12px;
+    }
+  }
+  @media (min-width: 1100px) {
+    .hdr-in {
+      padding-inline: 40px;
+      column-gap: 24px;
+    }
+  }
+  @media (min-width: 1920px) {
+    .hdr-in {
+      max-width: 1440px;
+    }
+  }
+  .hdr-left,
+  .hdr-right {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    /* The two sides settle in from just above when the page opens (the logo is busy typing itself out). */
+    animation: hdr-in 480ms var(--ease-out) backwards;
+  }
+  @keyframes hdr-in {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+  .hdr-left {
+    justify-self: start;
+  }
+  .hdr-right {
+    justify-self: end;
+    gap: 2px;
+  }
+  @media (min-width: 1100px) {
+    .hdr-right {
+      gap: 8px;
+    }
+  }
+
+  /* ---------- logo ---------- */
+  .hdr-logo {
+    display: block;
+    flex: none;
+    width: 158px;
+    border-radius: 6px;
+    transform-origin: 50% 50%;
+    transition: transform 520ms var(--ease-out);
+    -webkit-tap-highlight-color: transparent;
+  }
+  @media (max-width: 359px) {
+    .hdr-logo {
+      width: 128px;
+    }
+  }
+  @media (min-width: 561px) {
+    .hdr-logo {
+      width: 196px;
+    }
+  }
+  @media (min-width: 1100px) {
+    .hdr-logo {
+      width: 224px;
+    }
+  }
+  @media (min-width: 1440px) {
+    .hdr-logo {
+      width: 244px;
+    }
+  }
+  .hdr-logo:focus-visible {
+    outline-offset: 8px;
+  }
+  .hdr-bar[data-scrolled] .hdr-logo {
+    transform: scale(0.86);
+  }
+
+  /* ---------- round icon buttons ---------- */
+  .hdr-ico {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+    transition:
+      background-color 220ms var(--ease-out),
+      transform 160ms var(--ease-out);
+    -webkit-tap-highlight-color: transparent;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .hdr-ico:hover {
+      background: var(--hdr-fill);
+    }
+  }
+  .hdr-ico:active {
+    transform: scale(0.94);
+  }
+
+  /* Menu button: two bars that fold into a cross. Narrow screens only. */
+  .hdr-bars {
+    position: relative;
+    display: block;
+    width: 20px;
+    height: 20px;
+  }
+  .hdr-bars i {
+    position: absolute;
+    left: 1px;
+    top: 9.25px;
+    width: 18px;
+    height: 1.5px;
+    border-radius: 2px;
+    background: currentColor;
+    transition: transform 420ms var(--ease-out);
+  }
+  .hdr-bars i:nth-child(1) {
+    transform: translate(0, -2.75px) rotate(0) scaleX(1);
+  }
+  .hdr-bars i:nth-child(2) {
+    transform: translate(-2.7px, 2.75px) rotate(0) scaleX(0.7);
+  }
+  .hdr-menu[aria-expanded="true"] .hdr-bars i:nth-child(1) {
+    transform: translate(0, 0) rotate(45deg) scaleX(1);
+  }
+  .hdr-menu[aria-expanded="true"] .hdr-bars i:nth-child(2) {
+    transform: translate(0, 0) rotate(-45deg) scaleX(1);
+  }
+  @media (min-width: 1100px) {
+    .hdr-menu {
+      display: none;
+    }
+  }
+
+  /* Theme button: one picture that morphs. The sun's disc swells and a second disc slides in to carve it into a
+     crescent, the rays spin away and two stars come out; going back reverses it. */
+  .hdr-theme {
+    display: inline-flex;
+  }
+  .hdr-theme-ico {
+    display: block;
+    width: 22px;
+    height: 22px;
+  }
+  .theme-svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .theme-svg {
+    --morph: cubic-bezier(0.45, 0, 0.15, 1); /* a gentler curve than the rest, so the change can be watched */
+  }
+  .theme-svg .core {
+    r: 5px;
+    transition: r 760ms var(--morph);
+  }
+  .theme-svg .cut {
+    cx: 27px;
+    cy: -3px;
+    transition:
+      cx 760ms var(--morph),
+      cy 760ms var(--morph);
+  }
+  .theme-svg .rays {
+    transform-origin: 12px 12px;
+    transition:
+      transform 760ms var(--morph),
+      opacity 420ms var(--ease-out);
+  }
+  .theme-svg .star {
+    transform-box: fill-box;
+    transform-origin: center;
+    opacity: 0;
+    transform: scale(0.2) rotate(-50deg);
+    transition:
+      transform 620ms var(--ease-out),
+      opacity 300ms var(--ease-out);
+  }
+  [data-theme="dark"] .theme-svg .core {
+    r: 7.4px;
+  }
+  [data-theme="dark"] .theme-svg .cut {
+    cx: 16.2px;
+    cy: 8.6px;
+  }
+  [data-theme="dark"] .theme-svg .rays {
+    opacity: 0;
+    transform: rotate(80deg) scale(0.3);
+  }
+  [data-theme="dark"] .theme-svg .star {
+    opacity: 1;
+    transform: none;
+    transition-delay: 260ms;
+  }
+  [data-theme="dark"] .theme-svg .star.b {
+    transition-delay: 380ms;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    :root:not([data-theme="dark"]) .hdr-ico:hover .theme-svg .rays {
+      transform: rotate(30deg);
+    }
+  }
+  /* While the theme changes everything else stops animating (so no colour or shadow is caught half way in the
+     snapshot), except this picture, which is meant to move. */
+  html[data-theme-switching] *,
+  html[data-theme-switching] *::before,
+  html[data-theme-switching] *::after {
+    transition: none !important;
+  }
+  html[data-theme-switching] .theme-svg * {
+    transition:
+      r 760ms var(--morph),
+      cx 760ms var(--morph),
+      cy 760ms var(--morph),
+      transform 760ms var(--morph),
+      opacity 420ms var(--ease-out) !important;
+  }
+
+  /* Search uses an icon on small screens and a labelled pill from 1920px. */
+  .hdr-search .lbl,
+  .hdr-search kbd {
+    display: none;
+  }
+  @media (min-width: 1920px) {
+    .hdr-search {
+      width: auto;
+      gap: 10px;
+      padding: 0 12px 0 14px;
+      background: var(--hdr-fill);
+      box-shadow: inset 0 0 0 1px var(--hdr-edge);
+    }
+    .hdr-search .lbl {
+      display: inline;
+      font: 500 14px/1 var(--font-sans);
+    }
+    .hdr-search kbd {
+      display: inline-flex;
+      padding: 4px 6px;
+      border-radius: 6px;
+      box-shadow: inset 0 0 0 1px var(--hdr-edge);
+      color: var(--muted);
+      font: 500 11px/1 var(--font-sans);
+    }
+    /* Drawn from data-hint so it is not part of the button's text (WCAG 2.5.3, Label in Name). */
+    .hdr-search kbd::before {
+      content: attr(data-hint);
+    }
+  }
+
+  /* Shortlist: a bookmark that fills with gold once something is saved. The words and count are always
+     in the accessible name; they are shown from 700px. Phones have it in the tab bar instead. */
+  .hdr-chip {
+    position: relative;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex: none;
+    min-width: 44px;
+    height: 44px;
+    padding: 0 10px;
+    border-radius: 999px;
+    color: var(--ink);
+    text-decoration: none;
+    transition:
+      background-color 220ms var(--ease-out),
+      transform 160ms var(--ease-out);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .hdr-chip svg {
+    transition:
+      transform 480ms cubic-bezier(0.34, 1.56, 0.64, 1),
+      fill 320ms var(--ease-out);
+  }
+  .hdr-chip[data-n] svg {
+    fill: var(--gh-2);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .hdr-chip:hover {
+      background: var(--hdr-fill);
+    }
+    .hdr-chip:hover svg {
+      transform: translateY(-2px) rotate(-6deg);
+    }
+  }
+  .hdr-chip:active {
+    transform: scale(0.95);
+  }
+  .hdr-chip .cnt {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .hdr-chip-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .hdr-chip b {
+    font: 600 13px/1 var(--font-sans);
+    font-variant-numeric: tabular-nums;
+  }
+  @media (min-width: 561px) {
+    .hdr-chip {
+      display: inline-flex;
+    }
+  }
+  @media (min-width: 700px) {
+    .hdr-chip {
+      padding: 0 14px 0 12px;
+      box-shadow: inset 0 0 0 1px var(--hdr-edge);
+    }
+    .hdr-chip .cnt {
+      position: static;
+      width: auto;
+      height: auto;
+      overflow: visible;
+      clip-path: none;
+    }
+  }
+
+  /* Join: a pill with an arrow in a golden-hour circle. On hover a golden ring spins around it. */
+  .hdr-cta {
+    display: none;
+  }
+  @media (min-width: 1100px) {
+    .hdr-cta {
+      display: inline-flex;
+    }
+  }
+  .hdr-cta {
+    position: relative;
+    align-items: center;
+    gap: 12px;
+    flex: none;
+    height: 44px;
+    padding: 0 6px 0 18px;
+    border-radius: 999px;
+    color: var(--btn-fg);
+    font: 600 14px/1 var(--font-sans);
+    letter-spacing: -0.005em;
+    text-decoration: none;
+    white-space: nowrap;
+    isolation: isolate;
+    transition:
+      transform 200ms var(--ease-out),
+      box-shadow 360ms var(--ease-out);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .hdr-cta::before {
+    content: "";
+    position: absolute;
+    inset: -2px;
+    z-index: -2;
+    border-radius: inherit;
+    background: conic-gradient(from var(--hdr-a), var(--gh-1), var(--gh-2), var(--gh-3), var(--gh-1));
+    opacity: 0;
+    transition: opacity 360ms var(--ease-out);
+    animation: hdr-spin 3.4s linear infinite paused;
+  }
+  .hdr-cta::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--btn-bg);
+  }
+  .hdr-cta .arr {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--golden-hour);
+    color: var(--midnight);
+    transition: transform 460ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .hdr-cta .arr svg {
+    transition: transform 380ms var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .hdr-cta:hover {
+      box-shadow: 0 10px 34px -10px var(--hdr-glow);
+    }
+    .hdr-cta:hover::before {
+      opacity: 1;
+      animation-play-state: running;
+    }
+    .hdr-cta:hover .arr {
+      transform: scale(1.08);
+    }
+    .hdr-cta:hover .arr svg {
+      transform: translateX(2px);
+    }
+  }
+  .hdr-cta:active {
+    transform: scale(0.97);
+  }
+  @keyframes hdr-spin {
+    to {
+      --hdr-a: 360deg;
+    }
+  }
+
+  /* ---------- links ---------- */
+  .hdr-nav {
+    display: none;
+  }
+  @media (min-width: 1100px) {
+    .hdr-nav {
+      display: block;
+    }
+  }
+  .hdr-links {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 0 -14px; /* the first label lines up with the page edge */
+    padding: 0;
+    list-style: none;
+  }
+  .hdr-links > li {
+    position: relative;
+    z-index: 1;
+    list-style: none;
+  }
+  /* The spotlight: a piece of glass that glides to the hovered or focused link. */
+  .hdr-links > li.hdr-spot {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    z-index: 0;
+    width: var(--sw, 0);
+    height: 44px;
+    margin-top: -22px;
+    border-radius: 999px;
+    background: var(--hdr-fill);
+    box-shadow:
+      inset 0 0 0 1px var(--hdr-edge),
+      inset 0 1px 0 var(--hdr-hi);
+    opacity: 0;
+    transform: translateX(var(--sx, 0));
+    transition:
+      transform 420ms var(--ease-out),
+      width 420ms var(--ease-out),
+      opacity 220ms var(--ease-out);
+    pointer-events: none;
+  }
+  .hdr-links[data-hover] > li.hdr-spot {
+    opacity: 1;
+  }
+  /* The first placement appears in place instead of gliding in from the corner. */
+  .hdr-links[data-snap] > li.hdr-spot {
+    transition: opacity 220ms var(--ease-out);
+  }
+
+  .hdr-link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 44px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: color-mix(in srgb, var(--ink) 88%, transparent);
+    font: 500 15px/1 var(--font-sans);
+    letter-spacing: -0.005em;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color 220ms var(--ease-out);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .hdr-link:hover,
+  .hdr-link[aria-current],
+  .hdr-link[aria-expanded="true"],
+  .hdr-link[data-current] {
+    color: var(--ink);
+  }
+  /* The label rolls up and a copy rolls in from below. */
+  .hdr-roll {
+    position: relative;
+    display: block;
+    height: 1.3em;
+    overflow: hidden;
+    line-height: 1.3;
+  }
+  .hdr-roll > span {
+    display: block;
+    transition: transform 440ms var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .hdr-link:hover .hdr-roll > span,
+    .hdr-link:focus-visible .hdr-roll > span {
+      transform: translateY(-100%);
+    }
+  }
+  .hdr-link .chev {
+    margin-right: -4px;
+    opacity: 0.7;
+    transition: transform 420ms var(--ease-out);
+  }
+  .hdr-link[aria-expanded="true"] .chev {
+    transform: rotate(180deg);
+  }
+  /* A golden dot marks the section you are reading, or the page you are on. */
+  .hdr-link::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 4px;
+    width: 5px;
+    height: 5px;
+    margin-left: -2.5px;
+    border-radius: 50%;
+    background: var(--golden-hour);
+    box-shadow: 0 0 10px var(--hdr-glow);
+    transform: scale(0);
+    transition: transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .hdr-link[aria-current]::after,
+  .hdr-link[data-current]::after {
+    transform: scale(1);
+  }
+
+  /* ---------- the Discover panel ---------- */
+  .hdr-mega {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    z-index: 1;
+    visibility: hidden;
+    pointer-events: none;
+    background: var(--hdr-glass-strong);
+    -webkit-backdrop-filter: blur(28px) saturate(1.6);
+    backdrop-filter: blur(28px) saturate(1.6);
+    box-shadow:
+      inset 0 -1px 0 var(--hdr-edge),
+      var(--hdr-shadow);
+    /* The glass is wiped open from the top and shut again, never faded: a blurred pane that is half see-through
+       shows the page's own text sharp behind it for a moment, which reads as a flash. The sides and bottom are
+       left open past the edge so the shadow is not cut. */
+    clip-path: inset(0 -80px 100% -80px);
+    transition:
+      clip-path 220ms var(--ease-out),
+      visibility 0s linear 220ms;
+  }
+  .hdr-bar[data-drop] .hdr-mega {
+    visibility: visible;
+    pointer-events: auto;
+    clip-path: inset(0 -80px -140px -80px);
+    transition:
+      clip-path 380ms var(--ease-out),
+      visibility 0s;
+  }
+  /* What is on the glass settles in just behind the wipe, one piece after another. */
+  .hdr-mega-intro > *,
+  .hdr-tiles > li {
+    opacity: 0;
+    transform: translateY(-12px);
+    transition:
+      opacity 120ms var(--ease-out),
+      transform 120ms var(--ease-out);
+  }
+  .hdr-bar[data-drop] .hdr-mega-intro > *,
+  .hdr-bar[data-drop] .hdr-tiles > li {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 420ms var(--ease-out),
+      transform 620ms var(--ease-out);
+    transition-delay: calc(60ms + var(--i, 0) * 30ms);
+  }
+  .hdr-mega-intro > :nth-child(2) {
+    --i: 1;
+  }
+  .hdr-mega-intro > :nth-child(3) {
+    --i: 2;
+  }
+  @media (max-width: 1099px) {
+    .hdr-mega {
+      display: none;
+    }
+  }
+  .hdr-mega-in {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 6.5fr);
+    gap: clamp(30px, 3.5vw, 56px);
+    max-height: calc(100dvh - var(--hdr-h));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    max-width: 1240px;
+    margin-inline: auto;
+    padding: 26px 40px 30px;
+  }
+  @media (min-width: 1920px) {
+    .hdr-mega-in {
+      max-width: 1440px;
+    }
+  }
+  .hdr-mega-intro {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 6px 0;
+  }
+  .hdr-mega-title {
+    margin: 0 0 12px;
+    font: 600 clamp(38px, 3.6vw, 50px) / 1 var(--font-display);
+    letter-spacing: -0.035em;
+  }
+  .hdr-mega-title em {
+    color: var(--accent-text);
+    font-family: var(--font-accent);
+    font-size: 1.1em;
+    font-style: italic;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+  }
+  .hdr-mega-lead {
+    max-width: 25em;
+    margin: 0;
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  .hdr-mega-pop {
+    margin-top: 28px;
+  }
+  .hdr-mega-pop > p {
+    margin: 0 0 10px;
+    color: var(--muted);
+    font: 600 11px/1 var(--font-sans);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+  .hdr-mega-pop > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .hdr-pop {
+    min-height: 38px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--hdr-fill);
+    box-shadow: inset 0 0 0 1px var(--hdr-edge);
+    color: var(--ink);
+    font: 500 13px/1 var(--font-sans);
+    cursor: pointer;
+    transition:
+      background-color 220ms var(--ease-out),
+      transform 160ms var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .hdr-pop:hover {
+      background: var(--hdr-fill-2);
+    }
+  }
+  .hdr-pop:active {
+    transform: scale(0.96);
+  }
+
+  .hdr-tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: minmax(154px, 1fr);
+    gap: 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .hdr-tiles > li {
+    display: flex;
+  }
+  .hdr-tiles .hdr-frame {
+    padding: 14px 16px;
+  }
+  .hdr-tiles .fr-photo {
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    background-repeat: no-repeat;
+  }
+  .hdr-tiles .fr-t {
+    font-size: 22px;
+  }
+  .hdr-tiles .fr-d {
+    margin-top: 4px;
+    font-size: 13.5px;
+  }
+  .hdr-tiles .fr-top::before {
+    background: linear-gradient(180deg,
+      rgb(10 10 14 / 0.5), transparent 30%,
+      rgb(10 10 14 / 0.52) 62%, rgb(10 10 14 / 0.9));
+  }
+  /* Keep the desktop photos out of the initial page load. */
+  .hdr-bar:not([data-drop]) .hdr-tiles .fr-photo {
+    display: none;
+  }
+  @media (max-width: 1199px) {
+    .hdr-pop {
+      padding-inline: 10px;
+    }
+  }
+  @media (min-width: 1100px) and (max-height: 510px) {
+    .hdr-mega-in {
+      padding-block: 16px;
+    }
+    .hdr-tiles {
+      grid-auto-rows: minmax(124px, 1fr);
+    }
+    .hdr-tiles .fr-d {
+      display: none;
+    }
+    .hdr-mega-pop {
+      margin-top: 16px;
+    }
+  }
+
+  /* ---------- full-screen menu (below 1100px) ---------- */
+  html[data-menu-open] {
+    overflow: hidden;
+  }
+  .hdr-sheet {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    background:
+      radial-gradient(760px circle at 88% -8%, var(--hdr-wash-a), transparent 62%),
+      radial-gradient(640px circle at 4% 104%, var(--hdr-wash-b), transparent 60%),
+      linear-gradient(transparent, var(--hdr-sheet) var(--hdr-h));
+    visibility: hidden;
+    pointer-events: none;
+    opacity: 0;
+    contain: paint;
+    transition: opacity 160ms var(--ease-out), visibility 0s 160ms;
+  }
+  .hdr-sheet[data-open] {
+    visibility: visible;
+    pointer-events: auto;
+    opacity: 1;
+    transition: opacity 220ms var(--ease-out);
+  }
+  /* A first opening can coincide with the lazy component mounting. */
+  @starting-style {
+    .hdr-sheet[data-open] {
+      opacity: 0;
+    }
+  }
+  @media (min-width: 1100px) {
+    .hdr-sheet {
+      display: none;
+    }
+  }
+  /* The menu is two things on a grid: the frames (the links) and a side column (Join, the crafts, the brand
+     line, the theme). One column on a phone; two columns from 768px. */
+  .hdr-sheet-in {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 16px;
+    height: 100%;
+    max-width: 1240px;
+    margin-inline: auto;
+    /* Reserve the header on entry, then let the cards scroll behind its glass. */
+    padding: calc(var(--hdr-h) + 14px) 20px calc(24px + env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding-block: calc(var(--hdr-h) + 12px) 12px;
+  }
+  @media (min-width: 561px) {
+    .hdr-sheet-in {
+      gap: 20px;
+      padding-inline: 32px;
+    }
+  }
+  @media (min-width: 768px) {
+    .hdr-sheet-in {
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+      column-gap: clamp(24px, 4vw, 44px);
+      padding-top: calc(var(--hdr-h) + 20px);
+    }
+  }
+  @media (min-width: 1000px) {
+    .hdr-sheet-in {
+      column-gap: 56px;
+    }
+  }
+
+  /* Move the contact sheet as one layer so the links arrive together. */
+  .hdr-sheet-in {
+    transform: translateY(-10px);
+    transition: transform 180ms var(--ease-out);
+  }
+  .hdr-sheet[data-open] .hdr-sheet-in {
+    transform: none;
+    transition-duration: 300ms;
+  }
+  @starting-style {
+    .hdr-sheet[data-open] .hdr-sheet-in {
+      transform: translateY(-10px);
+    }
+  }
+
+
+  /* ----- The numbered photographs form a contact sheet. ----- */
+  .hdr-sheet-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (min-width: 561px) {
+    .hdr-sheet-list {
+      gap: 14px;
+    }
+  }
+  .hdr-sheet-list > li {
+    display: flex;
+    min-width: 0;
+  }
+  .hdr-sheet-list > li[data-size="wide"] {
+    grid-column: 1 / -1;
+  }
+  .hdr-frame {
+    background: var(--midnight);
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 110px;
+    padding: 12px;
+    overflow: hidden;
+    isolation: isolate;
+    border-radius: 18px;
+    text-shadow: 0 1px 5px rgb(0 0 0 / 0.6);
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.14),
+      0 12px 24px -16px rgb(4 8 20 / 0.44);
+    color: #fff;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      transform 300ms var(--ease-out),
+      box-shadow 300ms var(--ease-out);
+  }
+  .hdr-sheet-list > li[data-size="wide"]:first-child .hdr-frame {
+    min-height: 132px;
+  }
+  .hdr-sheet-list > li[data-size="wide"]:not(:first-child) .hdr-frame {
+    min-height: 96px;
+  }
+  /* Viewfinder corners: they snap in while you press a frame (or hover or focus it), and stay on the page
+     you are on. */
+  .hdr-frame::before,
+  .hdr-frame::after {
+    content: "";
+    position: absolute;
+    width: 15px;
+    height: 15px;
+    border: 1.5px solid rgb(255 255 255 / 0.85);
+    opacity: 0;
+    transform: scale(1.7);
+    transition:
+      opacity 220ms var(--ease-out),
+      transform 360ms var(--ease-out);
+    pointer-events: none;
+  }
+  .hdr-frame::before {
+    top: 8px;
+    left: 8px;
+    border-right: 0;
+    border-bottom: 0;
+    transform-origin: top left;
+  }
+  .hdr-frame::after {
+    right: 8px;
+    bottom: 8px;
+    border-left: 0;
+    border-top: 0;
+    transform-origin: bottom right;
+  }
+  .hdr-frame:active::before,
+  .hdr-frame:active::after,
+  .hdr-frame:focus-visible::before,
+  .hdr-frame:focus-visible::after,
+  .hdr-frame[aria-current]::before,
+  .hdr-frame[aria-current]::after {
+    opacity: 1;
+    transform: none;
+  }
+  .hdr-frame[aria-current]::before,
+  .hdr-frame[aria-current]::after {
+    border-color: var(--gh-2);
+  }
+  .hdr-frame[aria-current] {
+    box-shadow:
+      inset 0 0 0 1.5px var(--gh-2),
+      0 22px 44px -26px rgb(4 8 20 / 0.6);
+  }
+  .hdr-frame:active {
+    transform: scale(0.975);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .hdr-frame:hover {
+      transform: translateY(-3px);
+    }
+    .hdr-frame:hover::before,
+    .hdr-frame:hover::after {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  .fr-photo {
+    z-index: -2;
+    object-fit: cover;
+    transition: transform 700ms var(--ease-out);
+  }
+  /* Keep the photograph open in the middle and protect the labels at both edges. */
+  .fr-top::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(180deg,
+      rgb(10 10 14 / 0.52), rgb(10 10 14 / 0.06) 32%,
+      rgb(10 10 14 / 0.32) 57%, rgb(10 10 14 / 0.9) 100%);
+  }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .hdr-frame:hover .fr-photo {
+      transform: scale(1.045);
+    }
+  }
+  .fr-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 3px 3px 0 3px;
+  }
+  .fr-n {
+    padding-top: 6px;
+    color: #fff;
+    font: 600 11px/1 var(--font-sans);
+    letter-spacing: 0.22em;
+  }
+  .fr-ic {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: rgb(20 20 24 / 0.52);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.32);
+  }
+  .fr-txt {
+    display: block;
+    padding: 0 3px 3px;
+  }
+  .fr-t {
+    display: block;
+    font: 600 clamp(17px, 5vw, 20px) / 1.12 var(--font-display);
+    letter-spacing: -0.025em;
+    overflow-wrap: anywhere;
+  }
+  .hdr-sheet-list > li[data-size="wide"] .fr-t {
+    font-size: clamp(23px, 6.6vw, 28px);
+  }
+  .fr-d {
+    display: block;
+    max-width: 26em;
+    margin-top: 7px;
+    color: rgb(255 255 255 / 0.94);
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  .fr-art {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+  }
+  .fr-arrow {
+    display: none;
+  }
+
+  /* Phone captions sit below the photographs so the subjects stay unobstructed. */
+  @media (max-width: 560px) {
+    .hdr-sheet-list {
+      gap: 18px 12px;
+    }
+    .hdr-sheet-list .hdr-frame {
+      justify-content: flex-start;
+      gap: 0;
+      padding: 0;
+      border-radius: 0;
+      background: transparent;
+      color: var(--ink);
+      text-shadow: none;
+      box-shadow: none;
+      overflow: visible;
+    }
+    .hdr-sheet-list .fr-art {
+      position: relative;
+      z-index: 0;
+      isolation: isolate;
+      overflow: hidden;
+      aspect-ratio: 1.45;
+      max-height: clamp(92px, 14svh, 136px);
+      border-radius: 16px;
+      background: var(--hdr-fill);
+    }
+    .hdr-sheet-list [data-size="wide"] .fr-art {
+      aspect-ratio: 2.35;
+      max-height: clamp(112px, 18svh, 168px);
+    }
+    .hdr-sheet-list .fr-top,
+    .hdr-sheet-list .hdr-frame::before,
+    .hdr-sheet-list .hdr-frame::after,
+    .hdr-sheet-list [data-size="sq"] .fr-d {
+      display: none;
+    }
+    .hdr-sheet-list .fr-txt {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 4px 6px;
+      padding: 9px 3px 0;
+    }
+    .hdr-sheet-list .fr-t {
+      font-size: clamp(17px, 4.5vw, 20px);
+    }
+    .hdr-sheet-list [data-size="wide"] .fr-t {
+      font-size: clamp(21px, 5.5vw, 25px);
+    }
+    .hdr-sheet-list .fr-arrow {
+      display: block;
+      color: var(--muted);
+    }
+    .hdr-sheet-list .fr-d {
+      grid-column: 1 / -1;
+      margin: 0;
+      color: var(--muted);
+    }
+    .hdr-sheet-list .hdr-frame:focus-visible {
+      outline-offset: 4px;
+    }
+    .hdr-sheet-list .hdr-frame[aria-current] .fr-art {
+      outline: 2px solid var(--gh-2);
+      outline-offset: -2px;
+    }
+  }
+  @media (max-width: 359px) {
+    .hdr-sheet-in {
+      padding-inline: 14px;
+      gap: 12px;
+    }
+    .hdr-sheet-list {
+      gap: 14px 10px;
+    }
+  }
+  /* Three columns keep the full contact sheet together on tablets. */
+  @media (min-width: 561px) {
+    .hdr-sheet-list[data-count="6"] {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-auto-rows: clamp(140px, 20dvh, 182px);
+    }
+    .hdr-sheet-list[data-count="6"] > li[data-size] {
+      grid-column: auto;
+    }
+    .hdr-sheet-list[data-count="6"] > li:first-child {
+      grid-column: 1 / span 2;
+      grid-row: 1 / span 2;
+    }
+    .hdr-sheet-list[data-count="6"] .hdr-frame {
+      min-height: 0;
+      padding: clamp(10px, 1.5vw, 16px);
+    }
+    .hdr-sheet-list[data-count="6"] > li:first-child .hdr-frame {
+      padding: clamp(16px, 2vw, 22px);
+    }
+    .hdr-sheet-list[data-count="6"] > li:first-child .fr-t {
+      font-size: clamp(28px, 3.6vw, 38px);
+    }
+    .hdr-sheet-list[data-count="6"] > li:not(:first-child) .fr-t {
+      font-size: clamp(17px, 2.1vw, 22px);
+    }
+    .hdr-sheet-list[data-count="6"] > li:not(:first-child) .fr-d {
+      display: none;
+    }
+  }
+
+  @media (min-width: 768px) {
+    .hdr-sheet-in {
+      grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+    }
+  }
+
+  @media (min-width: 768px) and (max-height: 540px) {
+    .hdr-sheet-in {
+      padding-block: calc(var(--hdr-h) + 8px) calc(8px + env(safe-area-inset-bottom));
+      row-gap: 12px;
+    }
+
+    .hdr-sheet-list[data-count="6"] {
+      grid-auto-rows: clamp(88px, calc((100dvh - 112px) / 3), 132px);
+      gap: 10px;
+    }
+    .hdr-sheet-list[data-count="6"] > li:first-child .fr-t {
+      font-size: 26px;
+    }
+    .hdr-sheet-list[data-count="6"] > li:not(:first-child) .fr-ic {
+      width: 28px;
+      height: 28px;
+    }
+    .hdr-sheet-list[data-count="6"] > li:not(:first-child) .fr-ic svg {
+      width: 16px;
+    }
+  }
+
+  /* ----- the side column: Join, the crafts, the brand line, the theme ----- */
+  .hdr-sheet-side {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+  @media (min-width: 768px) {
+    .hdr-sheet-side {
+      gap: clamp(14px, 2.5dvh, 26px);
+    }
+    .hdr-sheet-statement {
+      order: -1;
+      margin-top: 0;
+      text-wrap: balance;
+    }
+    .hdr-sheet-theme {
+      margin-top: auto;
+    }
+  }
+  @media (min-width: 768px) and (max-height: 540px) {
+    .hdr-sheet-side {
+      gap: 10px;
+    }
+    .hdr-sheet-statement {
+      display: none;
+    }
+    .hdr-sheet-side .hdr-sheet-cta, .hdr-sheet-side .hdr-sheet-signin,
+    .hdr-sheet-side .hdr-sheet-theme, .hdr-sheet-side .hdr-craft {
+      height: 44px;
+      min-height: 44px;
+    }
+    .hdr-sheet-side .hdr-sheet-theme {
+      margin-top: auto;
+    }
+    .hdr-sheet-side .hdr-sheet-cta .arr {
+      width: 32px;
+      height: 32px;
+    }
+    .hdr-sheet-side .hdr-crafts p {
+      margin-bottom: 8px;
+    }
+  }
+  .hdr-sheet-cta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    height: 52px;
+    padding: 0 7px 0 20px;
+    border-radius: 999px;
+    background: var(--btn-bg);
+    box-shadow: 0 18px 36px -22px rgb(4 8 20 / 0.7);
+    color: var(--btn-fg);
+    font: 600 15px/1 var(--font-sans);
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .hdr-sheet-cta .arr {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: var(--golden-hour);
+    color: var(--midnight);
+  }
+  .hdr-sheet-cta:active {
+    transform: scale(0.98);
+  }
+
+  .hdr-crafts p {
+    margin: 0 0 12px;
+    color: var(--muted);
+    font: 600 11px/1 var(--font-sans);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+  .hdr-crafts ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .hdr-craft {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 56px;
+    padding: 0 16px;
+    border-radius: 999px;
+    background: var(--hdr-tile);
+    box-shadow:
+      inset 0 0 0 1px var(--hdr-edge),
+      inset 0 1px 0 var(--hdr-hi);
+    color: var(--ink);
+    font: 600 15px/1 var(--font-display);
+    letter-spacing: -0.015em;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .hdr-craft svg {
+    flex: none;
+    color: var(--accent-text);
+  }
+  .hdr-craft:active {
+    transform: scale(0.97);
+  }
+  @media (max-width: 400px), (min-width: 768px) and (max-width: 1000px) {
+    .hdr-craft {
+      gap: 6px;
+      padding-inline: 10px;
+      font-size: 14px;
+      height: 48px;
+    }
+    .hdr-craft svg {
+      width: 18px;
+    }
+  }
+  @media (min-width: 768px) and (max-width: 819px) {
+    .hdr-craft {
+      padding-inline: 8px;
+      font-size: 13px;
+    }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .hdr-craft:hover {
+      background: var(--hdr-fill-2);
+    }
+  }
+
+  .hdr-sheet-statement {
+    margin: 4px 0 0;
+    font: 600 clamp(28px, 8vw, 40px) / 1.02 var(--font-display);
+    letter-spacing: -0.035em;
+  }
+  @media (min-width: 768px) {
+    .hdr-sheet-statement {
+      font-size: clamp(26px, 3.4vw, 38px);
+    }
+  }
+  .hdr-sheet-statement em {
+    color: var(--accent-text);
+    font-family: var(--font-accent);
+    font-size: 1.1em;
+    font-style: italic;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+  }
+  .hdr-sheet-theme {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    height: 56px;
+    padding: 0 6px 0 22px;
+    border-radius: 999px;
+    background: var(--hdr-fill);
+    box-shadow: inset 0 0 0 1px var(--hdr-edge);
+    color: var(--muted);
+    font: 500 14px/1 var(--font-sans);
+  }
+
+  /* ---------- search palette ---------- */
+  .hdr-pal {
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    overflow: hidden;
+  }
+  .hdr-pal::backdrop {
+    background: var(--hdr-scrim);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    animation: hdr-fade 220ms var(--ease-out) both;
+  }
+  .hdr-pal-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: calc(100% - 16px);
+    max-width: 660px;
+    max-height: calc(100dvh - 16px);
+    margin: 8px auto 0;
+    border-radius: 26px;
+    /* No blur here: the scrim behind is already blurred, and fading a blurred pane makes the page flash through. */
+    background: var(--hdr-sheet);
+    box-shadow:
+      inset 0 0 0 1px var(--hdr-edge),
+      inset 0 1px 0 var(--hdr-hi),
+      0 50px 90px -30px rgb(0 0 0 / 0.55);
+    overflow: hidden;
+    animation: hdr-pop 320ms var(--ease-out) both;
+  }
+  .hdr-pal[data-closing] .hdr-pal-card {
+    animation: hdr-pop-out 180ms var(--ease-out) both;
+  }
+  .hdr-pal[data-closing]::backdrop {
+    animation: hdr-fade-out 180ms var(--ease-out) both;
+  }
+  /* A thread of golden hour along the top edge. */
+  .hdr-pal-card::before {
+    content: "";
+    position: absolute;
+    left: 12%;
+    right: 12%;
+    top: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gh-2), transparent);
+    opacity: 0.8;
+    pointer-events: none;
+  }
+  @media (min-width: 561px) {
+    .hdr-pal-card {
+      margin-top: 11vh;
+      max-height: min(600px, 78dvh);
+    }
+  }
+  .hdr-pal[data-instant] .hdr-pal-card,
+  .hdr-pal[data-instant]::backdrop {
+    animation: none;
+  }
+  @keyframes hdr-pop {
+    from {
+      opacity: 0;
+      transform: translateY(-10px) scale(0.975);
+    }
+  }
+  @keyframes hdr-pop-out {
+    to {
+      opacity: 0;
+      transform: translateY(-8px) scale(0.98);
+    }
+  }
+  @keyframes hdr-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes hdr-fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+  .hdr-pal-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: none;
+    padding: 8px 8px 8px 22px;
+    border-bottom: 1px solid var(--hdr-edge);
+  }
+  .hdr-pal-top > svg {
+    flex: none;
+    color: var(--muted);
+  }
+  .hdr-pal-field {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+  }
+  .hdr-pal-input {
+    display: block;
+    width: 100%;
+    height: 56px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font: 500 19px/1.2 var(--font-display);
+    letter-spacing: -0.015em;
+    text-overflow: ellipsis;
+  }
+  .hdr-pal-input::placeholder {
+    color: var(--muted);
+    opacity: 1;
+  }
+  /* While examples cycle in the empty box, they replace the plain placeholder. */
+  .hdr-pal-card[data-ph] .hdr-pal-input::placeholder {
+    color: transparent;
+  }
+  .hdr-pal-ph {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    color: var(--muted);
+    font: 500 19px/1.2 var(--font-display);
+    letter-spacing: -0.015em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    pointer-events: none;
+    animation: hdr-ph 560ms var(--ease-out) both;
+  }
+  @keyframes hdr-ph {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+  .hdr-pal-input:focus-visible {
+    outline: none;
+  }
+  .hdr-pal-top:focus-within {
+    box-shadow: inset 0 -2px 0 var(--accent-text);
+  }
+  .hdr-pal-list {
+    flex: 1;
+    min-height: 0;
+    padding: 6px 10px 12px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .hdr-pal-h {
+    margin: 14px 12px 6px;
+    color: var(--muted);
+    font: 600 11px/1 var(--font-sans);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+  .hdr-pal-opt {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 52px;
+    padding: 0 12px;
+    border-radius: 16px;
+    font: 500 15.5px/1.25 var(--font-sans);
+    cursor: pointer;
+    transition: background-color 160ms var(--ease-out);
+  }
+  .hdr-pal-opt[aria-selected="true"] {
+    background: var(--hdr-fill-2);
+  }
+  .hdr-pal-opt::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 16px;
+    bottom: 16px;
+    width: 3px;
+    border-radius: 3px;
+    background: var(--golden-hour);
+    transform: scaleY(0);
+    transition: transform 260ms var(--ease-out);
+  }
+  .hdr-pal-opt[aria-selected="true"]::before {
+    transform: scaleY(1);
+  }
+  .hdr-pal-opt .ic {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 11px;
+    background: var(--hdr-fill);
+    box-shadow: inset 0 0 0 1px var(--hdr-edge);
+    color: var(--accent-text);
+  }
+  .hdr-pal-opt .t {
+    min-width: 0;
+    flex: 1;
+  }
+  .hdr-pal-opt .go {
+    flex: none;
+    color: var(--muted);
+  }
+  .hdr-pal-none,
+  .hdr-pal-note {
+    margin: 10px 12px;
+    color: var(--ink);
+    font-size: 14px;
+  }
+  .hdr-pal-note {
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: var(--hdr-fill);
+  }
+  .hdr-pal-keys {
+    display: none;
+    gap: 18px;
+    flex: none;
+    margin: 0;
+    padding: 12px 22px;
+    border-top: 1px solid var(--hdr-edge);
+    color: var(--muted);
+    font: 500 12.5px/1 var(--font-sans);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .hdr-pal-keys {
+      display: flex;
+    }
+  }
+  .hdr-pal-keys span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .hdr-pal-keys kbd {
+    display: inline-grid;
+    place-items: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 6px;
+    border-radius: 7px;
+    background: var(--hdr-fill);
+    box-shadow: inset 0 0 0 1px var(--hdr-edge);
+    font: 600 11px/1 var(--font-sans);
+  }
+
+  /* ---------- theme change: the new theme spreads out of the button ---------- */
+  /* The edge of the circle is a soft ramp (--vt-feather wide) rather than a hard line; the old and new pages stay
+     exactly aligned so the blend in that band is clean. The script sets --vt-x and --vt-y, and animates --vt-r. */
+  @media (prefers-reduced-motion: no-preference) {
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+      animation: none;
+      mix-blend-mode: normal;
+    }
+    ::view-transition-old(root) {
+      z-index: 1;
+    }
+    ::view-transition-new(root) {
+      z-index: 2;
+    }
+    html[data-vt-soft]::view-transition-new(root) {
+      -webkit-mask-image: radial-gradient(
+        circle at var(--vt-x, 50%) var(--vt-y, 0),
+        #000 calc(var(--vt-r) - var(--vt-feather, 160px)),
+        transparent var(--vt-r)
+      );
+      mask-image: radial-gradient(
+        circle at var(--vt-x, 50%) var(--vt-y, 0),
+        #000 calc(var(--vt-r) - var(--vt-feather, 160px)),
+        transparent var(--vt-r)
+      );
+    }
+  }
+
+  /* ---------- fallbacks ---------- */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .hdr-bar[data-scrolled]::before,
+    .hdr-bar[data-drop]::before,
+    html[data-menu-open] .hdr-bar::before,
+    .hdr-mega,
+    .hdr-sheet,
+    .hdr-pal-card {
+      background: var(--surface);
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .hdr-bar::before,
+    .hdr-mega,
+    .hdr-sheet,
+    .hdr-pal-card {
+      background: var(--surface);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+    .hdr-pal::backdrop {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+  @media (forced-colors: active) {
+    .hdr-bar::before,
+    .hdr-mega,
+    .hdr-pal-card {
+      border-bottom: 1px solid CanvasText;
+    }
+    .hdr-frame,
+    .hdr-craft,
+    .hdr-chip {
+      border: 1px solid CanvasText;
+    }
+    .hdr-cta::after {
+      border: 1px solid CanvasText;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hdr-sheet-in {
+      transform: none;
+    }
+    .hdr-bar[data-drop] .hdr-mega-intro > *,
+    .hdr-bar[data-drop] .hdr-tiles > li {
+      transition-delay: 0s;
+    }
+    .hdr-frame,
+    .hdr-frame:hover {
+      transform: none;
+    }
+    .hdr-cta::before {
+      animation: none;
+    }
+    .hdr-left,
+    .hdr-right {
+      animation: none;
+    }
+  }
+}
+
+/* Sign in: a quiet pill next to the other controls. From 720px it sits in the bar as an icon; from 1100px it
+   shows the word too. Below 720px the menu holds it (the bar has no room). */
+.hdr-signin {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex: none;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 11px;
+  border-radius: 999px;
+  color: var(--ink);
+  font: 500 14.5px/1 var(--font-sans);
+  letter-spacing: -0.005em;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: inset 0 0 0 1px var(--hdr-edge, color-mix(in srgb, var(--ink) 16%, transparent));
+  transition:
+    background-color 220ms var(--ease-out),
+    transform 200ms var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+.hdr-signin .lbl {
+  display: none;
+}
+@media (min-width: 720px) {
+  .hdr-signin {
+    display: inline-flex;
+  }
+}
+@media (min-width: 1100px) {
+  .hdr-signin {
+    padding: 0 15px 0 12px;
+  }
+  .hdr-signin .lbl {
+    display: inline;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .hdr-signin:hover {
+    background: color-mix(in srgb, var(--ink) 7%, transparent);
+  }
+}
+.hdr-signin:active {
+  transform: scale(0.97);
+}
+.hdr-signin:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+.hdr-sheet-signin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  border-radius: 999px;
+  color: var(--ink);
+  font: 500 16px/1 var(--font-sans);
+  text-decoration: none;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 22%, transparent);
+}
+.hdr-sheet-signin:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+
+/* The account menu that replaces "Sign in" once someone is signed in. */
+.hdr-acct {
+  position: relative;
+}
+.hdr-signin-on {
+  cursor: pointer;
+  border: 0;
+  background: transparent;
+}
+.hdr-acct-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 80;
+  display: grid;
+  min-width: 220px;
+  padding: 8px;
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 24px 50px -20px rgb(10 18 36 / 0.45);
+  animation: hdr-acct-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes hdr-acct-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+}
+.hdr-acct-menu p {
+  margin: 0;
+  padding: 8px 12px 10px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+}
+.hdr-acct-menu a,
+.hdr-acct-menu button {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink);
+  font: 500 14.5px/1 var(--font-sans);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.hdr-acct-menu a:hover,
+.hdr-acct-menu button:hover {
+  background: var(--surface-2);
+}
+.hdr-acct-menu a small {
+  margin-left: auto;
+  padding-left: 12px;
+  color: var(--muted);
+  font: 400 12px/1 var(--font-sans);
+}

@@ -1,0 +1,29 @@
+/*
+ * The shortlisted alternative to the current fonts, chosen in the appearance switcher with data-type="anek" on <html>.
+ * Without the attribute the site keeps its current fonts (header/base.css). These rules are unlayered on purpose:
+ * they have to beat the `font:` shorthands in the header and footer. Once one of the two is chosen, either move
+ * these into the header's own files or delete them with the rest of features/appearance.
+ */
+
+:root[data-type="anek"] {
+  --font-display: var(--font-anek), system-ui, sans-serif;
+  --font-sans: var(--font-anek), system-ui, sans-serif;
+  --font-accent: var(--font-anek), system-ui, sans-serif;
+  /* Anek has no italic: show the upright letters instead of a faked slant. */
+  font-synthesis: none;
+}
+
+/* Page headings use the text face today; Anek gives them its headline face. */
+:root[data-type="anek"] h1 {
+  font-family: var(--font-display);
+}
+
+/* Anek's width axis: a slightly expanded headline reads like a film title card. */
+:root[data-type="anek"] :is(h1, .hdr-mega-title, .hdr-sheet-statement, .footer-tagline) {
+  font-stretch: 106%;
+}
+
+/* With no italic, the accent word stands out by being much lighter. */
+:root[data-type="anek"] :is(.hdr-mega-title, .hdr-sheet-statement, .footer-tagline, .home-hero h1) em {
+  font-weight: 250;
+}

@@ -1,0 +1,51 @@
+/*
+ * "Classic": the colours the site had before Silver Print, light and dark, chosen with data-palette="classic"
+ * on <html>. Silver Print (tokens.css and header.css) stays the default. Delete this folder, the switcher in
+ * layout.tsx and the palette lines in theme.ts once one palette is settled on.
+ */
+
+:root[data-palette="classic"] {
+  --gh-1: #f7dca6;
+  --gh-2: #f2a65e;
+  --gh-3: #e8708a;
+}
+
+:root[data-palette="classic"][data-theme="light"] {
+  --surface: #faf9f6;
+  --surface-2: #f1eee8;
+  --ink: #202124;
+  --muted: #605f5b;
+  --accent-text: #80532d;
+  --line: rgb(32 33 36 / 0.14);
+  --field-border: rgb(32 33 36 / 0.55);
+  --btn-bg: #242529;
+  --btn-fg: #faf9f6;
+  --footer-light: rgb(233 179 107 / 0.18);
+  --hdr-glass: rgb(250 249 246 / 0.8);
+  --hdr-glass-strong: rgb(250 249 246 / 0.94);
+  --hdr-edge: rgb(10 18 36 / 0.1);
+  --hdr-fill: rgb(10 18 36 / 0.06);
+  --hdr-fill-2: rgb(10 18 36 / 0.1);
+  --hdr-shadow: 0 34px 60px -30px rgb(10 18 36 / 0.4);
+  --hdr-scrim: rgb(10 18 36 / 0.34);
+  --hdr-glow: rgb(242 166 94 / 0.55);
+  --hdr-wash-a: rgb(242 166 94 / 0.2);
+  --hdr-wash-b: rgb(232 112 138 / 0.14);
+}
+
+:root[data-palette="classic"][data-theme="dark"] {
+  --ink: #f6f3ed;
+  --muted: #bbb9b5;
+  --accent-text: #edc28e;
+  --line: rgb(246 243 237 / 0.15);
+  --field-border: rgb(246 243 237 / 0.55);
+  --btn-bg: #f6f3ed;
+  --btn-fg: #202124;
+  --footer-light: rgb(234 154 85 / 0.1);
+  --hdr-fill: rgb(241 244 250 / 0.07);
+  --hdr-fill-2: rgb(241 244 250 / 0.13);
+  --hdr-scrim: rgb(2 6 16 / 0.62);
+  --hdr-glow: rgb(242 166 94 / 0.42);
+  --hdr-wash-a: rgb(242 166 94 / 0.2);
+  --hdr-wash-b: rgb(232 112 138 / 0.14);
+}
