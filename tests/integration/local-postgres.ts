@@ -9,7 +9,7 @@ if (!password || (process.env.FRAMESETU_ENV ?? "local") !== "local") {
 }
 
 const db = createDatabase({
-  host: "127.0.0.1", port: 55432, database: "framesetu_local", user: "framesetu_local",
+  host: "127.0.0.1", port: 15432, database: "framesetu_local", user: "framesetu_local",
   password, connectionTimeoutMillis: 5000, max: 1,
 });
 try {
