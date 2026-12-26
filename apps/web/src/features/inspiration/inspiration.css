@@ -1,16 +1,17 @@
 /*
  * Rack focus: one photograph sharp inside viewfinder brackets, its neighbours falling out of focus behind a large
  * style name. The rack uses the space left after the heading, caption and controls have been laid out.
+ * Heights use svh: with dvh the section grew as a phone's address bar hid, and everything below it jumped.
  */
 @layer components {
   .inspiration {
     --pad: 20px;
-    --section-gap: clamp(24px, 4dvh, 48px);
-    --rack-gap: clamp(6px, 1.2dvh, 16px);
+    --section-gap: clamp(24px, 4svh, 48px);
+    --rack-gap: clamp(6px, 1.2svh, 16px);
     display: grid;
     grid-template-areas: "title" "rack" "caption" "controls";
     grid-template-rows: auto minmax(0, 1fr) auto auto;
-    height: calc(100dvh - var(--hdr-h));
+    height: calc(100svh - var(--hdr-h));
     min-height: 500px;
     scroll-margin-top: var(--hdr-h);
     max-width: 1240px;
@@ -32,7 +33,7 @@
   }
 
   .inspiration h2 {
-    font: 550 clamp(28px, min(3.8vw, 5dvh), 48px)/1.06 var(--font-display);
+    font: 550 clamp(28px, min(3.8vw, 5svh), 48px)/1.06 var(--font-display);
     letter-spacing: -0.045em;
   }
 
@@ -45,7 +46,7 @@
 
   .inspiration-rack {
     grid-area: rack;
-    scroll-margin-top: calc(var(--hdr-h) + var(--section-gap) + clamp(32px, 5.6dvh, 56px) + var(--rack-gap));
+    scroll-margin-top: calc(var(--hdr-h) + var(--section-gap) + clamp(32px, 5.6svh, 56px) + var(--rack-gap));
     align-self: stretch;
     container-type: size;
     display: grid;
@@ -311,7 +312,7 @@
 
   .inspiration-read strong {
     display: block;
-    font: 550 clamp(22px, 3.1dvh, 28px)/1.15 var(--font-display);
+    font: 550 clamp(22px, 3.1svh, 28px)/1.15 var(--font-display);
     letter-spacing: -0.025em;
   }
 
@@ -338,7 +339,7 @@
     justify-content: center;
     align-items: center;
     gap: 10px 16px;
-    margin-top: clamp(10px, 1.8dvh, 18px);
+    margin-top: clamp(10px, 1.8svh, 18px);
   }
 
   .inspiration-step {
@@ -565,7 +566,7 @@
 
   @media (max-width: 859px) {
     .inspiration {
-      --section-gap: clamp(20px, 4dvh, 36px);
+      --section-gap: clamp(20px, 4svh, 36px);
       padding-bottom: calc(74px + env(safe-area-inset-bottom));
     }
   }
