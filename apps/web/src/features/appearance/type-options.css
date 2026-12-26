@@ -24,6 +24,12 @@
 }
 
 /* With no italic, the accent word stands out by being much lighter. */
-:root[data-type="anek"] :is(.hdr-mega-title, .hdr-sheet-statement, .footer-tagline, .home-hero h1) em {
+:root[data-type="anek"] :is(.hdr-mega-title, .hdr-sheet-statement, .footer-tagline, .home-hero h1, .inspiration h2) em,
+:root[data-type="anek"] .inspiration-word {
   font-weight: 250;
+}
+
+/* Anek runs wider than the accent face, so the giant style name is set a little smaller to fit. */
+:root[data-type="anek"] .inspiration {
+  --word-fit: 0.86;
 }

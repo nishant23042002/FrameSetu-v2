@@ -62,17 +62,19 @@
 
 @layer components {
   /* ---------- frame of the header ---------- */
+  :root {
+    --hdr-h: 60px;
+  }
   .hdr {
     --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-    --hdr-h: 60px;
     position: sticky;
     top: 0;
     z-index: 70; /* above the tab bar (55), tray (55) and hero suggestions (60); below toasts (120) */
     height: var(--hdr-h);
   }
   @media (min-width: 561px) {
-    .hdr {
+    :root {
       --hdr-h: 76px;
     }
   }

@@ -152,30 +152,45 @@ test("header: search, Discover panel, menu and theme switch work from the keyboa
   expect(errors).toEqual([]);
 });
 
-test("Inspiration filters the work and returns focus after viewing a photo", async ({ page, isMobile }) => {
+test("Inspiration brings work into focus and returns focus after viewing a photo", async ({ page, isMobile }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("/");
   await page.getByRole("contentinfo").getByRole("link", { name: "Inspiration" }).click();
   await expect(page).toHaveURL(/#feed$/);
   const feed = page.getByRole("region", { name: "Inspiration by style" });
-  const photos = feed.locator(".inspiration-work");
-  await expect(feed.getByRole("button", { name: "Editorial" })).toHaveAttribute("aria-pressed", "true");
-  await expect(photos).toHaveCount(2);
-  await feed.getByRole("button", { name: "All work" }).click();
-  await expect(photos).toHaveCount(6);
-  await feed.getByRole("button", { name: "Traditional" }).click();
-  await expect(photos).toHaveCount(2);
-  const work = feed.getByRole("button", { name: "Wedding details by Bharat Thakre" });
-  await work.click();
+  const inFocus = feed.locator('.inspiration-card[data-pos="0"]');
+  await expect(feed.getByRole("button", { name: "Editorial", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(inFocus).toHaveAccessibleName("Open Bridal portrait by Jay Satve");
+
+  // The dial jumps to a style, and the arrow keys step through the frames.
+  await feed.getByRole("button", { name: "Traditional", exact: true }).click();
+  await expect(inFocus).toHaveAccessibleName("Open By lamplight by Bharat Thakre");
+  const rack = feed.getByRole("group", { name: /left and right arrow keys/ });
+  await rack.press("ArrowLeft");
+  await expect(inFocus).toHaveAccessibleName("Open Wedding details by Bharat Thakre");
+
+  // Dragging the frame in focus sideways moves on, without opening it.
   const viewer = page.getByRole("dialog", { name: "Photography preview" });
+  await inFocus.scrollIntoViewIfNeeded();
+  const box = (await inFocus.boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - 100, y, { steps: 5 });
+  await page.mouse.up();
+  await expect(inFocus).toHaveAccessibleName("Open By lamplight by Bharat Thakre");
+  await expect(viewer).toBeHidden();
+
+  await inFocus.click();
   await expect(viewer).toBeVisible();
   await page.keyboard.press("ArrowRight");
   await expect(viewer).toContainText("Evening portrait");
   await page.keyboard.press("Escape");
-  await expect(work).toBeFocused();
-  await feed.getByRole("button", { name: "All work" }).click();
-  await expect(photos).toHaveCount(6);
+  // Focus returns to the photograph the viewer ended on, which the rack now holds in focus.
+  await expect(inFocus).toHaveAccessibleName("Open Evening portrait by Bharat Thakre");
+  await expect(inFocus).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
