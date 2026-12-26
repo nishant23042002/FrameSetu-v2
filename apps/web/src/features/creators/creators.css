@@ -1,109 +1,551 @@
+/*
+ * Meet your creators: a camera lens on a dark stage. Its ring turns between a creator's services, and the photograph
+ * inside swipes between creators.
+ * Sizes follow the section's width, not the window's.
+ */
 @layer components {
-  .featured-creators {
+  .creator-lens {
     --creator-gap: clamp(36px, 5vw, 64px);
-    max-width: 1240px;
-    margin-inline: auto;
-    padding: 0 20px var(--creator-gap);
+    container-type: inline-size;
+    overflow-x: clip;
     scroll-margin-top: var(--hdr-h);
+    padding-bottom: var(--creator-gap);
     color: var(--ink);
     font-family: var(--font-sans);
   }
 
-  .creators-heading {
-    padding: var(--creator-gap) 0 clamp(24px, 3vw, 40px);
-    border-top: 1px solid var(--line);
+  .creator-lens button {
+    cursor: pointer;
+  }
+
+  .lens-heading {
+    position: relative;
+    max-width: 1240px;
+    margin-inline: auto;
+    padding: var(--creator-gap) 40px 0;
     text-align: center;
   }
 
-  .creators-heading h2 {
+  .lens-heading::before {
+    content: "";
+    position: absolute;
+    inset: 0 40px auto;
+    border-top: 1px solid var(--line);
+  }
+
+  .lens-heading h2 {
     font: 550 clamp(30px, 3.8vw, 48px)/1.06 var(--font-display);
     letter-spacing: -0.045em;
   }
 
-  .creators-heading em {
+  .lens-heading em {
     color: var(--accent-text);
     font: italic 400 1.08em/1 var(--font-accent);
     letter-spacing: -0.02em;
   }
 
-  .creators-list {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: clamp(24px, 3vw, 42px);
-  }
-
-  .featured-creators button {
-    cursor: pointer;
-  }
-
-  .creator-photo:focus-visible {
-    outline: 3px solid var(--on-midnight);
-    outline-offset: -6px;
-  }
-
-  .creator-mosaic {
-    display: grid;
-    grid-template-columns: 1.65fr 1fr;
-    grid-template-rows: repeat(2, minmax(0, 1fr));
-    aspect-ratio: 1.42;
-    gap: 5px;
-    overflow: hidden;
-    border-radius: 22px;
-    box-shadow: var(--shadow-card);
-  }
-
-  .creator-photo {
+  /* Always dark, in both themes, because it is lit by the photograph. */
+  .lens-stage {
+    --lens-ink: #fff;
+    --lens-muted: rgb(255 255 255 / 0.8);
+    --lens-line: rgb(255 255 255 / 0.3);
+    --lens-ease: cubic-bezier(0.22, 1, 0.36, 1);
     position: relative;
+    max-width: 1520px;
+    margin: 58px 24px 0;
+    border-radius: 36px;
+    color: var(--lens-ink);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  .lens-stage button:focus-visible {
+    outline-color: var(--lens-ink);
+  }
+
+  .lens-backdrop {
+    position: absolute;
+    inset: 0;
     overflow: hidden;
-    background: var(--surface-2);
+    border-radius: inherit;
+    background: var(--midnight);
   }
 
-  .creator-photo:first-child {
-    grid-row: 1 / -1;
-  }
-
-  .creator-photo img {
+  .lens-backdrop img {
     object-fit: cover;
-    transition: transform 650ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  .creator-label {
+  .lens-backdrop::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: rgb(12 12 15 / 0.56);
+  }
+
+  .lens-veil {
+    display: none;
+  }
+
+  .lens-layout {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(470px, 41cqw, 596px) minmax(0, 1fr);
+    align-items: center;
+    column-gap: clamp(34px, 3cqw, 44px);
+    max-width: 1340px;
+    margin-inline: auto;
+    padding-inline: clamp(32px, 3cqw, 44px);
+  }
+
+  .lens {
+    position: relative;
+    grid-column: 2;
+    grid-row: 1;
+    aspect-ratio: 1;
+    margin-top: -34px;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Just inside the metal's edge, so no light shows between the ring and its shadow. */
+  .lens::before {
+    content: "";
+    position: absolute;
+    inset: 0.8%;
+    border-radius: 50%;
+    background: #17181b;
+    box-shadow: 0 26px 60px rgb(0 0 0 / 0.42);
+  }
+
+  .lens-glass {
+    position: absolute;
+    inset: 12.4%;
+    overflow: hidden;
+    border-radius: 50%;
+    background: #0b0b0d;
+    cursor: grab;
+    /* Keeps the blades clipped to the circle while they move, in Safari too. */
+    isolation: isolate;
+    transform: translateZ(0);
+  }
+
+  .lens-glass:active {
+    cursor: grabbing;
+  }
+
+  .lens-track,
+  .lens-track > div {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+  }
+
+  .lens-glass img {
+    object-fit: cover;
+    opacity: 0;
+    -webkit-user-drag: none;
+  }
+
+  .lens-glass img[data-shown="true"] {
+    opacity: 1;
+  }
+
+  /* The coating: a soft light at the top left, and the depth of the barrel around the edge. */
+  .lens-glass::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: radial-gradient(120% 80% at 26% 4%, rgb(255 255 255 / 0.17), transparent 42%);
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.2),
+      inset 0 18px 44px rgb(0 0 0 / 0.5),
+      inset 0 -8px 26px rgb(0 0 0 / 0.35);
+    pointer-events: none;
+  }
+
+  .lens-iris {
+    position: absolute;
+    inset: -1px;
+    width: calc(100% + 2px);
+    height: calc(100% + 2px);
+    pointer-events: none;
+  }
+
+  .lens-iris > g {
+    animation: lens-twist 0.95s cubic-bezier(0.65, 0, 0.35, 1) both;
+  }
+
+  .lens-iris path {
+    animation: lens-blade 0.95s cubic-bezier(0.65, 0, 0.35, 1) both;
+  }
+
+  .lens-barrel,
+  .lens-nudge,
+  .lens-barrel svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .lens-barrel .lens-ring {
+    transition: transform 1.05s var(--lens-ease);
+    will-change: transform;
+  }
+
+  .lens[data-dragging="true"] .lens-ring {
+    transition: none;
+  }
+
+  .lens-nudge[data-on="true"] {
+    animation: lens-nudge 5s 0.9s 4 both;
+  }
+
+  .lens-ring text {
+    fill: #94949a;
+    font: 500 17px var(--font-sans);
+    letter-spacing: 0.015em;
+    text-anchor: middle;
+    transition: fill 0.5s, opacity 0.5s;
+  }
+
+  .lens-ring text[data-on="true"] {
+    fill: #fff;
+  }
+
+  .lens-hint {
+    position: absolute;
+    bottom: 19%;
+    left: 50%;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    width: 100%;
-    text-align: left;
-    padding: 18px 2px 0;
-  }
-
-  .creator-label strong,
-  .creator-caption strong {
-    display: block;
-    font: 550 clamp(23px, 2.3vw, 32px)/1.16 var(--font-display);
-    letter-spacing: -0.035em;
-  }
-
-  .creator-label span span,
-  .creator-caption div span {
-    display: block;
-    margin-top: 5px;
-    color: var(--muted);
+    gap: 8px;
+    padding: 9px 16px 9px 12px;
+    border: 1px solid rgb(255 255 255 / 0.24);
+    border-radius: 999px;
+    background: rgb(14 14 16 / 0.8);
+    color: var(--lens-ink);
     font-size: 14px;
+    font-weight: 500;
+    line-height: 1.4;
+    white-space: nowrap;
+    pointer-events: none;
+    transform: translateX(-50%);
+    animation: lens-hint 0.6s 0.5s var(--lens-ease) both;
   }
 
-  .creator-open {
+  /* Waits for the blades that the first try set off. */
+  .lens-hint[data-hint="creator"] {
+    animation-delay: 1.3s;
+  }
+
+  .lens-hint svg {
+    flex: none;
+    color: #e6cb9c;
+    animation: lens-beckon 1.8s 1.2s ease-in-out infinite;
+  }
+
+  .lens-hint[data-hint="creator"] svg {
+    animation-name: lens-swipe;
+  }
+
+  .lens-barrel .lens-grip {
+    pointer-events: stroke;
+    cursor: grab;
+  }
+
+  .lens[data-dragging="true"] .lens-grip {
+    cursor: grabbing;
+  }
+
+  .lens-creator {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .lens-creator h3 {
+    font: 550 clamp(46px, 5cqw, 72px)/0.95 var(--font-display);
+    letter-spacing: -0.045em;
+    text-wrap: balance;
+  }
+
+  .lens-creator p {
+    margin-top: 20px;
+    font-size: 19px;
+  }
+
+  .lens-creator .lens-covers {
+    margin-top: 4px;
+    color: var(--lens-muted);
+    font-size: 15px;
+    text-wrap: balance;
+  }
+
+  .lens-offer {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  /* The services sit on a rail, under the same gold mark as the one on the lens. */
+  .lens-services {
+    position: relative;
     display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-bottom: 1px solid var(--lens-line);
+  }
+
+  .lens-services::after {
+    content: "";
+    position: absolute;
+    bottom: -1px;
+    left: 0;
+    width: calc(100% / 3);
+    height: 8px;
+    background:
+      conic-gradient(from 135deg at 50% 0, var(--gh-2) 90deg, transparent 0) 50% 0 / 12px 6px no-repeat,
+      linear-gradient(90deg, transparent, var(--gh-2) 28% 72%, transparent) 0 100% / 100% 2px no-repeat;
+    transform: translateX(calc(var(--at) * 100%));
+    transition: transform 1.05s var(--lens-ease);
+    pointer-events: none;
+  }
+
+  .lens-services[data-dragging="true"]::after {
+    transition: none;
+  }
+
+  .lens-services button {
+    min-height: 46px;
+    padding-bottom: 4px;
+    color: var(--lens-muted);
+    font-size: 15px;
+    font-weight: 500;
+    white-space: nowrap;
+    transition: color 0.35s;
+  }
+
+  .lens-services button[aria-pressed="true"] {
+    color: var(--lens-ink);
+    font-weight: 600;
+  }
+
+  .lens-price {
+    margin-top: 22px;
+  }
+
+  .lens-price p {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--gh-1);
+    font-size: 14px;
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+
+  .lens-price p::before,
+  .lens-price p::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, rgb(209 174 124 / 0.55), transparent);
+  }
+
+  .lens-price p::before {
+    display: none;
+  }
+
+  /*
+   * The logo's two materials: an ivory face standing on champagne gold sides. The sides are a copy of the same
+   * figures underneath, stacked downwards and darkening.
+   */
+  .lens-price strong {
+    position: relative;
+    display: block;
+    width: max-content;
+    margin-top: 6px;
+    font: 700 clamp(27px, 2.55cqw, 36px)/1.15 var(--font-display);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+    isolation: isolate;
+  }
+
+  .lens-price strong::before {
+    content: attr(data-price);
+    content: attr(data-price) / "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    color: var(--gh-3);
+    text-shadow:
+      0 1px 0 var(--gh-3),
+      0 2px 0 #96713f,
+      0 3px 0 #74552f,
+      0 4px 0 #4f391e,
+      0 5px 1px #291c0d,
+      0 9px 12px rgb(0 0 0 / 0.6),
+      0 0 32px rgb(209 174 124 / 0.34);
+  }
+
+  .lens-price strong span {
+    background: linear-gradient(#fff 45%, var(--on-midnight) 62%, var(--gh-1) 86%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .lens-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 22px;
+  }
+
+  .lens-actions button {
+    flex: 1 1 auto;
+    min-height: 50px;
+    padding-inline: 12px;
+    border: 1px solid var(--lens-line);
+    border-radius: 999px;
+    font-weight: 500;
+    white-space: nowrap;
+    transition: background-color 0.25s, color 0.25s, transform 0.25s;
+  }
+
+  .lens-actions button:last-child {
+    border-color: transparent;
+    background: var(--lens-ink);
+    color: #0e0e10;
+  }
+
+  .lens-actions button:active {
+    transform: scale(0.98);
+  }
+
+  .lens-picker {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding-block: 26px 28px;
+  }
+
+  /* A fixed width, so a longer name never shifts the faces beside it. Names always show in full. */
+  .lens-choose {
+    flex: none;
+    width: 226px;
+    margin-right: 6px;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--lens-muted);
+  }
+
+  .lens-choose h4 {
+    color: var(--lens-ink);
+    font-size: 16px;
+    font-weight: 500;
+  }
+
+  .lens-choose span {
+    margin-right: 6px;
+    color: var(--gh-2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .lens-step {
+    display: grid;
+    flex: none;
     place-items: center;
     width: 46px;
     height: 46px;
-    border: 1px solid var(--line);
+    border: 1px solid var(--lens-line);
     border-radius: 50%;
-    transition: background-color 230ms ease, color 230ms ease;
+    transition: background-color 0.2s, color 0.2s;
   }
 
-  .creator-open svg {
-    transition: transform 230ms ease;
+  .lens-all {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    min-height: 46px;
+    margin-left: 6px;
+    padding-inline: 18px 14px;
+    border: 1px solid rgb(209 174 124 / 0.6);
+    border-radius: 999px;
+    color: var(--gh-1);
+    font-weight: 500;
+    white-space: nowrap;
+    transition: background-color 0.2s, color 0.2s;
+  }
+
+  .lens-all svg {
+    transition: transform 0.3s var(--lens-ease);
+  }
+
+  .creator-sample {
+    display: inline-block;
+    margin: -4px 2px;
+    padding: 1px 9px;
+    border: 1px solid rgb(255 255 255 / 0.4);
+    border-radius: 999px;
+    font-size: 12px;
+    line-height: 1.5;
+    vertical-align: 2px;
+  }
+
+  .lens-strip {
+    position: relative;
+    display: flex;
+    gap: 8px;
+    min-width: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .lens-strip button {
+    flex: none;
+    width: 56px;
+    height: 56px;
+    padding: 3px;
+    border: 2px solid transparent;
+    border-radius: 50%;
+    transition: border-color 0.4s;
+  }
+
+  .lens-strip button:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .lens-strip img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    opacity: 0.72;
+    transition: opacity 0.4s;
+  }
+
+  .lens-strip button[aria-pressed="true"] {
+    border-color: var(--gh-2);
+  }
+
+  .lens-strip button[aria-pressed="true"] img {
+    opacity: 1;
+  }
+
+  .lens-note {
+    padding: 20px 20px 0;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.5;
+    text-align: center;
+    text-wrap: balance;
   }
 
   .creator-viewer {
@@ -152,7 +594,16 @@
   }
 
   .creator-caption strong {
-    font-size: 20px;
+    display: block;
+    font: 550 20px/1.16 var(--font-display);
+    letter-spacing: -0.035em;
+  }
+
+  .creator-caption span {
+    display: block;
+    margin-top: 5px;
+    color: var(--muted);
+    font-size: 14px;
   }
 
   .creator-viewer button {
@@ -173,76 +624,349 @@
     z-index: 1;
   }
 
+  .quote-preview {
+    position: fixed;
+    width: min(92vw, 430px);
+    max-height: 90dvh;
+    margin: auto;
+    border-radius: 22px;
+    background: var(--card);
+    color: var(--ink);
+    overscroll-behavior: contain;
+  }
+
+  .quote-preview::backdrop {
+    background: color-mix(in srgb, var(--midnight) 72%, transparent);
+  }
+
+  html:has(.quote-preview[open]) {
+    overflow: hidden;
+  }
+
+  .quote-preview > div {
+    padding: 28px 24px 24px;
+  }
+
+  .quote-preview h3 {
+    padding-right: 44px;
+    font: 550 clamp(23px, 2.2vw, 31px)/1.15 var(--font-display);
+    letter-spacing: -0.035em;
+  }
+
+  .quote-preview dl {
+    margin-block: 22px;
+    padding-block: 16px;
+    border-block: 1px solid var(--line);
+  }
+
+  .quote-preview dt,
+  .quote-preview p {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .quote-preview dd + dt {
+    margin-top: 16px;
+  }
+
+  .quote-preview .creator-close {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--surface-2);
+  }
+
+  .quote-done {
+    width: 100%;
+    min-height: 50px;
+    margin-top: 16px;
+    border-radius: 999px;
+    background: var(--btn-bg);
+    color: var(--btn-fg);
+    font-weight: 500;
+  }
+
   @media (hover: hover) and (pointer: fine) {
-    .creator-photo:hover img {
-      transform: scale(1.035);
+    .lens-services button:hover {
+      color: var(--lens-ink);
     }
-    .creators-list li:hover .creator-open {
-      color: var(--btn-fg);
-      background: var(--btn-bg);
+    .lens-actions button:last-child:hover {
+      transform: translateY(-2px);
     }
-    .creators-list li:hover .creator-open svg {
-      transform: translate(1px, -1px);
+    .lens-actions button:first-child:hover,
+    .lens-step:hover {
+      background: var(--lens-ink);
+      color: #0e0e10;
+    }
+    .lens-all:hover {
+      background: var(--gh-1);
+      color: #0e0e10;
+    }
+    .lens-all:hover svg {
+      transform: translateX(3px);
+    }
+    .lens-strip button:hover img {
+      opacity: 1;
     }
     .creator-viewer button:hover {
       background: var(--hdr-fill-2);
     }
   }
 
-  @media (max-width: 859px) {
-    .featured-creators {
-      --creator-gap: var(--section-gap);
-    }
-    .creator-mosaic {
-      border-radius: 17px;
-      gap: 4px;
-    }
-    .creator-label {
-      padding-top: 13px;
-    }
-
-  }
-
-  @media (max-width: 650px) {
-    .creators-list {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 32px;
-    }
-    .creator-caption {
-      padding-inline: 12px;
-    }
-    .creator-mosaic {
-      aspect-ratio: 1.55;
-    }
-  }
-
-  @media (max-width: 359px) {
-    .featured-creators {
-      padding-inline: 16px;
-    }
-  }
-
-  @media (min-width: 601px) {
-    .featured-creators {
+  /* Tablets: the lens on its own row, the name and the prices side by side underneath. */
+  @container (max-width: 1180px) {
+    .lens-layout {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      column-gap: 40px;
       padding-inline: 32px;
     }
-  }
-
-  @media (min-width: 860px) {
-    .featured-creators {
-      padding-inline: 40px;
+    .lens {
+      grid-column: 1 / -1;
+      width: min(100%, 600px);
+      margin-inline: auto;
+    }
+    .lens-creator,
+    .lens-offer {
+      grid-row: 2;
+      align-self: start;
+      margin-top: 26px;
+    }
+    .lens-offer {
+      grid-column: 2;
+    }
+    .lens-price strong {
+      font-size: 38px;
+    }
+    .lens-step {
+      display: none;
+    }
+    .lens-strip {
+      gap: 4px;
+    }
+    .lens-strip button {
+      width: 50px;
+      height: 50px;
     }
   }
 
-  @media (min-width: 1920px) {
-    .featured-creators {
-      max-width: 1440px;
+  /* Phones: the lens runs past both edges and fades into the stage, with the name over the photograph. */
+  @container (max-width: 700px) {
+    .lens-heading {
+      padding-inline: 20px;
+    }
+    .lens-heading::before {
+      inset-inline: 20px;
+    }
+    .lens-stage {
+      margin: 92px 0 0;
+      border-radius: 0;
+    }
+    .lens-layout {
+      grid-template-columns: minmax(0, 1fr);
+      padding-inline: 16px;
+    }
+    .lens {
+      width: 122cqw;
+      margin: -72px calc(-11cqw - 16px) 0;
+    }
+    .lens-veil {
+      --lens-fade: linear-gradient(
+        transparent calc(90.3cqw - 72px),
+        rgb(0 0 0 / 0.1) calc(96.4cqw - 72px),
+        rgb(0 0 0 / 0.32) calc(102.5cqw - 72px),
+        rgb(0 0 0 / 0.6) calc(108.6cqw - 72px),
+        rgb(0 0 0 / 0.84) calc(114.7cqw - 72px),
+        rgb(0 0 0 / 0.96) calc(119.6cqw - 72px),
+        #000 calc(122cqw - 72px)
+      );
+      display: block;
+      -webkit-mask-image: var(--lens-fade);
+      mask-image: var(--lens-fade);
+      pointer-events: none;
+    }
+    .lens-offer,
+    .lens-picker {
+      position: relative;
+    }
+    .lens::before {
+      box-shadow: none;
+    }
+    .lens-ring text {
+      font-size: 18.5px;
+    }
+    /* The name sits here. */
+    .lens-ring text[data-far="true"] {
+      opacity: 0;
+    }
+    .lens-hint {
+      bottom: 21%;
+      font-size: 13px;
+    }
+    .lens-creator {
+      position: relative;
+      margin-top: -13cqw;
+      text-align: center;
+      text-shadow: 0 1px 18px rgb(0 0 0 / 0.5);
+    }
+    .lens-creator h3 {
+      /* A longer name is set smaller to stay on one line, so nothing below it moves between creators. */
+      --full: clamp(38px, 11.8cqw, 56px);
+      display: grid;
+      min-height: calc(var(--full) * 0.95);
+      align-content: end;
+      font-size: clamp(26px, min(11.8cqw, (100cqw - 32px) / (var(--letters) * 0.47)), 56px);
+    }
+    .lens-creator p {
+      margin-top: 4px;
+      font-size: 16px;
+    }
+    .lens-creator .lens-covers {
+      display: none;
+    }
+    .lens-offer {
+      grid-column: 1;
+      grid-row: 3;
+      margin-top: 8px;
+    }
+    .lens-price {
+      margin-top: 16px;
+    }
+    .lens-price p::before {
+      display: block;
+      background: linear-gradient(90deg, transparent, rgb(209 174 124 / 0.55));
+    }
+    .lens-price strong {
+      margin-inline: auto;
+      font-size: clamp(32px, 10cqw, 42px);
+    }
+    .lens-actions {
+      margin-top: 18px;
+    }
+    .lens-actions button {
+      flex: 1 1 0;
+      min-height: 48px;
+    }
+    /* What to do and the way to everyone on one line, the faces underneath with the full width to themselves. */
+    .lens-picker {
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 18px;
+      padding-block: 14px 16px;
+      border-top: 1px solid rgb(255 255 255 / 0.16);
+    }
+    .lens-choose {
+      flex: 1;
+      width: auto;
+      margin-right: 0;
+    }
+    .lens-all {
+      min-height: 44px;
+      margin-left: 0;
+    }
+    .lens-strip {
+      flex: 1 0 calc(100% + 32px);
+      order: 1;
+      justify-content: space-between;
+      margin-inline: -16px;
+      padding-inline: 13px;
+    }
+    .lens-strip button {
+      width: 56px;
+      height: 56px;
+    }
+  }
+
+  /* The longest names take a second line here, so keep room for it. */
+  @container (max-width: 380px) {
+    .lens-choose {
+      min-height: 59px;
+    }
+  }
+
+  @media (max-width: 859px) {
+    .creator-lens {
+      --creator-gap: var(--section-gap);
+    }
+  }
+
+  @media (min-width: 1568px) {
+    .lens-stage {
+      margin-inline: auto;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .featured-creators * {
+    .creator-lens * {
+      animation: none;
       transition: none;
     }
+  }
+}
+
+/* A small turn towards the next service and back, then a rest. */
+@keyframes lens-nudge {
+  0%,
+  32%,
+  100% {
+    transform: rotate(0);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.3, 1);
+  }
+  13% {
+    transform: rotate(-13deg);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.3, 1);
+  }
+}
+
+@keyframes lens-hint {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 10px);
+  }
+}
+
+@keyframes lens-beckon {
+  0%,
+  100% {
+    transform: rotate(12deg);
+  }
+  50% {
+    transform: rotate(-16deg);
+  }
+}
+
+@keyframes lens-swipe {
+  0%,
+  100% {
+    transform: translateX(3px);
+  }
+  50% {
+    transform: translateX(-3px);
+  }
+}
+
+/* Shut from 42% to 54%: the photograph changes in that window. */
+@keyframes lens-blade {
+  0%,
+  100% {
+    transform: translateY(-108px);
+  }
+  42%,
+  54% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes lens-twist {
+  0%,
+  100% {
+    transform: rotate(-50deg);
+  }
+  42%,
+  54% {
+    transform: rotate(0);
   }
 }

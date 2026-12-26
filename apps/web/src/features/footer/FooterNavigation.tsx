@@ -7,7 +7,10 @@ import { ArrowUpRightIcon } from "../header/icons";
 
 const groups = [
   // Open from the start on phones: browsing is what a visitor at the end of the page most likely wants next.
-  { title: "Explore", defaultOpen: true, items: links.filter(({ id }) => DISCOVER_IDS.includes(id)) },
+  { title: "Explore", defaultOpen: true, items: [
+    ...links.filter(({ id }) => DISCOVER_IDS.includes(id)),
+    { label: "All creators", href: "/creators" },
+  ] },
   {
     title: "For customers",
     items: [
@@ -27,7 +30,7 @@ const groups = [
   },
 ];
 
-const availableSections = new Set(["/#feed", "/#styles", "/#locations"]);
+const availableSections = new Set(["/#feed", "/#styles", "/#locations", "/creators"]);
 const support = ["Help & support", "Report a problem", "Privacy policy", "Terms of use"];
 
 function FooterGroup({ title, defaultOpen = false, children }: { title: string; defaultOpen?: boolean; children: ReactNode }) {

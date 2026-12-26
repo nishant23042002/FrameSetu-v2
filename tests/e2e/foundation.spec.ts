@@ -197,26 +197,186 @@ test("Inspiration brings work into focus and returns focus after viewing a photo
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test("creator portfolios open the chosen photo and keep navigation within the creator’s work", async ({ page, isMobile }) => {
+test("the creator lens changes service and creator, opens the portfolio and previews a quote", async ({ page, isMobile }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("/#creators");
-  const section = page.getByRole("region", { name: "Creators to know" });
-  const photo = section.getByRole("button", { name: /flower garland.*Bharat Thakre/ });
-  await photo.click();
-  const viewer = page.getByRole("dialog", { name: /Bharat Thakre/ });
-  await expect(viewer).toContainText("Photo 2 of 3");
-  await page.keyboard.press("ArrowRight");
-  await expect(viewer).toContainText("Photo 3 of 3");
+  const section = page.getByRole("region", { name: "Meet your creators" });
+  const price = section.getByRole("status");
+  const photo = section.locator(".lens-glass").getByRole("img");
+  await expect(price).toContainText("Bharat Thakre, Wedding Photography, ₹25,000–₹60,000 per event, estimated");
+
+  await section.getByRole("button", { name: "Pre-wedding Photography" }).click();
+  await expect(price).toContainText("₹8,000–₹18,000");
+  await expect(photo).toHaveAccessibleName(/twirling.*Bharat Thakre/);
+
+  const open = section.getByRole("button", { name: "View portfolio" });
+  await open.click();
+  const viewer = page.getByRole("dialog", { name: "Bharat Thakre’s portfolio" });
+  await expect(viewer).toContainText("Photo 2 of 6");
+  await page.keyboard.press("ArrowLeft");
+  await viewer.getByRole("button", { name: "Previous photo" }).click();
+  await expect(viewer).toContainText("Photo 6 of 6");
   await page.keyboard.press("Escape");
-  await expect(photo).toBeFocused();
-  await section.getByRole("button", { name: /View Jay Satve/ }).click();
-  const jay = page.getByRole("dialog", { name: /Jay Satve/ });
-  await expect(jay).toContainText("Photo 1 of 3");
-  await jay.getByRole("button", { name: "Previous photo" }).click();
-  await expect(jay).toContainText("Photo 3 of 3");
-  await jay.getByRole("button", { name: "Close portfolio" }).click();
-  await expect(jay).toBeHidden();
+  await expect(open).toBeFocused();
+
+  await section.getByRole("button", { name: "Jay Satve", exact: true }).click();
+  await expect(section.getByRole("heading", { name: "Jay Satve" })).toBeVisible();
+  await expect(section.getByText("2 of 6")).toBeVisible();
+  await expect(section.locator(".lens-price")).toHaveText("Estimated price, per session₹5,000–₹14,000");
+  await expect(price).toContainText("₹5,000–₹14,000");
+  await expect(photo).toHaveAccessibleName(/by Jay Satve/);
+
+  const ask = section.getByRole("button", { name: "Get a quote" });
+  await ask.click();
+  const quote = page.getByRole("dialog", { name: "Ask for a quote" });
+  await expect(quote).toContainText("Jay Satve, Panvel");
+  await expect(quote).toContainText("Portrait Photography");
+  await expect(quote).toContainText("nothing has been sent");
+  await quote.getByRole("button", { name: "Back to creators" }).click();
+  await expect(ask).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("all creators: choices filter the list, a slat opens its prices and leads to the portfolio page", async ({ page, isMobile }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/#creators");
+  await page.getByRole("region", { name: "Meet your creators" }).getByRole("link", { name: "See all 10" }).click();
+  await expect(page).toHaveURL(/\/creators$/);
+  const main = page.getByRole("main");
+  const status = main.getByRole("status");
+  const names = main.getByRole("heading", { level: 2 });
+  await expect(status).toHaveText("10 creators");
+  await expect(names.first()).toHaveText("Bharat Thakre");
+  const cutNames = await names.evaluateAll((all) => all.filter((name) => {
+    const text = name.getBoundingClientRect();
+    const print = name.closest(".slat-photo")!.getBoundingClientRect();
+    return name.scrollWidth > name.clientWidth || text.top < print.top || text.right > print.right;
+  }).map((name) => name.textContent));
+  expect(cutNames).toEqual([]);
+
+  // Travelling creators count for a town, and the ones who live there come first.
+  await main.getByRole("combobox", { name: "Town" }).selectOption("Alibag");
+  await main.getByRole("combobox", { name: "Service" }).selectOption("Wedding Photography");
+  await expect(status).toHaveText("3 creators, with those based in Alibag first");
+  await expect(names).toHaveText(["Tamarind Lane Studio", "Bharat Thakre", "Blue Jetty Pictures"]);
+  await main.getByRole("combobox", { name: "Sort by" }).selectOption("price");
+  await expect(names.first()).toHaveText("Tamarind Lane Studio");
+  await page.reload();
+  await expect(names).toHaveCount(3);
+
+  const jetty = main.getByRole("listitem").filter({ hasText: "Blue Jetty Pictures" });
+  const toggle = jetty.getByRole("button", { name: "Blue Jetty Pictures" });
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(main.getByRole("button", { name: "Tamarind Lane Studio" })).toHaveAttribute("aria-expanded", "false");
+  await expect(jetty.getByRole("button", { name: /Wedding Photography/ }).first()).toHaveAttribute("aria-pressed", "true");
+  await jetty.getByRole("button", { name: /Event Photography/ }).click();
+  await expect(jetty.getByRole("img")).toHaveAccessibleName(/rose petals/);
+  await jetty.getByRole("button", { name: "Get a quote" }).click();
+  const quote = page.getByRole("dialog", { name: "Ask for a quote" });
+  await expect(quote).toContainText("Blue Jetty Pictures, Murud");
+  await expect(quote).toContainText("₹10,000–₹25,000 per event");
+  await page.keyboard.press("Escape");
+
+  await jetty.getByRole("link", { name: "View portfolio" }).click();
+  await expect(page.getByRole("heading", { name: "Blue Jetty Pictures" })).toBeVisible();
+  await expect(page.getByText("Portfolio coming soon.")).toBeVisible();
+  await page.goBack();
+  await expect(names).toHaveCount(3);
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+
+  // Choices that match no one offer a way out.
+  await page.goto("/creators?craft=Makeup+artist&town=Karjat");
+  await expect(status).toHaveText("0 creators");
+  await main.getByRole("button", { name: "Without Karjat (3)" }).click();
+  await expect(status).toHaveText("3 creators");
+  await main.getByRole("button", { name: "Clear choices" }).click();
+  await expect(status).toHaveText("10 creators");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("the creator lens closes over the old photo, turns by its ring and swipes to the next creator", async ({ page, isMobile }) => {
+  await page.goto("/#creators");
+  const section = page.getByRole("region", { name: "Meet your creators" });
+  const price = section.getByRole("status");
+  const photo = section.locator(".lens-glass").getByRole("img");
+  const lens = section.locator(".lens");
+  await lens.scrollIntoViewIfNeeded();
+  await expect(photo).toHaveAccessibleName(/green sari/);
+
+  await expect(lens.getByText("Turn the ring to change the photo")).toBeVisible();
+  const box = (await lens.boundingBox())!;
+  const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  const onRing = (degrees: number) => {
+    const angle = (degrees * Math.PI) / 180;
+    return [middle.x + box.width * 0.42 * Math.sin(angle), middle.y - box.width * 0.42 * Math.cos(angle)] as const;
+  };
+  await page.mouse.move(...onRing(20));
+  await page.mouse.down();
+  await page.mouse.move(...onRing(-15), { steps: 8 });
+  await page.mouse.up();
+  await expect(price).toContainText("Pre-wedding Photography");
+  await expect(photo).toHaveAccessibleName(/twirling/);
+
+  const tapRing = async (degrees: number) => {
+    const [x, y] = onRing(degrees);
+    if (isMobile) await page.touchscreen.tap(x, y);
+    else await page.mouse.click(x, y);
+  };
+  await tapRing(40);
+  await expect(price).toContainText("Portrait Photography");
+  await tapRing(-26);
+  await expect(price).toContainText("Pre-wedding Photography");
+  await tapRing(0);
+  await expect(price).toContainText("Portrait Photography");
+  await expect(photo).toHaveAccessibleName(/dark green sari/);
+  // A tap on the photograph is not a swipe.
+  await page.mouse.click(middle.x, middle.y);
+  await expect(price).toContainText("Portrait Photography");
+  await expect(lens.getByText("Swipe the photo for the next creator")).toBeVisible();
+
+  await page.mouse.move(middle.x + 60, middle.y);
+  await page.mouse.down();
+  await page.mouse.move(middle.x - 60, middle.y + 4, { steps: 6 });
+  await page.mouse.up();
+  await expect(price).toContainText("Jay Satve, Portrait Photography, ₹5,000–₹14,000");
+  await expect(photo).toHaveAccessibleName(/by Jay Satve/);
+  await expect(lens.getByText("Swipe the photo for the next creator")).toHaveCount(0);
+});
+
+test("a finger along the lens ring turns it without moving the page, and across it scrolls", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "needs a touch screen");
+  await page.goto("/#creators");
+  const section = page.getByRole("region", { name: "Meet your creators" });
+  const lens = section.locator(".lens");
+  await page.evaluate(() => scrollTo({ top: document.querySelector(".lens")!.getBoundingClientRect().top + scrollY - 160, behavior: "instant" }));
+  const box = (await lens.boundingBox())!;
+  const touch = await page.context().newCDPSession(page);
+  const onRing = (degrees: number, extra = 0) => {
+    const angle = (degrees * Math.PI) / 180;
+    return {
+      x: box.x + box.width / 2 + box.width * 0.42 * Math.sin(angle),
+      y: box.y + box.height / 2 - box.width * 0.42 * Math.cos(angle) + extra,
+    };
+  };
+  async function drag(points: { x: number; y: number }[]) {
+    await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [points[0]!] });
+    for (const point of points.slice(1)) await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [point] });
+    await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  }
+  const steps = Array.from({ length: 12 }, (_, index) => index);
+  const before = await page.evaluate(() => scrollY);
+
+  // Down the right-hand side, where turning the ring is the same movement as scrolling.
+  await drag(steps.map((index) => onRing(40 + index * 3)));
+  await expect(section.getByRole("status")).toContainText("Portrait Photography");
+  expect(await page.evaluate(() => scrollY)).toBe(before);
+
+  await drag(steps.map((index) => onRing(0, index * 12)));
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeLessThan(before);
+  await expect(section.getByRole("status")).toContainText("Portrait Photography");
 });
 
 test("Locations previews a town and service without sending a request", async ({ page, isMobile }) => {
@@ -307,7 +467,7 @@ test("footer: preview notice and Instagram link", async ({ page, isMobile }) => 
 });
 
 test("private pages fail closed and unimplemented endpoints reject requests", async ({ request }) => {
-  for (const path of ["/account/enquiries", "/creator/leads", "/admin/reviews", "/track/example"]) {
+  for (const path of ["/account/enquiries", "/creator/leads", "/admin/reviews", "/track/example", "/creators/nobody"]) {
     expect((await request.get(path)).status()).toBe(404);
   }
   for (const path of ["/api/v1/staff", "/api/v1/creator", "/api/v1/customer", "/api/v1/guest", "/api/webhooks/razorpay", "/api/webhooks/msg91"]) {

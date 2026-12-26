@@ -2,7 +2,7 @@ import { Header } from "../../features/header/Header";
 import { SearchProvider } from "../../features/header/SearchProvider";
 import { Hero } from "../../features/hero/Hero";
 import { Inspiration } from "../../features/inspiration/Inspiration";
-import { FeaturedCreators } from "../../features/creators/FeaturedCreators";
+import { CreatorLens } from "../../features/creators/CreatorLens";
 import { Locations } from "../../features/locations/Locations";
 import { Footer } from "../../features/footer/Footer";
 
@@ -14,7 +14,7 @@ export default function Home() {
         <main className="home-page">
           <Hero />
           <Inspiration />
-          <FeaturedCreators />
+          <CreatorLens />
           <Locations />
         </main>
       </SearchProvider>
