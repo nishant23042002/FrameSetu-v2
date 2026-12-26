@@ -6,7 +6,7 @@ The owner approved these screens and asked for Phase 6. See [Phase 6 status](../
 
 Open [the screen index](index.html). Each screen works as a page, with 1440 and 390 pictures beside it. The index lists four walkthroughs to try.
 
-The app's file preview shows this index unstyled and without screens. Open it in a browser, or start the `design` preview in `.claude/launch.json` and go to `http://localhost:4185/phase-5/index.html`.
+Open the index in a browser so its local styles, scripts and preview images load together.
 
 This is a local design-only artifact. There is no 21st canvas for this phase: the canvas tool takes inline HTML only, and these screens depend on shared files and local images. The Phase 2 canvas was not touched.
 

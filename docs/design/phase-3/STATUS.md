@@ -57,7 +57,6 @@ Not checked: Safari, Firefox, real devices, screen readers, 200% text scaling. T
 - Creator name links are under 44 px high on their own. Each row also has a View profile link.
 - Confirm tax wording for ₹999 before publication, as the architecture requires.
 - Have a Marathi speaker check the sample introduction.
-- A Next.js dev server started at 01:05 on 26 December, outside this design work. It updated `apps/web/AGENTS.md`, `apps/web/next-env.d.ts` and `apps/web/.next/`, and `.claude/launch.json` changed at the same time. Phase 3 did not edit, start or stop any of them.
 
 ## Exact next step
 

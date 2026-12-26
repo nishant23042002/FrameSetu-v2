@@ -1,6 +1,6 @@
 # FrameSetu-V2 | PostgreSQL database design
 
-**Step 1 of 7 · Identity, businesses and access · Ownership confirmed** 
+**Step 1 of 7 · Identity, businesses and access · Ownership confirmed**
 
 Confirmed platform decisions include PostgreSQL, a live production pilot, three active categories, manual creator verification and one free month followed by ₹999/month. The table design below is a proposal. No migrations or provider integrations are part of this review.
 
