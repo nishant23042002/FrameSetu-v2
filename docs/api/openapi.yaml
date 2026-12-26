@@ -1,0 +1,20 @@
+openapi: 3.1.0
+info:
+  title: FrameSetu foundation
+  version: 0.1.0
+paths:
+  /api/health:
+    get:
+      summary: Check the web process
+      responses:
+        "200":
+          description: Web process available. Does not check external services.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                additionalProperties: false
+                properties:
+                  status:
+                    const: ok
