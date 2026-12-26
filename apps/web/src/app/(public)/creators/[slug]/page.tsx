@@ -23,13 +23,13 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 
 // Holds the address until the portfolio page is designed.
 export default async function CreatorPage(props: Props) {
-  const { slug, name, craft, base } = await findCreator(props);
+  const { name, craft, base } = await findCreator(props);
   return (
     <main className="creator-soon">
       <h1>{name}</h1>
       <p>{craft} in {base}</p>
       <p>Portfolio coming soon.</p>
-      <Link href={`/creators?open=${slug}`}>Back to all creators</Link>
+      <Link href="/creators">Back to all creators</Link>
     </main>
   );
 }

@@ -238,7 +238,7 @@ test("the creator lens changes service and creator, opens the portfolio and prev
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test("all creators: choices filter the list, a slat opens its prices and leads to the portfolio page", async ({ page, isMobile }) => {
+test("all creators: choices filter the gallery, and every card leads to that creator's portfolio", async ({ page, isMobile }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("/#creators");
@@ -246,54 +246,56 @@ test("all creators: choices filter the list, a slat opens its prices and leads t
   await expect(page).toHaveURL(/\/creators$/);
   const main = page.getByRole("main");
   const status = main.getByRole("status");
-  const names = main.getByRole("heading", { level: 2 });
-  await expect(status).toHaveText("10 creators");
+  const names = main.locator(".creator-card h2");
+  await expect(status).toHaveText("10 creators in Raigad and nearby");
   await expect(names.first()).toHaveText("Bharat Thakre");
-  const cutNames = await names.evaluateAll((all) => all.filter((name) => {
-    const text = name.getBoundingClientRect();
-    const print = name.closest(".slat-photo")!.getBoundingClientRect();
-    return name.scrollWidth > name.clientWidth || text.top < print.top || text.right > print.right;
-  }).map((name) => name.textContent));
-  expect(cutNames).toEqual([]);
+  const cut = await main.locator(".creator-card h2, .creator-card-price strong").evaluateAll((all) =>
+    all.filter((text) => text.scrollWidth > text.clientWidth).map((text) => text.textContent));
+  expect(cut).toEqual([]);
+
+  // Wide screens choose from the bar, phones from the sheet.
+  const sheet = page.getByRole("dialog", { name: "Filter creators" });
+  async function choose(menu: "Where" | "Service" | "Sort by", option: RegExp) {
+    if (isMobile) {
+      await main.getByRole("button", { name: /^Filter/ }).click();
+      await sheet.getByRole("button", { name: option }).click();
+      await sheet.getByRole("button", { name: /^Show \d/ }).click();
+    } else {
+      await main.getByRole("button", { name: new RegExp(`^${menu}`) }).click();
+      await main.locator(".directory-panel").getByRole("button", { name: option }).click();
+    }
+  }
 
   // Travelling creators count for a town, and the ones who live there come first.
-  await main.getByRole("combobox", { name: "Town" }).selectOption("Alibag");
-  await main.getByRole("combobox", { name: "Service" }).selectOption("Wedding Photography");
-  await expect(status).toHaveText("3 creators, with those based in Alibag first");
+  await choose("Where", /^Alibag/);
+  await choose("Service", /^Wedding Photography/);
+  await expect(status).toHaveText("3 creators can come to Alibag, those based there first");
   await expect(names).toHaveText(["Tamarind Lane Studio", "Bharat Thakre", "Blue Jetty Pictures"]);
-  await main.getByRole("combobox", { name: "Sort by" }).selectOption("price");
-  await expect(names.first()).toHaveText("Tamarind Lane Studio");
+  await choose("Sort by", /^Lowest price/);
+  await expect(names).toHaveText(["Tamarind Lane Studio", "Blue Jetty Pictures", "Bharat Thakre"]);
   await page.reload();
   await expect(names).toHaveCount(3);
 
   const jetty = main.getByRole("listitem").filter({ hasText: "Blue Jetty Pictures" });
-  const toggle = jetty.getByRole("button", { name: "Blue Jetty Pictures" });
-  await toggle.click();
-  await expect(toggle).toHaveAttribute("aria-expanded", "true");
-  await expect(main.getByRole("button", { name: "Tamarind Lane Studio" })).toHaveAttribute("aria-expanded", "false");
-  await expect(jetty.getByRole("button", { name: /Wedding Photography/ }).first()).toHaveAttribute("aria-pressed", "true");
-  await jetty.getByRole("button", { name: /Event Photography/ }).click();
+  await expect(jetty).toContainText("₹22,000–₹50,000per event, estimated");
+  await jetty.getByRole("button", { name: "Show the event photo" }).click();
   await expect(jetty.getByRole("img")).toHaveAccessibleName(/confetti/);
-  await jetty.getByRole("button", { name: "Get a quote" }).click();
-  const quote = page.getByRole("dialog", { name: "Ask for a quote" });
-  await expect(quote).toContainText("Blue Jetty Pictures, Murud");
-  await expect(quote).toContainText("₹10,000–₹25,000 per event");
-  await page.keyboard.press("Escape");
 
-  await jetty.getByRole("link", { name: "View portfolio" }).click();
+  await jetty.getByRole("link", { name: "View portfolio of Blue Jetty Pictures" }).click();
   await expect(page.getByRole("heading", { name: "Blue Jetty Pictures" })).toBeVisible();
   await expect(page.getByText("Portfolio coming soon.")).toBeVisible();
   await page.goBack();
   await expect(names).toHaveCount(3);
-  await expect(toggle).toHaveAttribute("aria-expanded", "true");
 
   // Choices that match no one offer a way out.
   await page.goto("/creators?craft=Makeup+artist&town=Karjat");
   await expect(status).toHaveText("0 creators");
   await main.getByRole("button", { name: "Without Karjat (3)" }).click();
-  await expect(status).toHaveText("3 creators");
-  await main.getByRole("button", { name: "Clear choices" }).click();
-  await expect(status).toHaveText("10 creators");
+  await expect(status).toHaveText("3 creators in Raigad and nearby");
+  await main.getByRole("button", { name: "Photography", exact: true }).click();
+  await expect(status).toHaveText("5 creators in Raigad and nearby");
+  await main.getByRole("button", { name: "Everyone" }).click();
+  await expect(status).toHaveText("10 creators in Raigad and nearby");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 

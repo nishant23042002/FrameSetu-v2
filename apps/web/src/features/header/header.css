@@ -380,6 +380,7 @@
   }
   @media (min-width: 1920px) {
     .hdr-search {
+      grid-auto-flow: column;
       width: auto;
       gap: 10px;
       padding: 0 12px 0 14px;
