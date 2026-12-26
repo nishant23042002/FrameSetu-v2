@@ -273,7 +273,7 @@ test("all creators: choices filter the list, a slat opens its prices and leads t
   await expect(main.getByRole("button", { name: "Tamarind Lane Studio" })).toHaveAttribute("aria-expanded", "false");
   await expect(jetty.getByRole("button", { name: /Wedding Photography/ }).first()).toHaveAttribute("aria-pressed", "true");
   await jetty.getByRole("button", { name: /Event Photography/ }).click();
-  await expect(jetty.getByRole("img")).toHaveAccessibleName(/rose petals/);
+  await expect(jetty.getByRole("img")).toHaveAccessibleName(/confetti/);
   await jetty.getByRole("button", { name: "Get a quote" }).click();
   const quote = page.getByRole("dialog", { name: "Ask for a quote" });
   await expect(quote).toContainText("Blue Jetty Pictures, Murud");

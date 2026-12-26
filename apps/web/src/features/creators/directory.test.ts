@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
 import { creators, featured, isSample } from "./creators";
 import { countFor, findCreators, readChoices } from "./directory";
@@ -10,6 +11,12 @@ describe("creator directory", () => {
     const firstSample = creators.findIndex(isSample);
     expect(creators.slice(firstSample).every(isSample)).toBe(true);
     expect(new Set(featured.map(({ craft }) => craft)).size).toBe(3);
+  });
+
+  it("only shows photographs that are in the repository", () => {
+    const kept = new Set(execFileSync("git", ["ls-files", "apps/web/public/media"], { encoding: "utf8" }).split("\n"));
+    const used = creators.flatMap(({ services, more = [] }) => [...services.map(({ photo }) => photo), ...more]);
+    expect(used.map(({ src }) => src).filter((src) => !kept.has(`apps/web/public${src}`))).toEqual([]);
   });
 
   it("counts creators who travel to a town, and lists those who live there first", () => {
