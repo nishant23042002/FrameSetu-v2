@@ -64,6 +64,9 @@ test("hero switches credited photos and returns focus after search", async ({ pa
     await expect(hero.getByRole("img")).toHaveCount(1);
     if (label === "Photography") {
       await expect(hero.locator(".hero-credit")).toHaveText(/^Photo by (Bharat Thakre|Jay Satve)$/);
+    } else if (await hero.getByRole("heading", { name: "Wedding films" }).isVisible()) {
+      // A licensed photograph, credited by name rather than linked to Pexels.
+      await expect(hero.locator(".hero-credit")).toHaveText("Photo by Vivek Rathore");
     } else {
       await expect(hero.getByRole("link", { name: /Photo by/ })).toHaveAttribute("href", /^https:\/\/www\.pexels\.com\/photo\//);
     }

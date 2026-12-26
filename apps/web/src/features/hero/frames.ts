@@ -1,4 +1,4 @@
-// Creator photographs are credited directly. Stock previews link to their Pexels sources.
+// Creator and licensed photographs are credited directly. Stock previews link to their Pexels sources.
 // Replace with approved, credited projects when the public catalogue is available.
 export const frames = [
   {
@@ -38,11 +38,10 @@ export const frames = [
   {
     style: "Wedding films",
     craft: "Films",
-    src: "/media/hero/36248931.webp",
-    alt: "A wedding couple beneath hanging lights at night",
-    credit: "Deepak Sharma",
-    source: "https://www.pexels.com/photo/romantic-indian-wedding-couple-portrait-at-night-36248931/",
-    position: "50% 48%",
+    src: "/media/hero/vivek-rathore-haldi.webp",
+    alt: "A couple laughing with their foreheads together as family shower them with marigold petals",
+    credit: "Vivek Rathore",
+    position: "50% 60%",
   },
   {
     style: "Natural Makeup",

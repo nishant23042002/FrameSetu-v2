@@ -14,12 +14,12 @@ const artwork = z.object({
 export type MenuArtwork = Record<MenuSlot, z.infer<typeof artwork>>;
 
 const defaults: MenuArtwork = {
-  inspiration: { src: "/media/menu/inspiration-8044982.webp", x: 55, y: 63 },
+  inspiration: { src: "/media/menu/inspiration-jay-satve.webp", x: 50, y: 44 },
   categories: { src: "/media/menu/categories-3945314.webp", x: 50, y: 30 },
-  styles: { src: "/media/menu/styles-10954271.webp", x: 50, y: 32 },
+  styles: { src: "/media/menu/styles-jay-satve.webp", x: 40, y: 30 },
   locations: { src: "/media/menu/locations-30308411.webp", x: 50, y: 45 },
   trust: { src: "/media/menu/trust-15598211.webp", x: 54, y: 38 },
-  "our-story": { src: "/media/menu/our-story-31362674.webp", x: 50, y: 46 },
+  "our-story": { src: "/media/menu/our-story-vijay-more.webp", x: 50, y: 20 },
 };
 
 // The future public content read supplies published records keyed by link ID.

@@ -1,19 +1,19 @@
 # Mobile and tablet menu artwork
 
-The six photos are illustrative stock images. They represent themes, not FrameSetu founders, verified creators or portfolio submissions. The navigation labels carry the meaning, so the photos are decorative.
+Three photos come from FrameSetu's own collection: two by creator Jay Satve and one of founder Vijay More. The other three are illustrative stock images that represent themes, not FrameSetu founders, verified creators or portfolio submissions. The navigation labels carry the meaning, so the photos are decorative.
 
 ## Source record
 
-Retrieved 26 December 2026 from [Pexels](https://www.pexels.com/license/). The local WebP derivatives use reduced dimensions and compression. The portrait originals were cropped for the contact sheet.
+FrameSetu's own photos were added on 27 December 2026. The stock photos were retrieved 26 December 2026 from [Pexels](https://www.pexels.com/license/). The local WebP derivatives use reduced dimensions and compression. The portrait originals were cropped for the contact sheet.
 
 | Stable slot | Subject | Source |
 | --- | --- | --- |
-| `inspiration` | Wedding couple | [Vishal Chodvadiya](https://www.pexels.com/photo/a-couple-smiling-together-8044982/) |
+| `inspiration` | Couple at golden hour | Jay Satve |
 | `categories` | Camera equipment and clapperboard | [cottonbro studio](https://www.pexels.com/photo/black-camera-lens-on-brown-table-3945314/) |
-| `styles` | Bridal makeup | [Rohan Dewangan](https://www.pexels.com/photo/indian-bride-makeup-10954271/) |
+| `styles` | Bridal portrait | Jay Satve |
 | `locations` | Raigad Fort | [ABHI MoRE](https://www.pexels.com/photo/aerial-view-of-raigad-fort-maharashtra-30308411/) |
 | `trust` | Photographer reviewing a photo with a model | [Sanket Mishra](https://www.pexels.com/photo/young-indian-photographer-holding-a-professional-dslr-camera-and-showing-the-pictures-to-the-model-he-took-during-the-photoshoot-15598211/) |
-| `our-story` | Photographer at sunset | [Yunus Tuğ](https://www.pexels.com/photo/silhouette-of-photographer-at-sunset-on-mountain-ridge-31362674/) |
+| `our-story` | Founder Vijay More | FrameSetu |
 
 ## Publishing contract
 
