@@ -1,0 +1,9 @@
+{
+  "synthetic": true,
+  "businesses": [
+    { "id": "test-photo-film", "displayName": "Example Studio", "services": ["Wedding Photography", "Wedding Films"], "areas": ["Roha", "Pen"] },
+    { "id": "test-beauty", "displayName": "Example Makeup", "services": ["Bridal Makeup", "Makeup Training"], "areas": ["Alibag"] },
+    { "id": "test-photo", "displayName": "Example Portraits", "services": ["Portrait Photography"], "areas": ["Roha"] }
+  ],
+  "enquiry": { "id": "test-enquiry", "recipients": ["test-photo-film", "test-beauty", "test-photo"] }
+}

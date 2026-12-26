@@ -1,0 +1,14 @@
+{
+  "name": "@framesetu/database",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@framesetu/core": "workspace:*",
+    "kysely": "0.29.10",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@types/pg": "8.23.1"
+  }
+}
