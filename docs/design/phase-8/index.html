@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>FrameSetu V2, Phase 8 screen index</title>
+<link rel="stylesheet" href="../phase-4/assets/ui.css">
+<style>
+  .intro{padding:32px 0 8px}
+  .walks{display:grid;gap:0 32px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+  .walks li{border-top:1px solid var(--rule);padding:14px 0}
+  .board{display:grid;gap:40px 28px;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr))}
+  .pair{display:grid;grid-template-columns:minmax(0,3.4fr) minmax(0,1fr);gap:10px;align-items:start;margin-bottom:12px}
+  .pair.one{grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr)}
+  .pair.one a{grid-column:2}
+  .pair a{display:block;height:280px;overflow:hidden;border:1px solid var(--rule);border-radius:6px;background:var(--raised)}
+  .pair a:hover{border-color:var(--gold)}
+  .pair img{width:100%;height:100%;object-fit:cover;object-position:50% 0}
+</style>
+</head>
+<body>
+<main id="main" class="wrap">
+  <header class="intro">
+    <h1>Help, policies and exceptions</h1>
+    <p class="muted" style="margin-top:10px;max-width:70ch">FrameSetu V2, Phase 8, for review. Each screen opens as a working page. Pictures show 1440 pixels on the left and 390 pixels on the right.</p>
+    <p class="note-box" style="margin-top:16px">Use sample details only. No message or evidence leaves this preview. The policy copy is a draft and the founder initials reserve space for portraits.</p>
+  </header>
+  <section class="block" style="padding-top:28px">
+    <h2>Walkthroughs</h2>
+    <ul class="walks">
+      <li><a class="link" href="../phase-3/homepage.html">Explore the public site</a><p class="small muted">Open Our Story, then see what verification means and how to report a concern.</p></li>
+      <li><a class="link" href="../phase-4/project.html?id=shoreline&amp;n=1">Report an image</a><p class="small muted">Choose a frame, report it and send a guest report without a callback.</p></li>
+      <li><a class="link" href="guide.html?page=contact&amp;topic=privacy">Ask for a copy or correction</a><p class="small muted">Select a privacy request and check the identity verification instructions.</p></li>
+      <li><a class="link" href="guide.html?page=contact&amp;topic=recovery&amp;state=offline">Recover access after a connection failure</a><p class="small muted">Try sending once, then retry using the preserved form.</p></li>
+    </ul>
+  </section>
+  <div data-boards></div>
+  <section class="block">
+    <h2>Exceptions and recovery</h2>
+    <p class="muted">These links open existing sample states. Each role has its own preview.</p>
+    <div class="walks" data-exceptions></div>
+    <a class="link" href="../phase-7/index.html">Staff screens</a>
+  </section>
+</main>
+<script src="screens.js"></script>
+<script>
+  document.querySelector('[data-exceptions]').innerHTML = window.FS_EXCEPTIONS.map(([group, items]) =>
+    `<section class="block"><h3>${group}</h3><ul>${items.map(([title, url]) =>
+      `<li><a class="link" href="../phase-${url}">${title}</a></li>`).join('')}</ul></section>`).join('');
+  document.querySelector('[data-boards]').innerHTML = window.FS_SCREENS.map((g) => `
+    <section class="block">
+      <h2>${g.journey}</h2>
+      <p class="muted" style="margin:6px 0 22px">${g.start}</p>
+      <ul class="board">${g.screens.map((s) => {
+        const picture = (w, label) => `<a href="previews/${s.id}-${w}.jpg" aria-label="${s.title}, ${label} picture"><img loading="lazy" src="previews/${s.id}-${w}.jpg" alt=""></a>`;
+        return `<li>
+          <div class="pair ${s.only ? 'one' : ''}">${s.only ? '' : picture(1440, 'desktop')}${picture(s.width || 390, 'phone')}</div>
+          <h3>${s.title}</h3>
+          ${s.note ? `<p class="small muted">${s.note}</p>` : ''}
+          <a class="link small" href="${s.url}">Open screen<span class="sr">: ${s.title}</span></a>
+        </li>`;
+      }).join('')}</ul>
+    </section>`).join('');
+</script>
+</body>
+</html>

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Booking, FrameSetu design review</title>
+<link rel="stylesheet" href="../phase-4/assets/ui.css">
+<link rel="stylesheet" href="assets/p5.css">
+</head>
+<body>
+<main id="main" class="wrap"></main>
+<script src="../phase-4/assets/data.js"></script>
+<script src="../phase-4/assets/ui.js"></script>
+<script src="assets/p5.js"></script>
+<script>
+(() => {
+  const F = window.FS;
+  const S = window.FS5;
+  const { esc, inr, service } = F;
+  S.boot({});
+  const e = S.enquiry(F.params.get('ref') || 'FS-DEMO-0977');
+  const r = e.recipients.find((x) => x.id === F.params.get('creator')) || e.recipients.find((x) => x.status === 'reported') || e.recipients[0];
+  const c = F.creator(r.id);
+  const key = `${e.ref}:${r.id}`;
+  const state = F.params.get('state') || '';
+  const corrected = state === 'corrected';
+  const total = corrected ? 12500 : r.total || 11000;
+  const main = document.getElementById('main');
+  const done = () => (corrected ? null : S.note('booking')[key] || (r.status === 'booked' ? { outcome: 'yes', text: r.answer } : null));
+
+  const answered = (a) => ({
+    yes: ['Booking confirmed', a.text],
+    no: ['Recorded as disputed', 'You told us you did not book. Support will look at it. Your note is not shown to the creator.'],
+    later: ['Kept as pending', 'Nothing is confirmed. You can answer from your private page whenever you are ready.'],
+  })[a.outcome];
+
+  const radios = (name, legend, values) => `<fieldset class="group"><legend>${legend}</legend><div class="choices">${values.map(([v, t]) => `<label><input type="radio" name="${name}" value="${v}">${t}</label>`).join('')}</div></fieldset>`;
+  const three = [['correct', 'Correct'], ['different', 'Different'], ['skip', 'Prefer not to say']];
+
+  const render = () => {
+    const a = state === 'disputed' ? { outcome: 'no' } : done();
+    main.innerHTML = `
+      <p style="padding-top:8px"><a class="link" href="enquiry.html?ref=${e.ref}">Back to your request</a></p>
+      <header class="page-head"><h1>${a ? answered(a)[0] : `Did you book ${esc(c.name)}?`}</h1><p>${a ? esc(c.name) : `${esc(c.name)} reported a booking. Nothing is confirmed until you answer.`}</p></header>
+      ${corrected ? `<div class="banner act" style="margin-bottom:20px"><h2>The total has changed</h2><p>${esc(c.name)} changed it from ${inr(11000)} to ${inr(12500)}. Your earlier answer was for the first version, so please answer again.</p></div>` : ''}
+      <div class="flow">
+        <div class="stack form">
+          <dl class="spec">
+            <div><dt>Service</dt><dd>${service(r.service).name}</dd></div>
+            <div><dt>Date</dt><dd>${e.date}</dd></div>
+            <div><dt>Total reported</dt><dd>${inr(total)}</dd></div>
+            <div><dt>Advance reported</dt><dd>${r.advance ? inr(r.advance) : 'Not stated'}</dd></div>
+          </dl>
+          ${a ? `<p role="status">${esc(answered(a)[1])}</p><div class="btn-row"><a class="btn btn-gold" href="enquiry.html?ref=${e.ref}">Back to your request</a></div>`
+            : `<form class="form" novalidate>
+                ${radios('booked', 'Did you finalise this booking?', [['yes', 'Yes'], ['no', 'No'], ['later', 'Not yet']])}
+                <div class="form" data-yes hidden>
+                  ${radios('date', `Is the date, ${e.date}, correct?`, three)}
+                  ${radios('total', `Is the total of ${inr(total)} correct?`, three)}
+                  <p class="small muted">You can confirm the booking without confirming the date or total.</p>
+                </div>
+                <div data-no hidden><label class="field"><span>What happened <span class="opt">(optional, private to FrameSetu support)</span></span><textarea name="why"></textarea></label></div>
+                <p class="msg" role="alert"></p>
+                <button type="submit" class="btn btn-gold">Send my answer</button>
+              </form>`}
+        </div>
+        <aside class="panel">
+          <h3>What your answer does</h3>
+          <p class="small">It records what you and the creator agreed. It is not a payment, and it does not show the work was done.</p>
+          <p class="small muted">Opening a link or a message never confirms anything. Only the button on this page does.</p>
+          ${a?.outcome === 'yes' ? '<button type="button" class="btn btn-quiet" data-cancel>Report a cancellation</button>' : ''}
+          <button type="button" class="btn btn-quiet" data-support="1">Ask for help</button>
+        </aside>
+      </div>`;
+  };
+
+  const cancel = () => {
+    const el = F.dialog('cancel', 'Report a cancellation', `<p>This records that the booking with ${esc(c.name)} was cancelled. It does not refund money or settle terms.</p>
+      <form class="dlg-body" style="padding:0">
+        <label class="field">Who cancelled<select name="who"><option>I cancelled</option><option>The creator cancelled</option><option>We agreed together</option></select></label>
+        <label class="field"><span>Reason <span class="opt">(optional)</span></span><textarea name="why"></textarea></label>
+        <button type="submit" class="btn btn-gold">Record cancellation</button><p role="status"></p>
+      </form>`);
+    el.querySelector('form').addEventListener('submit', (ev) => { ev.preventDefault(); el.querySelector('[role=status]').textContent = 'Cancellation recorded. The history is kept, and support handles any disagreement. (Design preview.)'; });
+  };
+
+  main.addEventListener('change', (ev) => {
+    if (ev.target.name !== 'booked') return;
+    main.querySelector('[data-yes]').hidden = ev.target.value !== 'yes';
+    main.querySelector('[data-no]').hidden = ev.target.value !== 'no';
+  });
+  main.addEventListener('click', (ev) => { if (ev.target.closest('[data-cancel]')) cancel(); });
+  main.addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const form = ev.target;
+    const value = (n) => form.querySelector(`[name=${n}]:checked`)?.value;
+    const outcome = value('booked');
+    const msg = form.querySelector('.msg');
+    if (!outcome) { msg.textContent = 'Choose Yes, No or Not yet.'; return; }
+    if (outcome === 'yes' && (!value('date') || !value('total'))) { msg.textContent = 'Answer the date and total questions. “Prefer not to say” is fine.'; return; }
+    const part = (v, what) => ({ correct: `You confirmed the ${what}.`, different: `You said the ${what} is different, so it is not confirmed.`, skip: `The ${what} is not confirmed.` })[v];
+    S.setNote('booking', key, { outcome, text: outcome === 'yes' ? `You confirmed the booking. ${part(value('date'), 'date')} ${part(value('total'), 'total')}` : '' });
+    if (corrected) history.replaceState(null, '', `booking.html?ref=${e.ref}&creator=${r.id}`);
+    const view = answered(S.note('booking')[key]);
+    render();
+    if (corrected) {
+      main.querySelector('h1').textContent = view[0];
+      main.querySelector('.banner')?.remove();
+      main.querySelector('form').outerHTML = `<p role="status">${esc(view[1])}</p>`;
+    }
+    const h = main.querySelector('h1'); h.tabIndex = -1; h.focus();
+    window.scrollTo(0, 0);
+  });
+  render();
+  if (F.params.get('open') === 'cancel') cancel();
+})();
+</script>
+</body>
+</html>

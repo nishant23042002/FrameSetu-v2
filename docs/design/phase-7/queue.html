@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Work queue, FrameSetu design review</title>
+<link rel="stylesheet" href="../phase-4/assets/ui.css">
+<link rel="stylesheet" href="../phase-5/assets/p5.css">
+<link rel="stylesheet" href="../phase-6/assets/p6.css">
+<link rel="stylesheet" href="assets/p7.css">
+</head>
+<body>
+<main id="main" class="wrap"></main>
+<script src="../phase-4/assets/data.js"></script>
+<script src="../phase-4/assets/ui.js"></script>
+<script src="../phase-5/assets/p5.js"></script>
+<script src="assets/p7.js"></script>
+<script src="assets/data7.js"></script>
+<script>
+(() => {
+  const F = window.FS;
+  const S = window.FS7;
+  const D = window.FS7D;
+  if (!S.boot({ roles: ['reviewer', 'support', 'finance', 'owner'], active: 'queue.html' })) return;
+  const me = S.person();
+  const main = document.getElementById('main');
+  const stateTag = (id) => { const s = D.stateOf(id); return S.tag(s.label, s.done ? 'good' : ''); };
+  const priority = (p) => S.tag(p, p === 'Urgent' || p === 'High' ? 'act' : '');
+
+  /* ---------- platform owner: counts and ages, never the records ---------- */
+  if (me.role === 'owner') {
+    const count = (group) => Object.keys(group).filter((id) => !D.stateOf(id).done).length;
+    main.innerHTML = `
+      <header class="page-head"><h1>Overview</h1><p>How much is waiting and how long. Opening a case belongs to the person assigned to it.</p></header>
+      <div class="stack" style="gap:36px">
+        <section><h2>Waiting work</h2><div class="section-gap">${S.table(['Queue', 'Open', 'Oldest', 'Proposed target'], [
+    ['<span class="main">Applications and appeals</span>', count(D.applications), '4 days', 'Appeals in 5 business days'],
+    ['<span class="main">Reports and reviews</span>', count(D.reports), '3 days', 'Urgent at once, others in 1 business day'],
+    ['<span class="main">Support cases</span>', count(D.cases), '16 days', 'Not agreed yet'],
+    ['<span class="main">Recovery and privacy</span>', count(D.recoveries), '3 days', 'Not agreed yet'],
+    ['<span class="main">Payments and refunds</span>', count(D.money), '5 days', 'Not agreed yet'],
+  ], 'Waiting work by queue')}</div></section>
+        <section><h2>Alerts</h2><ul class="rows section-gap">
+          <li><span class="name">One payment is held</span><span class="sub">The amount did not match its order. Finance has it.</span><span class="end">${S.tag('Check', 'act')}</span></li>
+          <li><span class="name">One text message failed</span><span class="sub">A booking check did not reach a customer. Support has it.</span><span class="end">${S.tag('Check', 'act')}</span></li>
+          <li><span class="name">Unusual sign-in code volume</span><span class="sub">None in the last 24 hours.</span><span class="end">${S.tag('Quiet')}</span></li>
+          <li><span class="name">Unexpected access changes</span><span class="sub">None. One access request waits for you.</span><span class="end"><a class="link" href="staff.html">Staff</a></span></li>
+          <li><span class="name">Backups</span><span class="sub">Last completed 26 December, 02:00. A restore has not been practised yet.</span><span class="end"><a class="link" href="history.html?tab=recovery">Recovery</a></span></li>
+        </ul></section>
+      </div>`;
+    return;
+  }
+
+  /* ---------- the working queues ---------- */
+  const rows = [];
+  const add = (id, group, title, sub, href, waiting, rank, assigned) => rows.push({ id, group, title, sub, href, waiting, rank, assigned });
+  if (me.role === 'reviewer') {
+    Object.entries(D.applications).forEach(([id, a]) => add(id, a.kind === 'appeal' ? 'Appeals' : 'Applications', a.business, `${a.type}, ${a.town}. ${S.ref(id)}`, `review.html?id=${id}`, a.waiting, a.priority, a.kind === 'founder' && (S.note('apps')[id] || {}).first ? 'Sameer Desai' : a.assigned));
+    Object.entries(D.reports).forEach(([id, r]) => add(id, 'Reports', r.title, S.join(r.on, S.ref(id)), `moderation.html?case=${id}`, r.waiting, r.severity, r.assigned));
+    Object.entries(D.recoveries).filter(([, r]) => r.type === 'Recovery' || r.type === 'Transfer').forEach(([id, r]) => add(id, 'Second decisions', r.title, S.join(r.on, S.ref(id)), `recovery.html?id=${id}`, r.waiting, r.priority, 'Priya Naik'));
+  } else if (me.role === 'support') {
+    Object.entries(D.cases).forEach(([id, c]) => add(id, c.type, c.title, S.join(c.on, S.ref(id)), `case.html?id=${id}`, c.waiting, c.priority, 'Farah Shaikh'));
+    Object.entries(D.recoveries).forEach(([id, r]) => add(id, r.type, r.title, S.join(r.on, S.ref(id)), `recovery.html?id=${id}`, r.waiting, r.priority, 'Farah Shaikh'));
+  } else {
+    Object.entries(D.money).forEach(([id, m]) => add(id, m.type, m.title, `${m.on}, ${m.amount}. ${S.ref(id)}`, `finance.html?id=${id}`, m.waiting, m.priority, 'Rohit Kulkarni'));
+  }
+  const order = { Urgent: 0, High: 1, Normal: 2, Routine: 3 };
+  rows.sort((a, b) => order[a.rank] - order[b.rank]);
+
+  const groups = ['All', ...new Set(rows.map((r) => r.group))];
+  const own = (r) => me.business && r.sub.startsWith(me.business) || me.business && r.title === me.business;
+  const decidedFirst = (r) => D.applications[r.id]?.first === me.name || D.reports[r.id]?.first === me.name;
+
+  const render = () => {
+    const group = main.querySelector('[name=group]')?.value || 'All';
+    const mine = main.querySelector('[name=who]')?.value !== 'all';
+    const shown = rows.filter((r) => (group === 'All' || r.group === group) && (!mine || r.assigned === me.name || own(r)));
+    main.querySelector('[data-list]').innerHTML = shown.length ? S.table(['Item', 'Priority', 'Waiting', ...(mine ? [] : ['Assigned to']), 'State'], shown.map((r) => [
+      own(r) ? `<span class="main">${r.title}</span><span class="sub">Your own business. Another reviewer handles it.</span>`
+        : `<a class="main" href="${r.href}">${r.title}</a><span class="sub">${r.sub}${decidedFirst(r) ? '. You made the first decision' : ''}</span>`,
+      priority(r.rank), r.waiting, ...(mine ? [] : [own(r) ? 'Not you' : r.assigned === me.name ? 'You' : r.assigned]), stateTag(r.id),
+    ]), 'Your work queue') : '<div class="empty"><p>Nothing here. Choose another filter.</p></div>';
+  };
+
+  const heading = { reviewer: 'Review queue', support: 'Support queue', finance: 'Finance queue' }[me.role];
+  const sub = { reviewer: 'Most urgent first. Only work your role may open is listed.', support: 'Most urgent first. Customer details stay closed until you open a case.', finance: 'Payments that need a person. Enquiry details are never shown here.' }[me.role];
+  main.innerHTML = `
+    <header class="page-head"><h1>${heading}</h1><p>${sub}</p></header>
+    <div class="filters-row" style="margin-bottom:22px">
+      <label class="field">Show<select name="who"><option value="mine">Assigned to me</option><option value="all">Everyone in my role</option></select></label>
+      <label class="field">Kind<select name="group">${groups.map((g) => `<option>${g}</option>`).join('')}</select></label>
+    </div>
+    <div data-list></div>`;
+  main.addEventListener('change', render);
+  render();
+})();
+</script>
+</body>
+</html>

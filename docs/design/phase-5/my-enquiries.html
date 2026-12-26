@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>My enquiries, FrameSetu design review</title>
+<link rel="stylesheet" href="../phase-4/assets/ui.css">
+<link rel="stylesheet" href="assets/p5.css">
+</head>
+<body>
+<main id="main" class="wrap"></main>
+<script src="../phase-4/assets/data.js"></script>
+<script src="../phase-4/assets/ui.js"></script>
+<script src="assets/p5.js"></script>
+<script>
+(() => {
+  const F = window.FS;
+  const S = window.FS5;
+  const { esc } = F;
+  S.boot({});
+  const user = S.account();
+  const state = F.params.get('state') || '';
+  let filter = F.params.get('filter') || 'all';
+  const main = document.getElementById('main');
+
+  const head = `<header class="page-head"><h1>My enquiries</h1><p>Only requests you have linked to this account. We never pull one in just because it used your number.</p></header>`;
+  if (!user || state === 'expired') {
+    main.innerHTML = `${head}${state === 'expired' ? '<div class="banner" role="status" style="margin-bottom:12px"><p>Your session ended. Sign in again to see your requests.</p></div>' : ''}${S.signInWall('my-enquiries.html', 'your requests')}`;
+    return;
+  }
+
+  const linked = () => S.linkedRefs().map(S.enquiry);
+  const bucket = (e) => {
+    const list = e.recipients.map((r) => S.liveStatus(e.ref, r));
+    const out = [];
+    if (list.some((s) => ['sent', 'waiting', 'question', 'quoted', 'reported'].includes(s))) out.push('open');
+    if (list.some((s) => ['booked', 'reported'].includes(s))) out.push('booked');
+    if (list.every((s) => ['completed', 'withdrawn', 'declined'].includes(s))) out.push('closed');
+    return out;
+  };
+  const todo = (e) => e.recipients.map((r) => [r, S.liveStatus(e.ref, r)]).filter(([, s]) => ['question', 'reported', 'completed'].includes(s))
+    .map(([r, s]) => `${F.creator(r.id).name}: ${{ question: 'asked you a question', reported: 'booking needs your answer', completed: 'confirm the work is done' }[s]}`);
+
+  const render = () => {
+    let body;
+    if (state === 'loading') body = `<p class="sr" role="status">Loading your requests</p><ul aria-hidden="true">${'<li class="reply"><div class="skeleton" style="height:26px;width:60%"></div><div class="skeleton" style="height:48px"></div></li>'.repeat(2)}</ul>`;
+    else if (state === 'error') body = '<div class="empty" style="margin:0"><h2>Your requests did not load</h2><p>Check your connection and try again. Nothing has been lost.</p><a class="btn btn-gold" href="my-enquiries.html">Try again</a></div>';
+    else {
+      const all = state === 'empty' ? [] : linked();
+      const list = all.filter((e) => filter === 'all' || bucket(e).includes(filter));
+      body = !all.length ? '<div class="empty" style="margin:0"><h2>No requests here yet</h2><p>Send one while signed in, or add one you sent as a guest.</p><a class="btn btn-gold" href="../phase-4/discover.html">Discover creators</a></div>'
+        : !list.length ? `<div class="empty" style="margin:0"><h2>No ${filter} requests</h2><button type="button" class="btn" data-filter="all">Show all</button></div>`
+        : `<ul>${list.map((e) => `<li class="reply">
+            <div class="reply-head"><h3><a href="enquiry.html?ref=${e.ref}">${esc(e.title)}</a></h3>${todo(e).length ? '<span class="status act">Needs you</span>' : bucket(e).includes('closed') ? '<span class="status">Closed</span>' : '<span class="status good">Open</span>'}</div>
+            <p class="small muted">${e.ref}. Event ${e.date}, ${e.town}.</p>
+            <p class="small">${e.recipients.map((r) => esc(F.creator(r.id).name)).join(', ')}</p>
+            ${todo(e).map((t) => `<p class="small gold">${esc(t)}</p>`).join('')}
+            <div class="btn-row"><a class="btn btn-sm" href="enquiry.html?ref=${e.ref}">Open</a><button type="button" class="link small" data-unlink="${e.ref}">Remove from My enquiries</button></div>
+          </li>`).join('')}</ul>`;
+    }
+    main.innerHTML = `${head}${S.accountTabs('my-enquiries.html')}
+      <div class="block-head" style="align-items:center"><div class="chips" role="group" aria-label="Show">${[['all', 'All'], ['open', 'Open'], ['booked', 'Booked'], ['closed', 'Closed']].map(([k, t]) => `<button type="button" class="chip" data-filter="${k}" aria-pressed="${filter === k}">${t}</button>`).join('')}</div>
+      <button type="button" class="link" data-add>Add a request sent as a guest</button></div>${body}`;
+  };
+
+  const unlink = (ref) => {
+    const el = F.dialog('unlink', 'Remove from My enquiries?', `<p>This removes ${ref} from your account only.</p>
+      <ul class="ticks"><li>You can still open it with its reference and a code.</li><li>Sharing with creators does not change.</li><li>A booking is not cancelled.</li></ul>`,
+    '<button type="button" class="btn btn-quiet" data-close>Keep it</button><button type="button" class="btn btn-gold" data-confirm>Remove</button>');
+    el.querySelector('[data-confirm]').addEventListener('click', () => {
+      S.store.set('fs-p5-linked', S.linkedRefs().filter((x) => x !== ref));
+      const sent = S.store.get('fs-p5-sent', null);
+      if (ref === 'FS-DEMO-1104' && sent) S.store.set('fs-p5-sent', { ...sent, guest: true });
+      el.close(); render(); F.toast(`${ref} removed from your account.`);
+    });
+  };
+
+  const addGuest = () => {
+    const el = F.dialog('add', 'Add a request sent as a guest', `<p class="small">Enter its reference. We then send a code to the number on that request.</p>
+      <form class="form" novalidate><label class="field">Reference<input name="ref" placeholder="FS-DEMO-0815" autocapitalize="characters" autocomplete="off"></label><p class="msg" role="alert"></p><button type="submit" class="btn btn-gold">Send code</button></form>`);
+    el.querySelector('form').addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const ref = ev.target.elements.ref.value.trim().toUpperCase();
+      if (!ref) { el.querySelector('.msg').textContent = 'Enter the reference.'; return; }
+      const host = el.querySelector('.dlg-body');
+      S.otp(host, {
+        phone: '000', purpose: 'link that request', action: 'Verify',
+        onDone: () => {
+          host.innerHTML = `<p>Save request ${esc(ref)} to My enquiries?</p><p class="small muted">Your account will see its replies, quotes and booking history. Who received your details does not change.</p><button type="button" class="btn btn-gold" data-save-link>Save it</button>`;
+          host.querySelector('[data-save-link]').addEventListener('click', () => {
+            const known = ref === 'FS-DEMO-0815';
+            if (known) S.store.set('fs-p5-linked', [...new Set([...S.linkedRefs(), ref])]);
+            el.close(); render();
+            F.toast(known ? 'Request added.' : 'We could not add that request. Check the reference, or ask for help.');
+          });
+        },
+      });
+    });
+  };
+
+  main.addEventListener('click', (ev) => {
+    const f = ev.target.closest('[data-filter]')?.dataset.filter;
+    if (f) { filter = f; render(); main.querySelector(`[data-filter="${f}"]`).focus(); }
+    const u = ev.target.closest('[data-unlink]')?.dataset.unlink;
+    if (u) unlink(u);
+    if (ev.target.closest('[data-add]')) addGuest();
+  });
+  render();
+  if (F.params.get('open') === 'add') addGuest();
+  if (F.params.get('open') === 'unlink') unlink('FS-DEMO-1042');
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Moderation and appeals, FrameSetu design review</title>
+<link rel="stylesheet" href="../phase-4/assets/ui.css">
+<link rel="stylesheet" href="../phase-5/assets/p5.css">
+<link rel="stylesheet" href="../phase-6/assets/p6.css">
+<link rel="stylesheet" href="assets/p7.css">
+</head>
+<body>
+<main id="main" class="wrap"></main>
+<script src="../phase-4/assets/data.js"></script>
+<script src="../phase-4/assets/ui.js"></script>
+<script src="../phase-5/assets/p5.js"></script>
+<script src="assets/p7.js"></script>
+<script src="assets/data7.js"></script>
+<script>
+(() => {
+  const F = window.FS;
+  const S = window.FS7;
+  const D = window.FS7D;
+  const { esc } = F;
+  const id = D.reports[F.params.get('case')] ? F.params.get('case') : '';
+  const item = D.reports[id];
+  if (!S.boot({ roles: ['reviewer'], active: 'moderation.html', as: item?.first ? 'sameer' : 'priya', title: 'Moderation' })) return;
+  const me = S.person();
+  const main = document.getElementById('main');
+
+  if (!item) {
+    main.innerHTML = `<header class="page-head"><h1>Moderation and appeals</h1><p>Reports from visitors, reviews waiting to be checked and appeals against earlier decisions.</p></header>
+      ${S.table(['Case', 'Severity', 'Waiting', 'Assigned to', 'State'], Object.entries(D.reports).map(([key, r]) => {
+        const s = D.stateOf(key);
+        return [`<a class="main" href="moderation.html?case=${key}">${r.title}</a><span class="sub">${S.join(r.on, S.ref(key))}</span>`, S.tag(r.severity, r.severity === 'Urgent' ? 'act' : ''), r.waiting, r.assigned === me.name ? 'You' : r.assigned, S.tag(s.label, s.done ? 'good' : '')];
+      }), 'Moderation cases')}
+      <p class="note-box section-gap">Proposed targets, not yet promised to anyone: urgent reports at once, other reports within one business day, appeals within five business days.</p>`;
+    return;
+  }
+
+  const rec = () => S.note('mod')[id] || {};
+  const save = (changes) => S.setNote('mod', id, { ...rec(), ...changes });
+  const close = (outcome, reason, log) => { save({ outcome, reason, by: me.name }); S.audit(`${log}: ${id} ${item.on}`); render(); };
+  const done = () => { const r = rec(); return `<p>${S.tag(r.outcome, 'good')}</p><p class="small">${esc(r.by)}${r.reason ? `: ${esc(r.reason)}` : ''}</p>`; };
+  const facts = (rows) => `<dl class="spec section-gap">${rows.map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join('')}</dl>`;
+  const picture = (note) => `<div class="ph" style="height:240px;border-radius:8px"><b>Reported picture</b><small>${note}</small></div>`;
+
+  const VIEWS = {
+    'MOD-DEMO-31': () => {
+      const r = rec();
+      return {
+        lead: 'Urgent report, received 26 December, 13:10.',
+        body: `<section><h2>The report</h2>${facts([['Reason', 'A person shown says they did not agree to it'], ['Picture', '“Haldi morning”, picture 3, on Shree Ganesh’s page'], ['Reporter', 'Kept private. The studio never learns who.'], ['Permission on file', 'The studio declared that the family agreed']])}</section>
+          <section>${picture(r.hidden ? 'Hidden from the public' : 'Still public')}</section>
+          <section><h2>What hiding covers</h2><ul class="ticks section-gap"><li>The page, its gallery, search results, previews and any promotion, in one step.</li><li>Nothing about past bookings or payments changes.</li></ul></section>`,
+        panel: r.outcome ? `${done()}<p class="small muted">The studio gets a plain explanation and a way to appeal. The reporter gets the outcome, not the studio’s details.</p>`
+          : !r.hidden ? '<p>A credible rights complaint is restricted first and looked into after.</p><button type="button" class="btn btn-gold" data-hide>Hide this picture now</button><button type="button" class="btn btn-quiet" data-dismiss>Dismiss the report</button>'
+            : `<p>${S.tag('Picture hidden', 'act')}</p><p class="small">${r.asked ? 'The studio has been asked for its permission record.' : 'Check the permission before you decide.'}</p>
+              ${r.asked ? '' : '<button type="button" class="btn" data-ask>Ask the studio for proof</button>'}
+              <button type="button" class="btn btn-gold" data-remove>Remove the picture</button><button type="button" class="btn" data-restore>Put it back</button><button type="button" class="btn btn-quiet" data-suspend>Suspend the whole page</button>`,
+      };
+    },
+    'MOD-DEMO-27': () => ({
+      lead: 'Katha Films appeals the removal of one picture.',
+      body: `<section><h2>First decision</h2>${facts([['Decided by', 'Priya Naik, 23 December'], ['Outcome', 'Picture removed'], ['Reason', 'The permission covered private delivery, not public display']])}</section>
+        <section><h2>What the studio says</h2><p class="note-box section-gap">“The client has now agreed in writing to public display. The message is attached.”</p></section>
+        <section>${picture('Removed. Visible only inside this case.')}</section>`,
+      panel: rec().outcome ? `${done()}<p class="small muted">A restored picture is checked again for permission, approval and subscription before it shows.</p>`
+        : me.name === item.first ? '<p>You removed this picture, so another reviewer decides the appeal.</p><a class="btn" href="moderation.html">Back to moderation</a>'
+          : '<button type="button" class="btn btn-gold" data-appeal="Picture restored">Restore the picture</button><button type="button" class="btn" data-appeal="Removal upheld">Uphold the removal</button>',
+    }),
+    'MOD-DEMO-33': () => ({
+      lead: 'A visitor says the price asked was far above the range on the page.',
+      body: `<section><h2>The complaint</h2>${facts([['Reason', 'Misleading pricing'], ['Shown on the page', 'Wedding Photography, price range per event'], ['Reporter', 'Kept private'], ['Earlier reports on this business', 'None']])}</section>
+        <section><p class="note-box">One price complaint does not suspend a business. A quote above the range can be right if the studio explains why.</p></section>`,
+      panel: rec().outcome ? done() : '<button type="button" class="btn btn-gold" data-price="Studio asked to check its range">Ask the studio to check its range</button><button type="button" class="btn" data-price="Report dismissed">Dismiss with a reason</button>',
+    }),
+    'MOD-DEMO-34': () => ({
+      lead: 'A review is held until a person has read it.',
+      body: `<section><h2>The review</h2>${facts([['Booking', 'Confirmed by the customer'], ['Work completed', 'Confirmed by the customer'], ['Shown publicly as', 'Anonymous, unless they chose a name'], ['Permission to publish', 'Given']])}</section>
+        <section><h2>Their words</h2><p class="note-box section-gap">The customer’s rating and text would appear here exactly as written. This sample has none, because no real review exists.</p></section>
+        <section><h2>Check for</h2><ul class="ticks section-gap"><li>It is about this booking.</li><li>No private details, abuse or conflict of interest.</li><li>A low rating is never a reason to hold it back.</li></ul></section>`,
+      panel: rec().outcome ? done() : '<p class="small muted">You can publish it, return it or withhold it. You cannot edit a customer’s words.</p><button type="button" class="btn btn-gold" data-review="Published as written">Publish as written</button><button type="button" class="btn" data-review="Returned to the customer">Ask the customer to correct it</button><button type="button" class="btn btn-quiet" data-review="Withheld">Withhold with a reason</button>',
+    }),
+  };
+
+  const render = () => {
+    const v = VIEWS[id]();
+    main.innerHTML = `<p style="padding-top:8px"><a class="link" href="moderation.html">Back to moderation</a></p>
+      <header class="page-head"><h1>${item.title}</h1><p>${v.lead} ${S.ref(id)}.</p></header>
+      <div class="flow"><div class="stack" style="gap:30px">${v.body}</div><aside class="panel" aria-label="Decision"><h3>Decision</h3>${v.panel}</aside></div>`;
+  };
+
+  main.addEventListener('click', (e) => {
+    const has = (name) => e.target.closest(`[${name}]`);
+    if (has('data-hide')) S.stepUp({ title: 'Hide this picture now?', body: '<p>It disappears from the page, search and previews while you look into it.</p>', confirm: 'Confirm and hide', onDone: () => { save({ hidden: true }); S.audit(`Picture hidden: ${id} Shree Ganesh`); render(); } });
+    if (has('data-ask')) { save({ asked: true }); S.audit(`Permission record requested: ${id}`); render(); }
+    if (has('data-dismiss')) S.decide({ title: 'Dismiss the report', reasons: ['Not the person shown', 'Permission is on file and valid', 'Not a FrameSetu page'], detail: 'Note for the record', confirm: 'Dismiss', onDone: (a, b) => close('Dismissed', `${a}. ${b}`, 'Report dismissed') });
+    if (has('data-remove')) S.decide({ title: 'Remove the picture', reasons: ['No permission to show it', 'Shows a child without a guardian’s permission', 'Not the studio’s own work'], detail: 'Explanation the studio will read', confirm: 'Remove', onDone: (a, b) => close('Picture removed', `${a}. ${b}`, 'Picture removed') });
+    if (has('data-restore')) S.decide({ title: 'Put the picture back', detail: 'What showed that permission is in order', confirm: 'Restore', onDone: (_, b) => close('Picture restored', b, 'Picture restored') });
+    if (has('data-suspend')) S.decide({ title: 'Suspend the whole page', intro: '<p>This stops new enquiries and payments for the whole business. Use it only when one picture is not the whole problem.</p>', reasons: ['Repeated use of work without permission', 'Suspected impersonation or fraud', 'Safety risk'], detail: 'Why hiding the picture is not enough', confirm: 'Continue',
+      onDone: (a, b) => S.stepUp({ title: 'Suspend Shree Ganesh?', body: '<p>Existing leads and bookings stay readable to the people in them.</p>', confirm: 'Confirm and suspend', onDone: () => close('Page suspended', `${a}. ${b}`, 'Page suspended') }) });
+    const appeal = has('data-appeal');
+    if (appeal) S.decide({ title: appeal.textContent.trim(), detail: 'Reason both sides can read', confirm: 'Record decision', onDone: (_, b) => close(appeal.dataset.appeal, b, `Appeal: ${appeal.dataset.appeal.toLowerCase()}`) });
+    const price = has('data-price');
+    if (price) S.decide({ title: price.textContent.trim(), detail: 'Note for the record', confirm: 'Record', onDone: (_, b) => close(price.dataset.price, b, price.dataset.price) });
+    const review = has('data-review');
+    if (review) {
+      const value = review.dataset.review;
+      if (value === 'Published as written') S.stepUp({ title: 'Publish this review?', body: '<p>It joins the public average only if it stays eligible.</p>', confirm: 'Confirm and publish', onDone: () => close(value, '', 'Review published') });
+      else S.decide({ title: review.textContent.trim(), reasons: ['Contains private details', 'Abusive', 'Not about this booking', 'Conflict of interest'], detail: 'What the customer will read', confirm: 'Record', onDone: (a, b) => close(value, `${a}. ${b}`, `Review ${value.toLowerCase()}`) });
+    }
+  });
+  render();
+})();
+</script>
+</body>
+</html>

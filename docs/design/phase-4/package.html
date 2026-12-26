@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Package, FrameSetu design review</title>
+<link rel="stylesheet" href="assets/ui.css">
+</head>
+<body class="has-bar">
+<main id="main" class="wrap"></main>
+<script src="assets/data.js"></script>
+<script src="assets/ui.js"></script>
+<script>
+(() => {
+  const F = window.FS;
+  const { esc, range, service } = F;
+  F.boot({ active: 'discover' });
+  const c = F.creator(F.params.get('creator'))?.packages.length ? F.creator(F.params.get('creator')) : F.creator('mira');
+  const p = c.packages.find((x) => x.id === F.params.get('id')) || c.packages[0];
+  const offer = c.offers.find((o) => o.service === p.service);
+  const enquire = F.enquiryURL({ creator: c.id, service: p.service, package: p.id, town: F.params.get('town') });
+  const contact = c.call || c.whatsapp ? `<button type="button" class="btn" data-open="contact" data-id="${c.id}" data-service="${p.service}">${[c.call && 'Call', c.whatsapp && 'WhatsApp'].filter(Boolean).join(' or ')}</button>` : '';
+  const spec = (rows) => `<dl class="spec">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
+  document.title = `${p.title}, ${c.name}`;
+
+  document.getElementById('main').innerHTML = `
+    ${F.crumbs([['Home', '../phase-3/homepage.html'], [c.name, `creator.html?id=${c.id}&service=${p.service}`], [p.title]])}
+    <header class="page-head"><h1>${esc(p.title)}</h1><p>${service(p.service).name} by <a class="link" style="padding:0" href="creator.html?id=${c.id}&service=${p.service}">${esc(c.name)}</a>, based in ${c.base}.</p></header>
+    <div class="two">
+      <div>
+        <p class="price-big">${range(p)} <span>${p.unit}</span></p>
+        <p class="muted small">Estimated range. ${p.duration}. Your exact quote is private and lists travel and extras separately.</p>
+        <div class="halves block" style="padding-top:28px">
+          <section><h2>Included</h2><ul class="ticks" style="margin-top:8px">${p.includes.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>
+          <section><h2>Not included</h2><ul class="crosses" style="margin-top:8px">${p.excludes.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>
+        </div>
+        <h2 class="sub-head">What you get</h2>${spec(p.details)}
+        <h2 class="sub-head">Travel, extras and terms</h2>${spec([['Travel', p.travel], ['Extras', p.extras], ['Advance', p.advance], ['Cancellation', p.cancellation]])}
+        <p class="note-box" style="margin-top:16px">The creator sets these terms and is paid directly. FrameSetu does not take payments from customers. Confirm the terms in your quote.</p>
+      </div>
+      <aside class="panel" aria-label="Ask about this package">
+        <h3>Ask about this package</h3>
+        <p>Available in ${offer.towns.join(', ')}${offer.delivery.includes('Remote') ? ', and online' : ''}.</p>
+        <p class="small muted">${esc(c.availability)} Updated ${c.updated}.</p>
+        <a class="btn btn-gold" href="${enquire}">Enquire about this package</a>
+        ${contact}
+        <a class="link small" href="creator.html?id=${c.id}&service=${p.service}">See all services and work</a>
+      </aside>
+    </div>
+    <div class="action-bar"><a class="btn btn-gold" href="${enquire}">Enquire about package</a>${contact}</div>`;
+})();
+</script>
+</body>
+</html>

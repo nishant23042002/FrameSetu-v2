@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Staff and access, FrameSetu design review</title>
+<link rel="stylesheet" href="../phase-4/assets/ui.css">
+<link rel="stylesheet" href="../phase-5/assets/p5.css">
+<link rel="stylesheet" href="../phase-6/assets/p6.css">
+<link rel="stylesheet" href="assets/p7.css">
+</head>
+<body>
+<main id="main" class="wrap"></main>
+<script src="../phase-4/assets/data.js"></script>
+<script src="../phase-4/assets/ui.js"></script>
+<script src="../phase-5/assets/p5.js"></script>
+<script src="assets/p7.js"></script>
+<script>
+(() => {
+  const F = window.FS;
+  const S = window.FS7;
+  const { esc } = F;
+  if (!S.boot({ roles: ['owner'], active: 'staff.html', as: 'anjali', title: 'Staff and access' })) return;
+  const me = S.person();
+  const main = document.getElementById('main');
+
+  const TEAM = [
+    ['anjali', 'Anjali Rane', 'Platform owner, Reviewer', '31 March 2027', 'Now'],
+    ['kavya', 'Kavya Joshi', 'Platform owner', '31 March 2027', '25 December'],
+    ['priya', 'Priya Naik', 'Reviewer', '31 March 2027', '26 December'],
+    ['sameer', 'Sameer Desai', 'Reviewer', '31 March 2027', '26 December'],
+    ['farah', 'Farah Shaikh', 'Support', '31 March 2027', '26 December'],
+    ['rohit', 'Rohit Kulkarni', 'Finance', '31 March 2027', '26 December'],
+    ['sunil', 'Sunil Rao', 'Finance', '31 January 2027', '23 December'],
+  ];
+  const rec = () => S.note('staff');
+  const save = (key, value) => S.setNote('staff', key, value);
+
+  const request = () => {
+    const answer = rec().request;
+    return `<section><h2>Waiting for your decision</h2>
+      <div class="banner ${answer ? '' : 'act'} section-gap"><h3>Give Farah Shaikh the Finance role until 10 January</h3>
+        <p>Asked by Kavya Joshi on 25 December: “Cover while Rohit is on leave.”</p>
+        <p class="small muted">Farah handles support cases. Only one role is active at a time, and Farah could never approve a refund on a case they worked.</p>
+        ${answer ? `<p>${S.tag(answer, 'good')}</p>` : '<div class="btn-row"><button type="button" class="btn btn-gold btn-sm" data-grant>Approve until 10 January</button><button type="button" class="btn btn-sm" data-decline>Decline</button></div>'}</div></section>`;
+  };
+
+  const team = () => {
+    const invited = rec().invited || [];
+    const rows = TEAM.map(([key, name, roles, ends, seen]) => {
+      const removed = (rec().removed || []).includes(key);
+      const granted = key === 'farah' && rec().request === 'Approved' ? `${roles}, Finance until 10 January` : roles;
+      return [`<span class="main">${name}${key === me.id ? ' (you)' : ''}</span><span class="sub">${removed ? 'No access' : granted}</span>`, removed ? 'Removed today' : ends, removed ? 'Signed out' : seen,
+        key === me.id ? '<span class="small muted">You cannot change your own access</span>' : removed ? S.tag('Removed') : `<button type="button" class="btn btn-sm" data-remove="${key}">Remove access</button>`];
+    });
+    invited.forEach((i) => rows.push([`<span class="main">${esc(i.email)}</span><span class="sub">${i.role}</span>`, i.ends, 'Not yet', S.tag(i.state, i.state === 'Invitation sent' ? 'good' : 'act')]));
+    return `<section><div class="reply-head"><h2>People with access</h2><button type="button" class="btn btn-gold btn-sm" data-invite>Invite someone</button></div><div class="section-gap">${S.table(['Person and role', 'Access ends', 'Last sign-in', ''], rows, 'Staff accounts')}</div></section>`;
+  };
+
+  const render = () => {
+    const y = window.scrollY;
+    main.innerHTML = `<header class="page-head"><h1>Staff and access</h1><p>Every account is a named person. Each role is given on purpose and has an end date. Nobody can give themselves more.</p></header>
+      <div class="stack" style="gap:38px">${request()}${team()}
+        <section><h2>Developers</h2><p class="note-box section-gap">Developers have no account here and no customer data. Production access is granted at the hosting provider for one task, with an end time and a second approver.</p></section></div>`;
+    window.scrollTo(0, y);
+  };
+
+  const invite = () => {
+    const el = F.dialog('invite', 'Invite someone', `<form class="form" id="invite-form" novalidate>
+      <label class="field">Work email<input name="email" type="email" autocomplete="off"></label>
+      <label class="field">Role<select name="role"><option>Reviewer</option><option>Support</option><option>Finance</option><option>Platform owner</option></select></label>
+      <label class="field">Access ends<input name="ends" type="date" value="2027-03-31"></label>
+      <p class="small muted">Finance and platform owner invitations also need the other platform owner.</p><p class="msg" role="alert"></p></form>`,
+    '<button type="button" class="btn btn-quiet" data-close>Cancel</button><button type="submit" form="invite-form" class="btn btn-gold">Send invitation</button>');
+    el.querySelector('form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const f = e.target.elements;
+      const problem = !/.+@.+\..+/.test(f.email.value) ? 'Enter their work email.' : !(f.ends.value > '2026-12-26') ? 'Choose an end date after today.' : '';
+      if (problem) { e.target.querySelector('.msg').textContent = problem; return; }
+      const two = ['Finance', 'Platform owner'].includes(f.role.value);
+      const entry = { email: f.email.value.trim(), role: f.role.value, ends: new Date(`${f.ends.value} 12:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }), state: two ? 'Waiting for Kavya Joshi' : 'Invitation sent' };
+      el.close();
+      S.stepUp({ title: 'Send this invitation?', body: `<p>${esc(entry.email)} as ${entry.role}, until ${entry.ends}.</p>`, confirm: 'Confirm and send', onDone: () => { save('invited', [...(rec().invited || []), entry]); S.audit(`Invited ${entry.email} as ${entry.role}`); render(); } });
+    });
+  };
+
+  main.addEventListener('click', (e) => {
+    const has = (name) => e.target.closest(`[${name}]`);
+    if (has('data-invite')) invite();
+    if (has('data-grant')) S.stepUp({ title: 'Approve the Finance role?', body: '<p>It ends by itself on 10 January.</p>', confirm: 'Confirm and approve', onDone: () => { save('request', 'Approved'); S.audit('Approved a temporary Finance role for Farah Shaikh'); render(); } });
+    if (has('data-decline')) S.decide({ title: 'Decline the request', detail: 'Why', confirm: 'Decline', onDone: (_, text) => { save('request', 'Declined'); S.audit(`Declined the Finance role for Farah Shaikh: ${text}`); render(); } });
+    const remove = has('data-remove');
+    if (remove) {
+      const [key, name] = TEAM.find(([k]) => k === remove.dataset.remove);
+      S.decide({ title: `Remove ${name}`, intro: '<p>Every session closes at once. Their work waits for someone else to take it.</p>', reasons: ['Left the team', 'Role no longer needed', 'Security concern'], detail: 'Note for the record', confirm: 'Continue',
+        onDone: (reason) => S.stepUp({ title: `Remove access for ${name}?`, body: '<p>This takes effect immediately.</p>', confirm: 'Confirm and remove', onDone: () => { save('removed', [...(rec().removed || []), key]); S.audit(`Removed access for ${name}: ${reason.toLowerCase()}`); render(); } }) });
+    }
+  });
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Saved creators, FrameSetu design review</title>
+<link rel="stylesheet" href="assets/ui.css">
+</head>
+<body>
+<main id="main" class="wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../phase-3/homepage.html">Home</a><span aria-hidden="true">/</span><span aria-current="page">Saved</span></nav>
+  <header class="page-head"><h1>Saved creators</h1><p>Kept on this device, no account needed. Tick up to three to compare them or to send one enquiry.</p></header>
+  <div data-list></div>
+</main>
+<script src="assets/data.js"></script>
+<script src="assets/ui.js"></script>
+<script>
+(() => {
+  const F = window.FS;
+  const { esc, range, service } = F;
+  F.boot({ active: 'saved' });
+  let gone = F.params.get('state') === 'unavailable';
+  const host = document.querySelector('[data-list]');
+
+  const render = () => {
+    const { saved, picked } = F.state();
+    const ids = [...new Set([...saved, ...picked])].filter((id) => F.creator(id));
+    if (!ids.length && !gone) {
+      host.innerHTML = `<div class="empty" style="margin-top:0"><h2>Nothing saved yet</h2><p>Press Save on a creator to keep them here while you decide.</p><a class="btn btn-gold" href="discover.html">Discover creators</a></div>`;
+      return;
+    }
+    const rows = ids.map((id) => {
+      const c = F.creator(id);
+      const [first, ...rest] = c.offers;
+      return `<li>
+        <input type="checkbox" id="pick-${id}" data-tick="${id}" ${picked.includes(id) ? 'checked' : ''} aria-label="Select ${esc(c.name)} to compare">
+        <div class="shot">${F.shot(c)}</div>
+        <div><h3><a href="creator.html?id=${id}">${esc(c.name)}</a></h3>
+          <p class="small muted">Based in ${c.base}</p>
+          <p class="small">${service(first.service).name}, ${range(first)} ${first.unit}</p>
+          ${rest.length ? `<p class="small muted">${F.plural(rest.length, 'more service')}</p>` : ''}</div>
+        <div class="end"><button type="button" class="link small" data-remove="${id}" aria-label="Remove ${esc(c.name)}">Remove</button></div>
+      </li>`;
+    }).join('');
+    const lost = gone ? `<li><span></span><div class="shot"><span class="ph"><small>Unavailable</small></span></div><div><h3>A saved profile is no longer available</h3><p class="small muted">Its details are hidden. Remove it to tidy your list.</p></div><div class="end"><button type="button" class="link small" data-remove-gone>Remove</button></div></li>` : '';
+    const n = picked.length;
+    host.innerHTML = `<ul class="picks">${rows}${lost}</ul>
+      <div class="pick-bar">
+        <p role="status">${n} of 3 selected${n === 3 ? '. Untick one to choose another.' : n === 1 ? '. Select one more to compare.' : ''}</p>
+        <div class="btn-row">
+          ${n > 1 ? '<a class="btn btn-gold" href="compare.html">Compare selected</a>' : '<button type="button" class="btn btn-gold" disabled>Compare selected</button>'}
+          ${n ? `<a class="btn" href="${F.enquiryURL({ ids: picked.join(',') })}">Enquire with selected</a>` : '<button class="btn" disabled>Enquire with selected</button>'}
+        </div>
+      </div>`;
+  };
+
+  host.addEventListener('change', (e) => {
+    const id = e.target.dataset.tick;
+    if (!id) return;
+    F.togglePick(id);
+    render();
+    document.getElementById(`pick-${id}`)?.focus();
+  });
+  host.addEventListener('click', (e) => {
+    const id = e.target.closest('[data-remove]')?.dataset.remove;
+    if (id) {
+      if (F.state().picked.includes(id)) F.togglePick(id);
+      if (F.state().saved.includes(id)) F.toggleSave(id);
+      F.toast(`Removed ${F.creator(id).name}.`);
+      render();
+    }
+    if (e.target.closest('[data-remove-gone]')) { gone = false; render(); }
+  });
+  window.addEventListener('pageshow', render);
+  render();
+})();
+</script>
+</body>
+</html>

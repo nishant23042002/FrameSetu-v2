@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Application status, FrameSetu design review</title>
+<link rel="stylesheet" href="../phase-4/assets/ui.css">
+<link rel="stylesheet" href="../phase-5/assets/p5.css">
+<link rel="stylesheet" href="assets/p6.css">
+</head>
+<body>
+<main id="main" class="wrap"></main>
+<script src="../phase-4/assets/data.js"></script>
+<script src="../phase-4/assets/ui.js"></script>
+<script src="../phase-5/assets/p5.js"></script>
+<script src="assets/p6.js"></script>
+<script>
+(() => {
+  const F = window.FS;
+  const S = window.FS5;
+  const C = window.FS6;
+  C.boot({ area: 'apply' });
+  const state = F.params.get('state') || (C.me().stage === 'live' ? 'published' : C.me().stage === 'draft' ? 'draft' : 'submitted');
+  const hasFactor = F.params.get('factor') === '1' || S.store.get('fs-p6-factor', false);
+  const main = document.getElementById('main');
+
+  const view = {
+    draft: ['Not sent yet', 'Your application is saved. Finish it when you are ready.', '<a class="btn btn-gold" href="apply.html?step=1">Continue the application</a>', ''],
+    submitted: ['Sent for review', 'Sent on 26 December. A reviewer has not started yet. We do not promise a decision date.',
+      '<button type="button" class="btn" data-withdraw>Withdraw to make changes</button>', '<p class="note-box">What you sent is frozen while it waits. Withdrawing gives you a fresh draft with everything filled in.</p>'],
+    review: ['Being reviewed', 'A reviewer is checking your business, your contact and your work.',
+      '<button type="button" class="btn" data-withdraw>Withdraw to make changes</button>', '<p class="note-box">If they need something private from you, the request appears here. It is never shown on your page.</p>'],
+    changes: ['Changes needed', 'The reviewer asked for two changes. Everything else is kept.', '<a class="btn btn-gold" href="apply.html?step=5">Start the changes</a>',
+      `<ul class="rows"><li><span class="name">Event Videography has no sample film</span><span class="sub">Add one you have permission to show, or remove the service.</span><span class="end"><a class="link" href="apply.html?step=5">Fix</a></span></li>
+        <li><span class="name">The cover picture shows a child’s face</span><span class="sub">Confirm the guardian’s permission or choose another picture.</span><span class="end"><a class="link" href="apply.html?step=2">Fix</a></span></li></ul>
+        <p class="small muted">When you send it again it joins the queue as a new version.</p>`],
+    rejected: ['Not approved', 'The reviewer could not confirm that you run this business.', '<button type="button" class="btn btn-gold" data-appeal>Appeal to another reviewer</button>',
+      '<p>What was missing: the business name on your proof does not match the public name.</p><p class="note-box">A different reviewer decides the appeal. You can also correct the details and apply again. Nothing has been published and your free month has not started.</p>'],
+    appeal: ['Appeal sent', 'A reviewer who did not make the first decision will look at it.', '<a class="btn" href="status.html?state=rejected">See the first decision</a>', ''],
+    approved: ['Approved', hasFactor ? 'Your second sign-in step is set up. Publishing puts your page live and starts your free month.' : 'One thing is left before your page can go live: a second sign-in step.',
+      hasFactor ? '<button type="button" class="btn btn-gold" data-publish>Publish my page</button>' : '<a class="btn btn-gold" href="signin.html?state=enrol&next=status">Add the second step</a>',
+      `<ul class="checklist"><li class="done"><span class="row">Reviewed and approved<small>Done</small></span></li><li class="${hasFactor ? 'done' : ''}"><span class="row">Passkey or authenticator app<small>${hasFactor ? 'Done' : 'Needed'}</small></span></li><li><span class="row">Publish<small>Starts the free month</small></span></li></ul>`],
+    published: ['Your page is live', 'Your free month has started and ends on 26 January 2027 at 14:10 IST.', '<a class="btn btn-gold" href="dashboard.html">Open your dashboard</a><a class="btn" href="../phase-4/creator.html?id=ganesh">See the public page</a>',
+      '<p>We will remind you 7 days and 1 day before it ends. Nothing is charged unless you pay.</p><p class="small muted">The public page shown is the sample profile from Phase 4.</p>'],
+    founder: ['Being reviewed by two people', 'This business belongs to a FrameSetu founder, so two independent reviewers must approve it.', '',
+      '<ul class="checklist"><li class="done"><span class="row">First reviewer<small>Approved</small></span></li><li><span class="row">Second reviewer<small>Waiting</small></span></li></ul><p class="note-box">The owner of a listing cannot take part in either decision.</p>'],
+  };
+
+  const [heading, lead, actions, body] = view[state] || view.submitted;
+  main.innerHTML = `
+    <header class="page-head"><h1>${heading}</h1><p>${lead}</p></header>
+    <div class="narrow stack">
+      ${body}
+      <div class="btn-row">${actions}</div>
+      ${['submitted', 'review'].includes(state) ? '<p class="note-box">Preview only: <a class="link" href="status.html?state=approved">play the reviewer and approve it</a>. The staff screens come in Phase 7.</p>' : ''}
+      <p class="small muted">Application AP-DEMO-307. <button type="button" class="link" data-help>Ask for help</button></p>
+    </div>`;
+
+  main.querySelector('[data-withdraw]')?.addEventListener('click', () => {
+    const el = F.dialog('withdraw', 'Withdraw this application?', '<p>It leaves the review queue. You get a new draft with everything filled in, and send it again when ready.</p>', '<button type="button" class="btn btn-quiet" data-close>Keep it in the queue</button><button type="button" class="btn btn-gold" data-yes>Withdraw</button>');
+    el.querySelector('[data-yes]').addEventListener('click', () => { C.setMe({ ...C.NEW_LIVE, stage: 'draft', step: 7 }); location.href = 'status.html?state=draft'; });
+  });
+  main.querySelector('[data-appeal]')?.addEventListener('click', () => { location.href = 'status.html?state=appeal'; });
+  main.querySelector('[data-publish]')?.addEventListener('click', () => { C.setMe(C.NEW_LIVE); location.href = 'status.html?state=published'; });
+})();
+</script>
+</body>
+</html>

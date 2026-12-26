@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Creator application, FrameSetu design review</title>
+<link rel="stylesheet" href="../phase-4/assets/ui.css">
+<link rel="stylesheet" href="../phase-5/assets/p5.css">
+<link rel="stylesheet" href="assets/p6.css">
+</head>
+<body>
+<main id="main" class="wrap"></main>
+<script src="../phase-4/assets/data.js"></script>
+<script src="../phase-4/assets/ui.js"></script>
+<script src="../phase-5/assets/p5.js"></script>
+<script src="assets/p6.js"></script>
+<script>
+(() => {
+  const F = window.FS;
+  const S = window.FS5;
+  const C = window.FS6;
+  const { esc, inr } = F;
+
+  const STEPS = ['Account', 'Business', 'Services and coverage', 'Packages', 'Portfolio and rights', 'Contact', 'Preview and submit'];
+  const step = Math.min(7, Math.max(1, Number(F.params.get('step')) || 1));
+  const edit = F.params.get('edit') === '1';
+  const state = F.params.get('state') || '';
+  const UNITS = ['per hour', 'per day', 'per event', 'per project', 'per person', 'per look', 'per session', 'per course'];
+  const DELIVERY = ['At venue', 'At studio', 'At home', 'Remote'];
+  const TOWNS = [...F.D.raigadTowns, ...F.D.outsideTowns];
+  const CATS = { photography: 'Photography', films: 'Films & Videography', beauty: 'Beauty & Makeup' };
+
+  const films = { id: 'p2', title: 'First birthday highlights', category: 'films', detail: '1 video link', who: 'Made by my business', consent: true, children: true, guardian: true, featured: false };
+  // complete: what a finished application looks like, used for the preview step and for editing a live page
+  const sample = (complete) => ({
+    fullName: 'Nitin Kadam', email: '', language: 'English', recovery: '', terms: complete, privacy: complete,
+    kind: 'Studio', name: C.biz.name, contact: 'Nitin Kadam', town: 'Mangaon', intro: C.biz.intro, introMr: C.biz.introMr,
+    portrait: complete, cover: complete, bases: [], address: '', since: '2009', team: '3', languages: 'Marathi, Hindi', social: '',
+    offers: [
+      { service: 'photo.wedding', min: '5000', max: '25000', unit: 'per event', delivery: ['At venue'], towns: ['Mangaon', 'Roha'], factors: 'Hours of coverage and album size.', availability: 'Ask about your date.' },
+      { service: 'film.event', min: '5000', max: '25000', unit: 'per event', delivery: ['At venue'], towns: ['Mangaon', 'Roha'], factors: 'Hours of filming and number of cameras.', availability: '' },
+    ],
+    packages: [{ title: 'Wedding photos with album', service: 'photo.wedding', min: '15000', max: '25000', unit: 'per event', duration: 'One day', includes: 'One photographer\n200 edited photos\nOne printed album of 40 pages', excludes: 'Video\nDrone photography', travel: 'Included within Mangaon. Roha is added to the quote.', extras: 'Second album, extra pages.', advance: 'Agreed with the studio.', cancellation: 'Terms stated in the quote.', details: { Team: 'One photographer', 'Edited photos': '200', Album: '40 pages', 'Delivery time': '8 weeks', Overtime: 'Agreed in advance' } }],
+    projects: [{ id: 'p1', title: 'Wedding at a Mangaon community hall', category: 'photography', detail: '14 photos', who: 'Made by my business', consent: true, children: false, guardian: false, featured: false }, ...(complete ? [films] : [])],
+    failed: !complete,
+    notify: true, phone: '98000 00310', verified: true, call: true, whatsapp: false, done: [],
+  });
+
+  // a makeup artist's portfolio, to show how a before-and-after pair is permitted
+  const beauty = () => ({
+    ...sample(false), failed: false,
+    offers: [{ service: 'makeup.bridal', min: '5000', max: '12000', unit: 'per look', delivery: ['At home'], towns: ['Pen', 'Roha'], factors: '', availability: '' }],
+    projects: [{ id: 'b1', title: 'Bridal look, before and after', category: 'beauty', detail: '2 photos', who: 'Made by my business', consent: true, children: false, guardian: false, featured: false, pair: true, compare: false }],
+  });
+
+  const key = state === 'beauty' ? 'fs-p6-beauty' : edit ? 'fs-p6-live' : 'fs-p6-draft';
+  const data = S.store.get(key, null) || (state === 'beauty' ? beauty() : sample(edit || step === 7));
+  const save = () => S.store.set(key, data);
+
+  if (state === 'errors') { data.offers[0].min = '25000'; data.offers[0].max = '5000'; data.offers[0].towns = []; }
+
+  C.boot({ area: edit ? 'studio' : 'apply', active: edit ? 'listing.html' : '' });
+  const main = document.getElementById('main');
+
+  const field = (name, label, value, extra = '', opt = false, hint = '') => `<label class="field"><span>${label}${opt ? ' <span class="opt">(optional)</span>' : ''}</span><input name="${name}" id="f-${name}" value="${esc(value ?? '')}" ${extra}>${hint ? `<small>${hint}</small>` : ''}</label>`;
+  const area = (name, label, value, extra = '', opt = false, hint = '') => `<label class="field"><span>${label}${opt ? ' <span class="opt">(optional)</span>' : ''}</span><textarea name="${name}" id="f-${name}" ${extra}>${esc(value ?? '')}</textarea>${hint ? `<small>${hint}</small>` : ''}</label>`;
+  const select = (name, label, options, value) => `<label class="field">${label}<select name="${name}" id="f-${name}">${options.map((o) => `<option ${o === value ? 'selected' : ''}>${o}</option>`).join('')}</select></label>`;
+  const check = (name, label, on, attrs = '') => `<label class="check consent"><input type="checkbox" name="${name}" ${on ? 'checked' : ''} ${attrs}>${label}</label>`;
+  const group = (title, body) => `<fieldset class="group"><legend>${title}</legend>${body}</fieldset>`;
+  const picks = (name, options, chosen) => `<div class="choices">${options.map((o) => `<label><input type="checkbox" name="${name}" value="${o}" ${chosen.includes(o) ? 'checked' : ''}>${o}</label>`).join('')}</div>`;
+
+  const picture = (name, label, on, hint) => `<div class="pickrow"><span class="mono" aria-hidden="true">${on ? 'SG' : '+'}</span>
+    <div><h3>${label}</h3><p class="small muted">${on ? 'Added. A sample stands in for the picture.' : hint}</p></div>
+    <button type="button" class="btn btn-quiet btn-sm" data-picture="${name}">${on ? 'Replace' : 'Add'}</button></div>`;
+
+  const offerBlock = (o, i) => {
+    const extraTowns = TOWNS.filter((t) => !['Mangaon', 'Roha', 'Mahad', 'Pali (Sudhagad)'].includes(t));
+    const town = (t) => `<label class="check"><input type="checkbox" name="towns-${i}" value="${t}" ${o.towns.includes(t) ? 'checked' : ''}>${t}</label>`;
+    return `<section class="offer" id="offer-${i}">
+      <div class="reply-head"><h3>${C.serviceName(o.service)}</h3><button type="button" class="link" data-remove-offer="${i}">Remove service</button></div>
+      <div class="pair">${field(`min-${i}`, 'Lowest price, ₹', o.min, 'inputmode="numeric"')}${field(`max-${i}`, 'Highest price, ₹', o.max, 'inputmode="numeric"')}</div>
+      ${select(`unit-${i}`, 'Price is', UNITS, o.unit)}
+      <div><p class="small"><strong>How you deliver it</strong></p>${picks(`delivery-${i}`, DELIVERY, o.delivery)}</div>
+      <fieldset class="group" id="towns-${i}"><legend class="sr">Towns served for ${C.serviceName(o.service)}</legend><p class="small" aria-hidden="true"><strong>Towns you serve</strong></p>
+        <div class="towns">${['Mangaon', 'Roha', 'Mahad', 'Pali (Sudhagad)'].map(town).join('')}</div>
+        <details class="more" ${o.towns.some((t) => extraTowns.includes(t)) ? 'open' : ''}><summary>More towns</summary><div class="towns">${extraTowns.map(town).join('')}</div></details>
+      </fieldset>
+      ${field(`factors-${i}`, 'What changes the price', o.factors)}
+      ${field(`availability-${i}`, 'Availability note', o.availability, '', true, 'Shown with the date you last changed it. It never reserves a date.')}
+    </section>`;
+  };
+
+  const projectRow = (p) => `<article class="file"><div class="thumb">${F.placeholder({ mono: p.category === 'beauty' ? 'AS' : 'SG' })}</div>
+    <div><h4>${esc(p.title)}</h4><p class="small muted">${CATS[p.category]}, ${p.detail}</p></div>
+    <div class="full"><p class="small">${p.who}. ${p.consent ? 'Permission confirmed from the people shown.' : 'Permission not confirmed.'}${p.children ? (p.guardian ? ' Guardian permission confirmed for children.' : ' Guardian permission needed.') : ''}${p.pair ? (p.compare ? ' Permission covers showing the two side by side.' : ' Permission to show the two side by side is still needed.') : ''} ${p.featured ? 'May also appear on the FrameSetu homepage.' : 'Your page only.'}</p>
+      <div class="btn-row"><button type="button" class="btn btn-quiet btn-sm" data-permissions="${p.id}">Permissions</button><button type="button" class="btn btn-quiet btn-sm" data-remove-project="${p.id}">Remove</button></div></div></article>`;
+
+  const needed = () => [...new Set(data.offers.map((o) => F.service(o.service).category))];
+  const covered = (cat) => data.projects.some((p) => p.category === cat && p.consent && (!p.children || p.guardian) && (!p.pair || p.compare));
+
+  const problems = {
+    1: () => [!data.fullName.trim() && ['f-fullName', 'Enter your full name'], !data.terms && ['terms', 'Accept the terms of use'], !data.privacy && ['privacy', 'Confirm you have read the privacy notice']],
+    2: () => [!data.name.trim() && ['f-name', 'Enter your public business name'], !data.intro.trim() && ['f-intro', 'Write a short introduction'], !data.portrait && ['pictures', 'Add a portrait or logo'], !data.cover && ['pictures', 'Add a cover picture']],
+    3: () => [!data.offers.length && ['f-add', 'Add at least one service'], ...data.offers.flatMap((o, i) => [
+      !(Number(o.min) > 0 && Number(o.max) > Number(o.min)) && [`f-min-${i}`, `${C.serviceName(o.service)}: the lowest price must be above zero and below the highest`],
+      !o.towns.length && !(o.delivery.length === 1 && o.delivery[0] === 'Remote') && [`towns-${i}`, `${C.serviceName(o.service)}: choose at least one town`],
+    ])],
+    4: () => [],
+    5: () => needed().filter((c) => !covered(c)).map((c) => ['needed', `Add one piece of ${CATS[c]} work, or remove that service`]),
+    6: () => [],
+  };
+  const issues = (n) => (problems[n] ? problems[n]().filter(Boolean) : []);
+
+  const forms = {
+    1: () => `<dl class="spec"><div><dt>Sign-in number</dt><dd>+91 ••••• ••210, verified. Never shown to anyone.</dd></div></dl>
+      ${field('fullName', 'Your full name', data.fullName, 'autocomplete="name"', false, 'Private. Your page shows the business name.')}
+      ${field('email', 'Email', data.email, 'type="email" autocomplete="email"', true)}
+      <div><p class="small"><strong>Preferred language</strong></p><div class="choices">${['English', 'मराठी'].map((l) => `<label><input type="radio" name="language" value="${l}" ${data.language === l ? 'checked' : ''}>${l}</label>`).join('')}</div></div>
+      ${field('recovery', 'Recovery contact', data.recovery, '', true, 'Helps a reviewer confirm it is you if you lose access.')}
+      <div>${check('terms', 'I accept the creator terms of use (draft, sample version 2026-12).', data.terms, 'id="terms"')}${check('privacy', 'I have read the privacy notice.', data.privacy, 'id="privacy"')}
+      <p><a class="link" target="_blank" rel="noopener" href="../phase-8/guide.html?page=terms">Creator terms</a> and <a class="link" target="_blank" rel="noopener" href="../phase-8/guide.html?page=privacy">privacy notice</a></p></div>`,
+    2: () => `<div><p class="small"><strong>You work as</strong></p><div class="choices">${['Individual', 'Studio'].map((k) => `<label><input type="radio" name="kind" value="${k}" ${data.kind === k ? 'checked' : ''}>${k}</label>`).join('')}</div></div>
+      ${field('name', 'Public business name', data.name)}
+      ${field('contact', 'Person we deal with', data.contact, '', false, 'Private.')}
+      ${select('town', 'Town you work from', TOWNS, data.town)}
+      ${area('intro', 'Introduction', data.intro, 'maxlength="400"', false, 'English or Marathi. You do not have to write both.')}
+      ${area('introMr', 'मराठी परिचय, introduction in Marathi', data.introMr, 'lang="mr" maxlength="400"', true)}
+      <div id="pictures">${picture('portrait', 'Portrait or logo', data.portrait, 'A square picture of you or your logo.')}${picture('cover', 'Cover picture', data.cover, 'One strong picture of your own work.')}</div>
+      <details class="more"><summary>More about the business (optional)</summary><div class="form" style="padding-top:12px">
+        <div><p class="small"><strong>You also work from</strong></p>${picks('bases', ['Roha', 'Mahad', 'Alibag', 'Pen'], data.bases)}</div>
+        ${field('address', 'Public studio address', data.address, '', true, 'Shown only if you add it.')}
+        <div class="pair">${field('since', 'Working since', data.since, 'inputmode="numeric" maxlength="4"', true, 'Shown as self-reported.')}${field('team', 'Team size', data.team, 'inputmode="numeric"', true)}</div>
+        ${field('languages', 'Languages you speak', data.languages, '', true)}
+        ${field('social', 'Website or social page', data.social, 'type="url"', true)}</div></details>`,
+    3: () => `<p>Add each service you offer. A range and a unit are required. You send exact prices privately, in a quote.</p>
+      ${data.offers.map(offerBlock).join('')}
+      <div class="pickrow" style="grid-template-columns:minmax(0,1fr) auto;align-items:end"><label class="field">Add a service<select name="add" id="f-add"><option value="">Choose a service</option>${Object.entries(CATS).map(([cat, label]) => `<optgroup label="${label}">${F.D.services.filter((s) => s.category === cat && !data.offers.some((o) => o.service === s.code)).map((s) => `<option value="${s.code}">${s.name}</option>`).join('')}</optgroup>`).join('')}</select></label><button type="button" class="btn" data-add-offer style="min-height:48px">Add</button></div>`,
+    4: () => `<p>Packages are optional. A price range on each service is enough to apply.</p>
+      <ul class="rows">${data.packages.map((p, i) => `<li><span class="name">${esc(p.title)}</span><span class="sub">${C.serviceName(p.service)}. ${inr(Number(p.min))}${Number(p.max) > Number(p.min) ? ` to ${inr(Number(p.max))}` : ''} ${p.unit}. ${esc(p.duration)}</span><span class="end"><button type="button" class="link" data-package="${i}">Edit</button></span></li>`).join('') || '<li><span class="sub">No packages yet.</span></li>'}</ul>
+      <p><button type="button" class="btn" data-package="new">Add a package</button></p>
+      <p class="note-box">A package never replaces the price range on its service. Customers see both.</p>`,
+    5: () => `<p>Show at least one piece of work for each kind of service. Around 10 to 20 photos and 2 or 3 videos works well. Those numbers are suggestions.</p>
+      ${data.offers.some((o) => o.service === 'makeup.training') ? '<p class="note-box">For makeup training, show a teaching demonstration, a course sample or student work you have permission to share. A certificate alone is not enough.</p>' : ''}
+      <ul class="checklist" id="needed">${needed().map((c) => `<li class="${covered(c) ? 'done' : ''}"><span class="row">${CATS[c]}<small>${covered(c) ? 'Has work' : 'Needs one piece'}</small></span></li>`).join('')}</ul>
+      <div class="files">
+        ${data.projects.map(projectRow).join('')}
+        ${data.failed ? `<article class="file"><div class="thumb">${F.placeholder({ mono: 'SG' })}</div><div><h4>haldi-morning-07.jpg</h4><p class="msg" role="status">Upload stopped when the connection dropped. Your other work is saved.</p></div>
+          <div class="full"><div class="meter"><i style="width:62%"></i></div><div class="btn-row"><button type="button" class="btn btn-sm" data-retry>Try again</button><button type="button" class="btn btn-quiet btn-sm" data-discard>Discard</button></div></div></article>` : ''}
+      </div>
+      <div class="btn-row"><button type="button" class="btn" data-demo="Your phone or computer would ask which photos to upload.">Add photos</button><button type="button" class="btn" data-video>Add a video link</button></div>
+      <p class="small muted">We check every file and remove location data from photos. Videos are links from approved sites. We do not accept embed code.</p>`,
+    6: () => `<fieldset class="group"><legend>Where new enquiries reach you</legend>
+        <p>Every enquiry appears in your dashboard, even if a message fails.</p>
+        ${check('notify', 'Also send a text message to my sign-in number. No customer details are included.', data.notify)}
+        <p class="small muted">WhatsApp alerts are not available yet.</p></fieldset>
+      <fieldset class="group"><legend>Buttons on your page</legend>
+        ${field('phone', 'Business number to show', data.phone, 'type="tel" inputmode="numeric"', true, data.verified ? 'Verified by text message. Your sign-in number is never used here.' : 'Needs verifying before it can be shown.')}
+        <div>${check('call', 'Show a Call button with this number.', data.call)}${check('whatsapp', 'Show a WhatsApp button with this number.', data.whatsapp)}</div>
+        <p class="note-box">Anyone can copy a number shown on your page. Calls and chats there are outside FrameSetu, so they do not appear in your leads.</p></fieldset>`,
+    7: () => {
+      const all = [1, 2, 3, 4, 5, 6];
+      return `<section class="offer" aria-label="Preview of your public page">
+          <div class="preview-cover">${data.cover ? F.placeholder({ mono: 'SG' }) : ''}</div>
+          <div><h2>${esc(data.name)}</h2><p class="muted small">${data.kind}. Based in ${esc(data.town)}${data.since ? `. Working since ${esc(data.since)}, self-reported` : ''}.</p></div>
+          <p>${esc(data.intro)}</p>${data.introMr ? `<p lang="mr">${esc(data.introMr)}</p>` : ''}
+          <ul class="rows">${data.offers.map((o) => `<li><span class="name">${C.serviceName(o.service)}</span><span class="sub">${o.towns.join(', ')}</span><span class="end">${inr(Number(o.min))} to ${inr(Number(o.max))}<br><span class="muted">${o.unit}</span></span></li>`).join('')}</ul>
+          <p class="small muted">Buttons: Send enquiry${data.call ? ', Call' : ''}${data.whatsapp ? ', WhatsApp' : ''}. No rating is shown until there are eligible reviews.</p>
+        </section>
+        <h2>Ready to send</h2>
+        <ul class="checklist">${all.map((n) => { const bad = issues(n); return `<li class="${bad.length ? '' : 'done'}"><a href="apply.html?step=${n}">${STEPS[n - 1]}<small>${bad.length ? 'Needs work' : n === 4 && !data.packages.length ? 'Skipped' : 'Complete'}</small></a></li>`; }).join('')}</ul>
+        <div class="see"><h3>What happens next</h3><p>A person reviews this. Your free month starts only when your page goes live. After it, ₹999 a month plus applicable taxes, paid by you each time. Bookings are not guaranteed.</p></div>
+        <fieldset class="group" id="declare"><legend>Confirm before sending</legend>
+          ${check('d1', 'I own this business or have authority to apply for it.', false)}
+          ${check('d2', 'What I have written is accurate.', false)}
+          ${check('d3', 'I have permission to publish the work and details shown.', false)}
+          ${check('d4', 'I accept the free month and renewal terms (draft, sample version 2026-12).', false)}
+        </fieldset>`;
+    },
+  };
+
+  /* read the form back into the draft */
+  const collect = () => {
+    const form = main.querySelector('form');
+    if (!form) return;
+    const get = (n) => form.elements[n];
+    const value = (n) => get(n)?.value ?? '';
+    const many = (n) => [...form.querySelectorAll(`[name="${n}"]:checked`)].map((i) => i.value);
+    if (step === 1) Object.assign(data, { fullName: value('fullName'), email: value('email'), language: many('language')[0] || 'English', recovery: value('recovery'), terms: get('terms').checked, privacy: get('privacy').checked });
+    if (step === 2) Object.assign(data, { kind: many('kind')[0], name: value('name'), contact: value('contact'), town: value('town'), intro: value('intro'), introMr: value('introMr'), bases: many('bases'), address: value('address'), since: value('since'), team: value('team'), languages: value('languages'), social: value('social') });
+    if (step === 3) data.offers = data.offers.map((o, i) => ({ ...o, min: value(`min-${i}`).replace(/\D/g, ''), max: value(`max-${i}`).replace(/\D/g, ''), unit: value(`unit-${i}`), delivery: many(`delivery-${i}`), towns: many(`towns-${i}`), factors: value(`factors-${i}`), availability: value(`availability-${i}`) }));
+    if (step === 6) {
+      const phone = value('phone');
+      Object.assign(data, { notify: get('notify').checked, verified: data.verified && phone === data.phone, phone, call: get('call').checked, whatsapp: get('whatsapp').checked });
+    }
+  };
+
+  const NAMES = { 1: 'account details', 2: 'business details', 3: 'services and coverage', 4: 'packages', 5: 'portfolio and rights', 6: 'contact buttons' };
+
+  const render = (errors = []) => {
+    const done = new Set([...data.done, ...Array.from({ length: step - 1 }, (_, i) => i + 1)]);
+    const heading = edit ? `Change ${NAMES[step]}` : STEPS[step - 1];
+    const intro = edit ? 'Your live page stays as it is until a reviewer approves the change. New prices apply to new enquiries only.' : ['Who is applying.', 'What customers will see first.', 'What you do, where and for how much.', 'Bundles with a clear price, if you sell any.', 'Your own work, with permission to show it.', 'How people reach you.', 'Check your page, then send it for review.'][step - 1];
+    main.innerHTML = `
+      ${edit ? '<p style="padding-top:8px"><a class="link" href="listing.html">Back to your listing</a></p>' : ''}
+      <header class="page-head"><h1 tabindex="-1">${heading}</h1><p>${intro}</p></header>
+      ${state === 'conflict' ? `<div class="banner problem" style="margin-bottom:22px"><h2>This draft changed on another device</h2><p>It was saved at 13:58 on another phone. Nothing has been overwritten. Choose which version to keep.</p><div class="btn-row"><button type="button" class="btn btn-sm" data-keep-other>Use the other device’s version</button><button type="button" class="btn btn-quiet btn-sm" data-keep-mine>Keep what is on this screen</button></div></div>` : ''}
+      ${state === 'offline' ? '<div class="banner problem" style="margin-bottom:22px" role="status"><h2>You are offline</h2><p>What you have typed stays on this screen. It will save when the connection returns, so keep this page open.</p></div>' : ''}
+      <div class="flow">
+        <form class="form" novalidate>
+          ${edit ? '' : `<div class="progress"><p><strong>Step ${step} of 7</strong></p><div class="bar" aria-hidden="true">${STEPS.map((_, i) => `<span class="${i < step ? 'on' : ''}"></span>`).join('')}</div></div>`}
+          ${errors.length ? `<div class="errors" role="alert" tabindex="-1"><p>${errors.length === 1 ? 'One thing needs fixing' : `${errors.length} things need fixing`}</p><ul>${errors.map(([id, text]) => `<li><a href="#${id}">${text}</a></li>`).join('')}</ul></div>` : ''}
+          ${forms[step]()}
+          <div class="btn-row">
+            <button type="submit" class="btn btn-gold">${edit ? 'Send change for review' : step === 7 ? 'Send for review' : 'Save and continue'}</button>
+            ${edit ? '<a class="btn btn-quiet" href="listing.html">Cancel</a>' : `${step > 1 ? `<a class="btn btn-quiet" href="apply.html?step=${step - 1}">Back</a>` : ''}<button type="button" class="btn btn-quiet" data-leave>Save and finish later</button>`}
+          </div>
+          ${edit ? '' : '<p class="saved-note">Saved on each step. You can stop and return on any device.</p>'}
+        </form>
+        ${edit ? `<aside class="panel"><h3>While it is reviewed</h3><p class="small">Customers keep seeing the approved page. Removing a photo, a phone number or a service happens at once and needs no review.</p></aside>`
+    : `<aside class="panel" aria-label="Your progress"><h3>Your application</h3><ol class="checklist" style="list-style:none;margin:0;padding:0">${STEPS.map((name, i) => `<li class="${done.has(i + 1) && i + 1 !== step ? 'done' : ''}"><a href="apply.html?step=${i + 1}" ${i + 1 === step ? 'aria-current="step"' : ''}>${name}<small>${i + 1 === step ? 'Here' : done.has(i + 1) ? 'Saved' : ''}</small></a></li>`).join('')}</ol><button type="button" class="link" data-help>Ask for help</button></aside>`}
+      </div>`;
+    if (errors.length) main.querySelector('.errors').focus();
+  };
+
+  const redraw = () => { render(); };
+
+  // a few optional details that differ by kind of service
+  const DETAILS = {
+    photography: ['Team', 'Edited photos', 'Album', 'Delivery time', 'Overtime'],
+    films: ['Crew', 'Edit length', 'Reels', 'Revisions', 'Delivery time', 'Drone conditions'],
+    beauty: ['Looks', 'People', 'Technique', 'Hair and draping', 'Early start fee'],
+    training: ['Level', 'Syllabus', 'Course length', 'Format', 'Materials', 'Batch size', 'Certificate'],
+  };
+  const kindOf = (code) => (code === 'makeup.training' ? 'training' : F.service(code).category);
+  const detailFields = (code, values = {}) => DETAILS[kindOf(code)].map((label) => `<label class="field"><span>${label} <span class="opt">(optional)</span></span><input data-detail="${label}" value="${esc(values[label] || '')}"></label>`).join('');
+
+  const packageDialog = (index) => {
+    const p = index === 'new' ? { title: '', service: data.offers[0]?.service, min: '', max: '', unit: 'per event', duration: '', includes: '', excludes: '', travel: '', extras: '', advance: '', cancellation: '' } : data.packages[index];
+    const el = F.dialog('package', index === 'new' ? 'Add a package' : 'Edit package', `<form class="form" id="package-form" novalidate>
+      ${field('title', 'Package name', p.title)}
+      <label class="field">Main service<select name="service">${data.offers.map((o) => `<option value="${o.service}" ${o.service === p.service ? 'selected' : ''}>${C.serviceName(o.service)}</option>`).join('')}</select></label>
+      <div class="pair">${field('pmin', 'Price, ₹', p.min, 'inputmode="numeric"')}${field('pmax', 'Up to, ₹', p.max, 'inputmode="numeric"', true)}</div>
+      ${select('unit', 'Price is', UNITS, p.unit)}
+      ${field('duration', 'How long it takes', p.duration)}
+      ${area('includes', 'Included, one per line', p.includes)}
+      ${area('excludes', 'Not included, one per line', p.excludes, '', true)}
+      <div class="form" data-specific>${detailFields(p.service, p.details)}</div>
+      ${field('travel', 'Travel charges', p.travel, '', true)}
+      ${field('extras', 'Extras', p.extras, '', true)}
+      ${field('advance', 'Advance', p.advance, '', true)}
+      ${field('cancellation', 'Cancellation', p.cancellation, '', true)}
+      <p class="msg" role="alert"></p></form>`,
+    `${index === 'new' ? '<button type="button" class="btn btn-quiet" data-close>Cancel</button>' : '<button type="button" class="btn btn-quiet" data-delete>Remove</button>'}<button type="submit" form="package-form" class="btn btn-gold">Save package</button>`);
+    el.querySelector('[name=service]').addEventListener('change', (e) => { el.querySelector('[data-specific]').innerHTML = detailFields(e.target.value, p.details); });
+    el.querySelector('form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const f = e.target.elements;
+      if (!f.title.value.trim() || !(Number(f.pmin.value) > 0) || !f.includes.value.trim()) { e.target.querySelector('.msg').textContent = 'A package needs a name, a price and what is included.'; return; }
+      const next = { title: f.title.value.trim(), service: f.service.value, min: f.pmin.value, max: f.pmax.value || f.pmin.value, unit: f.unit.value, duration: f.duration.value, includes: f.includes.value, excludes: f.excludes.value, travel: f.travel.value, extras: f.extras.value, advance: f.advance.value, cancellation: f.cancellation.value, details: Object.fromEntries([...e.target.querySelectorAll('[data-detail]')].filter((i) => i.value.trim()).map((i) => [i.dataset.detail, i.value.trim()])) };
+      if (index === 'new') data.packages.push(next); else data.packages[index] = next;
+      save(); el.close(); redraw();
+    });
+    el.querySelector('[data-delete]')?.addEventListener('click', () => { data.packages.splice(index, 1); save(); el.close(); redraw(); });
+  };
+
+  const permissionsDialog = (id) => {
+    const p = data.projects.find((x) => x.id === id);
+    const el = F.dialog('rights', 'Permissions for this work', `<form class="form" id="rights-form">
+      <p class="small muted">${esc(p.title)}. New files you add later need their own confirmation.</p>
+      ${select('who', 'Who made it', ['Made by my business', 'Made by a team member or agency', 'Made by another business, credited'], p.who)}
+      ${check('consent', 'Everyone who can be recognised has agreed to this being shown.', p.consent)}
+      ${check('children', 'Children appear in this work.', p.children)}
+      ${check('guardian', 'Their guardian agreed, and I can show a reviewer.', p.guardian)}
+      ${p.category === 'beauty' ? `${check('pair', 'This is a before-and-after pair.', p.pair)}${check('compare', 'The person agreed to both pictures being shown side by side.', p.compare)}` : ''}
+      ${check('featured', 'FrameSetu may also show it on the homepage. This is separate and optional.', p.featured)}</form>`,
+    '<button type="button" class="btn btn-quiet" data-close>Cancel</button><button type="submit" form="rights-form" class="btn btn-gold">Save permissions</button>');
+    el.querySelector('form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const f = e.target.elements;
+      Object.assign(p, { who: f.who.value, consent: f.consent.checked, children: f.children.checked, guardian: f.guardian.checked, featured: f.featured.checked }, f.pair ? { pair: f.pair.checked, compare: f.compare.checked } : {});
+      save(); el.close(); redraw();
+    });
+  };
+
+  const videoDialog = () => {
+    const el = F.dialog('video', 'Add a video link', `<form class="form" id="video-form" novalidate>
+      ${field('url', 'Link from an approved video site', '', 'type="url"', false, 'We show a reviewed still and load the player only when someone presses play.')}
+      ${field('vtitle', 'Title', films.title)}
+      <label class="field">Kind of work<select name="category">${needed().map((c) => `<option value="${c}" ${c === 'films' ? 'selected' : ''}>${CATS[c]}</option>`).join('')}</select></label>
+      ${check('consent', 'Everyone who can be recognised has agreed, including a guardian for any child.', false)}
+      <p class="msg" role="alert"></p><button type="button" class="link" data-sample>Use a sample link</button></form>`,
+    '<button type="button" class="btn btn-quiet" data-close>Cancel</button><button type="submit" form="video-form" class="btn btn-gold">Add video</button>');
+    el.querySelector('[data-sample]').addEventListener('click', () => { el.querySelector('[name=url]').value = 'https://video.example/birthday-highlights'; });
+    el.querySelector('form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const f = e.target.elements;
+      if (!f.url.value.startsWith('https://') || !f.consent.checked) { e.target.querySelector('.msg').textContent = 'Add an https link and confirm permission.'; return; }
+      data.projects.push({ ...films, id: `p${Date.now()}`, title: f.vtitle.value || 'Video', category: f.category.value });
+      save(); el.close(); redraw();
+    });
+  };
+
+  main.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-picture],[data-remove-offer],[data-add-offer],[data-package],[data-permissions],[data-remove-project],[data-retry],[data-discard],[data-video],[data-leave],[data-keep-mine],[data-keep-other]');
+    if (!t) return;
+    const d = t.dataset;
+    collect();
+    if (d.picture) { data[d.picture] = true; save(); redraw(); }
+    else if (d.removeOffer) { data.offers.splice(Number(d.removeOffer), 1); save(); redraw(); }
+    else if ('addOffer' in d) {
+      const code = main.querySelector('[name=add]').value;
+      if (!code) { F.toast('Choose a service first.'); return; }
+      data.offers.push({ service: code, min: '', max: '', unit: 'per event', delivery: ['At venue'], towns: [], factors: '', availability: '' });
+      save(); redraw(); document.getElementById(`offer-${data.offers.length - 1}`).scrollIntoView({ block: 'start' });
+    } else if (d.package !== undefined) packageDialog(d.package === 'new' ? 'new' : Number(d.package));
+    else if (d.permissions) permissionsDialog(d.permissions);
+    else if (d.removeProject) { data.projects = data.projects.filter((p) => p.id !== d.removeProject); save(); redraw(); F.toast('Removed. It no longer appears anywhere.'); }
+    else if ('retry' in d) { data.failed = false; data.projects[0].detail = '15 photos'; save(); redraw(); F.toast('Uploaded and added to the wedding project.'); }
+    else if ('discard' in d) { data.failed = false; save(); redraw(); }
+    else if ('video' in d) videoDialog();
+    else if ('leave' in d) { data.done = [...new Set([...data.done, ...(issues(step).length ? [] : [step])])]; save(); C.setMe({ ...C.NEW_LIVE, stage: 'draft', step }); location.href = 'dashboard.html'; }
+    else if ('keepMine' in d || 'keepOther' in d) { location.href = `apply.html?step=${step}`; }
+  });
+
+  main.addEventListener('submit', (e) => {
+    if (e.target.closest('dialog')) return;
+    e.preventDefault();
+    collect(); save();
+    let errors = issues(step);
+    if (step === 7) {
+      errors = [1, 2, 3, 5].flatMap((n) => issues(n).map(([, text]) => [`step-${n}`, `${STEPS[n - 1]}: ${text}`]));
+      if (main.querySelectorAll('#declare input:checked').length < 4) errors.push(['declare', 'Tick all four confirmations']);
+    }
+    if (errors.length) {
+      render(errors);
+      main.querySelectorAll('.errors a[href^="#step-"]').forEach((a) => { a.href = `apply.html?step=${a.getAttribute('href').split('-')[1]}`; });
+      return;
+    }
+    if (edit) { C.setNote('change', step, NAMES[step]); location.href = 'listing.html'; return; }
+    data.done = [...new Set([...data.done, step])]; save();
+    if (step === 7) {
+      const button = main.querySelector('[type=submit]');
+      button.disabled = true; button.textContent = 'Sending';
+      C.setMe({ ...C.NEW_LIVE, stage: 'submitted' });
+      setTimeout(() => { location.href = 'status.html?state=submitted'; }, 400);
+    } else location.href = `apply.html?step=${step + 1}`;
+  });
+
+  if (state === 'errors') render(issues(step)); else render();
+})();
+</script>
+</body>
+</html>

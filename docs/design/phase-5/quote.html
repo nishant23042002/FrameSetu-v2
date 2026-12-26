@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Quote, FrameSetu design review</title>
+<link rel="stylesheet" href="../phase-4/assets/ui.css">
+<link rel="stylesheet" href="assets/p5.css">
+</head>
+<body>
+<main id="main" class="wrap"></main>
+<script src="../phase-4/assets/data.js"></script>
+<script src="../phase-4/assets/ui.js"></script>
+<script src="assets/p5.js"></script>
+<script>
+(() => {
+  const F = window.FS;
+  const S = window.FS5;
+  const { esc, inr, service, range } = F;
+  S.boot({});
+  const q = S.quotes[F.params.get('id')] || S.quotes['mira-2'];
+  const c = F.creator(q.creator);
+  const e = S.enquiry(q.ref);
+  const offer = c.offers.find((o) => o.service === q.service);
+  const expired = F.params.get('state') === 'expired';
+  const usable = !expired && !q.superseded;
+  const versions = Object.values(S.quotes).filter((x) => x.ref === q.ref && x.creator === q.creator).sort((a, b) => b.version - a.version);
+  const main = document.getElementById('main');
+
+  const render = () => {
+    const preferred = S.note('preferred')[q.ref] === q.id;
+    main.innerHTML = `
+      <p style="padding-top:8px"><a class="link" href="enquiry.html?ref=${q.ref}">Back to your request</a></p>
+      <header class="page-head"><h1>Quote from ${esc(c.name)}</h1><p>${service(q.service).name}. Version ${q.version}, sent ${q.issued}.</p></header>
+      ${q.superseded ? `<div class="banner problem" style="margin-bottom:20px"><h2>This version has been replaced</h2><p>An older version stays here for your records and cannot be chosen.</p><a class="btn btn-sm" href="quote.html?id=${q.superseded}">See the current quote</a></div>` : ''}
+      ${expired ? `<div class="banner problem" style="margin-bottom:20px"><h2>This quote has expired</h2><p>It was valid until ${q.expires}. Ask ${esc(c.name)} for a new one.</p><button type="button" class="btn btn-sm" data-demo="A request for a new quote would go to this creator only.">Ask for a new quote</button></div>` : ''}
+      <div class="flow">
+        <div class="stack form">
+          <table class="lines"><caption class="sr">Quote lines</caption><tbody>${q.items.map(([label, amount]) => `<tr><th scope="row">${esc(label)}</th><td>${amount ? inr(amount) : 'Included'}</td></tr>`).join('')}</tbody>
+            <tfoot><tr><th scope="row">Total</th><td>${inr(q.total)}</td></tr></tfoot></table>
+          <p class="small muted">${q.tax}. Advance requested ${inr(q.advance)}, paid to the creator directly. FrameSetu collects no payment.</p>
+          <div class="halves">
+            <section><h2>Included</h2><ul class="ticks" style="margin-top:8px">${q.includes.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>
+            <section><h2>Not included</h2><ul class="crosses" style="margin-top:8px">${q.excludes.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>
+          </div>
+          <h2>Terms</h2>
+          <dl class="spec">${[['Event date', e.date], ['Delivery', q.delivery], ['Travel', q.travel], ['Extras', q.extras], ['Cancellation', q.cancellation], ['Valid until', q.expires]].map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+          ${q.message ? `<p class="note-box">${esc(c.name)}: “${esc(q.message)}”</p>` : ''}
+          <h2>Versions</h2>
+          <ul class="rows">${versions.map((v) => `<li>${v.id === q.id ? `<span class="name">Version ${v.version}</span>` : `<a class="name" href="quote.html?id=${v.id}">Version ${v.version}</a>`}<span class="sub">Sent ${v.issued}. ${v.superseded ? 'Replaced' : 'Current'}${v.id === q.id ? ', showing now' : ''}.</span><span class="end"><strong>${inr(v.total)}</strong></span></li>`).join('')}</ul>
+        </div>
+        <aside class="panel" aria-label="Your choice">
+          <p class="price-big">${inr(q.total)} <span>total</span></p>
+          ${q.total > offer.max ? `<p class="small">Above the ${range(offer)} range shown on their profile. Check the added lines.</p>` : `<p class="small muted">Their profile shows ${range(offer)} ${offer.unit}.</p>`}
+          ${preferred ? '<p><span class="status good">Your preferred quote</span></p><button type="button" class="btn btn-quiet" data-unprefer>Remove preference</button>' : `<button type="button" class="btn btn-gold" data-prefer ${usable ? '' : 'disabled'}>Mark as my preferred quote</button>`}
+          <p class="small muted">This tells the creator you are interested. It does not book them, reserve a date, take a payment or close your other creators.</p>
+          <a class="btn" href="compare-quotes.html?ref=${q.ref}">Compare quotes</a>
+          <button type="button" class="btn btn-quiet" data-contact>Contact ${esc(c.name)}</button>
+          <button type="button" class="link small" data-report="a quote from ${esc(c.name)}">Report this quote</button>
+        </aside>
+      </div>`;
+  };
+
+  const prefer = () => {
+    const el = F.dialog('prefer', 'Mark this as preferred?', `<p>${esc(c.name)} will see that you prefer this quote of ${inr(q.total)}.</p>
+      <ul class="ticks"><li>Nothing is booked and no date is reserved.</li><li>No money moves.</li><li>Your other creators stay open.</li></ul>
+      <p class="small muted">Agree the booking with the creator directly. We ask you to confirm it only after they report it.</p>`,
+    '<button type="button" class="btn btn-quiet" data-close>Not yet</button><button type="button" class="btn btn-gold" data-confirm>Mark as preferred</button>');
+    el.querySelector('[data-confirm]').addEventListener('click', () => { S.setNote('preferred', q.ref, q.id); el.close(); render(); F.toast('Marked as preferred. Nothing is booked.'); });
+  };
+
+  main.addEventListener('click', (ev) => {
+    if (ev.target.closest('[data-prefer]')) prefer();
+    if (ev.target.closest('[data-unprefer]')) { S.setNote('preferred', q.ref, ''); render(); }
+    if (ev.target.closest('[data-contact]')) S.openContact(c.id);
+  });
+  render();
+  if (F.params.get('open') === 'prefer') prefer();
+})();
+</script>
+</body>
+</html>

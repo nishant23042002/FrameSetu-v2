@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Enquiry, FrameSetu design review</title>
+<link rel="stylesheet" href="../phase-4/assets/ui.css">
+<link rel="stylesheet" href="assets/p5.css">
+</head>
+<body>
+<main id="main" class="wrap"></main>
+<script src="../phase-4/assets/data.js"></script>
+<script src="../phase-4/assets/ui.js"></script>
+<script src="assets/p5.js"></script>
+<script>
+(() => {
+  const F = window.FS;
+  const S = window.FS5;
+  const { esc, range, service } = F;
+  S.boot({});
+
+  const KEY = 'fs-p5-draft';
+  const blank = () => ({ ids: [], services: {}, extra: {}, intent: 'quote', pack: '', occasion: '', town: '', date: '', undecided: false, more: [], budget: '', budgets: {}, share: false, a: {}, message: '', name: '', phone: '', consent: false, reminders: false, guest: false });
+  let draft = S.store.get(KEY, null) || blank();
+  const keep = () => S.store.set(KEY, draft);
+  const offer = (id, code) => F.creator(id)?.offers.find((o) => o.service === code);
+  const add = (id, code) => {
+    const c = F.creator(id);
+    if (!c || draft.ids.includes(id) || draft.ids.length >= 3) return;
+    draft.ids.push(id);
+    draft.services[id] = offer(id, code) ? code : c.offers[0].service;
+    draft.extra[id] = [];
+  };
+
+  // Entry points: a profile, a package, the compare list, or a filled review sample.
+  const fill = F.params.get('fill');
+  if (fill) {
+    draft = blank();
+    const sets = { mixed: [['mira', 'photo.wedding'], ['katha', 'film.wedding'], ['aabha', 'makeup.bridal']], training: [['rang', 'makeup.training']], 1: [['mira', 'photo.wedding'], ['ganesh', 'photo.wedding'], ['saanjh', 'photo.wedding']] };
+    (sets[fill] || sets[1]).forEach(([id, code]) => add(id, code));
+    Object.assign(draft, { occasion: 'Wedding', town: fill === 'training' ? '' : 'Roha', date: fill === 'training' ? '' : '2027-02-14', undecided: fill === 'training', budget: fill === 'mixed' || fill === 'training' ? '' : '30000', share: fill === '1', name: 'Asha Patil', phone: '9000000000', message: fill === 'training' ? 'I am a beginner and can attend on weekday evenings.' : 'Haldi on the morning before, if you can cover it.' });
+    if (fill === 'mixed') draft.budgets = { mira: '30000', katha: '40000', aabha: '12000' };
+  } else if (F.params.get('creator') || F.params.get('ids')) {
+    const wanted = F.params.get('creator') ? [F.params.get('creator')] : F.params.get('ids').split(',');
+    draft = blank();
+    wanted.forEach((id) => add(id, F.params.get('service')));
+    draft.pack = F.params.get('package') || '';
+    if (F.params.get('intent') === 'availability') draft.intent = 'availability';
+    const town = F.params.get('town');
+    if (F.allTowns.includes(town)) draft.town = town;
+  } else if (!draft.ids.length) {
+    F.state().picked.forEach((id) => add(id, 'photo.wedding'));
+  }
+  keep();
+
+  const steps = [['recipients', 'Creators'], ['details', 'Details'], ['review', 'Review'], ['verify', 'Verify']];
+  let step = steps.some(([k]) => k === F.params.get('step')) ? F.params.get('step') : 'recipients';
+  let banner = '';
+  let problems = [];
+  let gone = '';
+  let warned = false;
+  const state = F.params.get('state') || '';
+  const user = S.account();
+  const asAccount = () => Boolean(user) && !draft.guest;
+
+  const chosen = () => draft.ids.map((id) => ({ c: F.creator(id), o: offer(id, draft.services[id]), extra: draft.extra[id] || [] }));
+  const categories = () => [...new Set(chosen().map(({ o }) => (o.service === 'makeup.training' ? 'training' : service(o.service).category)))];
+  const remoteOnly = () => chosen().length > 0 && chosen().every(({ o }) => o.delivery.includes('Remote'));
+  const sameService = () => new Set(chosen().map(({ o }) => o.service)).size === 1;
+  const names = () => { const n = chosen().map(({ c }) => c.name); return n.length > 1 ? `${n.slice(0, -1).join(', ')} and ${n.at(-1)}` : n[0]; };
+  const day = (v) => (v ? new Date(`${v}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }) : '');
+  const dateText = () => (draft.undecided ? 'Not decided yet' : [draft.date, ...draft.more].filter(Boolean).map(day).join(', ') || 'Not given');
+  const money = (v) => (v ? `Up to ${F.inr(Number(v))}` : '');
+  const title = () => {
+    const where = draft.town ? ` in ${draft.town}` : '';
+    const first = service(chosen()[0].o.service).name;
+    if (sameService()) return `${first.charAt(0)}${first.slice(1).toLowerCase()}${where}`;
+    return `${draft.occasion || 'Event'}${where}: ${categories().map((k) => ({ photography: 'photography', films: 'film', beauty: 'makeup', training: 'training' })[k]).join(', ')}`;
+  };
+
+  /* ---------- shared bits ---------- */
+  const stepList = () => `<ol class="steps">${steps.map(([k, label], i) => `<li ${k === step ? 'aria-current="step"' : i < steps.findIndex(([x]) => x === step) ? 'class="done"' : ''}>${label}</li>`).join('')}</ol>`;
+  const summary = () => `<aside class="panel" aria-label="Your request">
+    <h3>Your request</h3>
+    ${chosen().length ? `<ul>${chosen().map(({ c, o }) => `<li class="small" style="padding:6px 0"><strong>${esc(c.name)}</strong><br><span class="muted">${service(o.service).name}, ${range(o)} ${o.unit}</span></li>`).join('')}</ul>` : '<p class="muted small">No creator chosen yet.</p>'}
+    ${draft.town || draft.date || draft.undecided ? `<p class="small">${esc([draft.town, dateText()].filter(Boolean).join(', '))}</p>` : ''}
+    <p class="small muted">${step === 'verify' ? 'Your details are kept while you verify.' : 'Nothing is sent until you verify your number. A request does not reserve a date.'}</p>
+  </aside>`;
+  const errors = () => (problems.length ? `<div class="errors" role="alert" tabindex="-1"><p>Check these before continuing</p><ul>${problems.map(([id, text]) => `<li><a href="#${id}">${esc(text)}</a></li>`).join('')}</ul></div>` : '');
+  const bad = (id) => (problems.some(([x]) => x === id) ? 'aria-invalid="true"' : '');
+  const input = (id, key, value, extra = '') => `<input id="${id}" data-key="${key}" value="${esc(value)}" ${bad(id)} ${extra}>`;
+  const select = (id, key, value, options, extra = '') => `<select id="${id}" data-key="${key}" ${bad(id)} ${extra}>${options.map((o) => { const [v, t] = Array.isArray(o) ? o : [o, o || 'Choose']; return `<option value="${esc(v)}" ${v === value ? 'selected' : ''}>${esc(t)}</option>`; }).join('')}</select>`;
+  const choices = (key, value, list, legend) => `<div><p class="field" id="${key.replaceAll('.', '-')}-l">${legend}</p><div class="choices" role="radiogroup" aria-labelledby="${key.replaceAll('.', '-')}-l">${list.map((v) => `<label><input type="radio" name="${key}" data-key="${key}" value="${v}" ${v === value ? 'checked' : ''}>${v}</label>`).join('')}</div></div>`;
+  const get = (path) => path.split('.').reduce((o, k) => o?.[k], draft) ?? '';
+
+  /* ---------- step 1 ---------- */
+  const recipients = () => {
+    const rest = F.D.creators.filter((c) => !draft.ids.includes(c.id));
+    const rows = chosen().map(({ c, o, extra }) => {
+      const pack = c.packages.find((p) => p.id === draft.pack && p.service === o.service);
+      const others = c.offers.filter((x) => x.service !== o.service);
+      return `<li class="pickrow">
+        <span class="mono" aria-hidden="true">${c.mono}</span>
+        <div><h3>${esc(c.name)}</h3><p class="small muted">Based in ${c.base}</p>${gone === c.id ? '<p class="small"><span class="status act">No longer taking requests</span></p>' : ''}</div>
+        <button type="button" class="link small" id="rm-${c.id}" data-remove="${c.id}" aria-label="Remove ${esc(c.name)}">Remove</button>
+        <div class="full">
+          <label class="field">Service${select(`svc-${c.id}`, `services.${c.id}`, o.service, c.offers.map((x) => [x.service, service(x.service).name]))}</label>
+          <p class="small"><strong>${range(o)}</strong> ${o.unit}, an estimate. ${o.delivery.includes('Remote') ? 'Online or in' : 'Serves'} ${o.towns.join(', ')}.</p>
+          ${pack ? `<p class="small">Asking about the package “${esc(pack.title)}”, ${range(pack)} ${pack.unit}. <button type="button" class="link small" style="padding:0" data-unpack>Remove package</button></p>` : ''}
+          ${others.length ? `<details class="more" ${extra.length ? 'open' : ''}><summary>Add more services from them${extra.length ? ` (${extra.length})` : ''}</summary>${others.map((x) => `<label class="check"><input type="checkbox" data-extra="${c.id}" value="${x.service}" ${extra.includes(x.service) ? 'checked' : ''}>${service(x.service).name}</label>`).join('')}</details>` : ''}
+        </div>
+      </li>`;
+    }).join('');
+    return `${errors()}
+      <fieldset class="group" style="border:0;padding:0"><legend class="sr">What you need</legend><div class="choices">${[['quote', 'I want a quote'], ['availability', 'I want to check a date']].map(([v, t]) => `<label><input type="radio" name="intent" data-key="intent" value="${v}" ${draft.intent === v ? 'checked' : ''}>${t}</label>`).join('')}</div></fieldset>
+      ${draft.ids.length ? `<ul>${rows}</ul>` : `<div class="empty" style="margin:0"><h2>Choose who to ask</h2><p>Add a creator below, or find one first and press Get a quote on their profile.</p><a class="btn" href="../phase-4/discover.html">Discover creators</a></div>`}
+      ${draft.ids.length < 3 ? `<label class="field">Add ${draft.ids.length ? 'another' : 'a'} creator<select id="add" data-add><option value="">Choose a creator</option>${rest.map((c) => `<option value="${c.id}">${esc(c.name)}, ${c.base}</option>`).join('')}</select></label>` : '<p class="note-box">Three is the limit for one request. Remove one to add another.</p>'}
+      <div class="btn-row"><button type="submit" class="btn btn-gold">Continue to details</button></div>`;
+  };
+
+  /* ---------- step 2 ---------- */
+  const questions = (kind) => {
+    const a = (k) => get(`a.${kind}.${k}`);
+    const k = (name) => `a.${kind}.${name}`;
+    if (kind === 'photography') return `<fieldset class="group"><legend>Photography</legend>
+      <div class="pair"><label class="field">Hours of coverage${select('hours', k('hours'), a('hours'), ['', 'Up to 4 hours', 'Up to 10 hours', 'More than one day', 'Not sure'])}</label>
+      <label class="field"><span>Style you like <span class="opt">(optional)</span></span>${select('pstyle', k('style'), a('style'), ['', 'Candid', 'Traditional', 'Natural', 'No preference'])}</label></div>
+      ${choices(k('album'), a('album'), ['Yes', 'No', 'Not sure'], 'Printed album')}</fieldset>`;
+    if (kind === 'films') return `<fieldset class="group"><legend>Film</legend>
+      <div class="pair"><label class="field">Highlight film length${select('highlight', k('highlight'), a('highlight'), ['', '2 to 3 minutes', '4 to 6 minutes', 'Longer', 'Not sure'])}</label>
+      <label class="field">Short reels${select('reels', k('reels'), a('reels'), ['', 'None', 'One', 'Two or more'])}</label></div>
+      ${choices(k('full'), a('full'), ['Yes', 'No', 'Not sure'], 'Full ceremony film')}
+      ${choices(k('drone'), a('drone'), ['Yes, where permitted', 'No'], 'Drone filming')}
+      <label class="field"><span>Film needed by <span class="opt">(optional)</span></span>${input('filmby', k('by'), a('by'), 'type="date" min="2026-12-27"')}</label></fieldset>`;
+    if (kind === 'beauty') return `<fieldset class="group"><legend>Makeup</legend>
+      <div class="pair"><label class="field">People${input('people', k('people'), a('people'), 'type="number" inputmode="numeric" min="1" max="30" placeholder="1"')}</label>
+      <label class="field">Looks${input('looks', k('looks'), a('looks'), 'type="number" inputmode="numeric" min="1" max="10" placeholder="1"')}</label>
+      <label class="field">Technique${select('technique', k('technique'), a('technique'), ['', 'HD', 'Airbrush', 'Not sure'])}</label>
+      <label class="field"><span>Ready by <span class="opt">(optional)</span></span>${input('ready', k('ready'), a('ready'), 'type="time"')}</label></div>
+      ${choices(k('where'), a('where'), ['Home', 'Venue', 'Studio'], 'Where')}</fieldset>`;
+    return `<fieldset class="group"><legend>Makeup training</legend>
+      <label class="field">Your level${select('level', k('level'), a('level'), ['', 'Beginner', 'Some experience', 'Working artist'])}</label>
+      ${choices(k('format'), a('format'), ['Online', 'At the studio'], 'How you want to learn')}
+      <label class="field"><span>Days that suit you <span class="opt">(optional)</span></span>${input('days', k('days'), a('days'), 'placeholder="Weekday evenings"')}</label></fieldset>`;
+  };
+
+  const details = () => {
+    const training = remoteOnly();
+    const mixed = !sameService();
+    return `${errors()}
+      <fieldset class="group"><legend>${training ? 'Your course' : 'Your event'}</legend>
+        ${training ? '<p class="muted small">Online courses need no event place or date.</p>' : `<div class="pair">
+          <label class="field">Occasion${select('occasion', 'occasion', draft.occasion, [['', 'Choose an occasion'], 'Wedding', 'Pre-wedding', 'Engagement', 'Reception', 'Haldi', 'Mehendi', 'Birthday', 'Baby Shower', 'Corporate', 'Other'])}</label>
+          <label class="field">Town${input('town', 'town', draft.town, 'list="towns" autocomplete="address-level2"')}<datalist id="towns">${F.allTowns.map((t) => `<option value="${t}">`).join('')}</datalist></label></div>
+          <div class="pair"><label class="field">Date${input('date', 'date', draft.date, `type="date" min="2026-12-27" ${draft.undecided ? 'disabled' : ''}`)}</label>
+          ${draft.more.map((v, i) => `<label class="field">Day ${i + 2}${input(`more-${i}`, `more.${i}`, v, 'type="date" min="2026-12-27"')}</label>`).join('')}</div>
+          <label class="check"><input type="checkbox" data-key="undecided" ${draft.undecided ? 'checked' : ''}>I have not decided the date</label>
+          ${draft.undecided ? '' : '<p><button type="button" class="link small" data-day>Add another day</button></p>'}`}
+      </fieldset>
+      <fieldset class="group"><legend>Budget <span class="opt small">(optional)</span></legend>
+        ${mixed ? `<div class="pair">${chosen().map(({ c, o }) => `<label class="field">${service(o.service).name}, ${esc(c.name)}${input(`budget-${c.id}`, `budgets.${c.id}`, draft.budgets[c.id] || '', 'inputmode="numeric" placeholder="₹"')}</label>`).join('')}</div>` : `<label class="field">Your budget in rupees${input('budget', 'budget', draft.budget, 'inputmode="numeric" placeholder="30000"')}</label>`}
+        <label class="check"><input type="checkbox" data-key="share" ${draft.share ? 'checked' : ''}>Share ${mixed ? 'each budget with that creator' : 'this budget with the creators'}</label>
+      </fieldset>
+      ${categories().map(questions).join('')}
+      <fieldset class="group"><legend>Anything else</legend>
+        <label class="field"><span>Message <span class="opt">(optional)</span></span><textarea id="message" data-key="message" maxlength="600">${esc(draft.message)}</textarea></label>
+        <p class="small muted">Leave out your exact address, payment details and anything sensitive.</p>
+      </fieldset>
+      <div class="btn-row"><button type="submit" class="btn btn-gold">Review what is shared</button><button type="button" class="btn btn-quiet" data-go="recipients">Back</button></div>`;
+  };
+
+  /* ---------- step 3 ---------- */
+  const seen = ({ c, o, extra }) => {
+    const kind = o.service === 'makeup.training' ? 'training' : service(o.service).category;
+    const labels = { hours: 'Coverage', style: 'Style', album: 'Album', highlight: 'Highlight film', reels: 'Reels', full: 'Full film', drone: 'Drone', by: 'Needed by', people: 'People', looks: 'Looks', technique: 'Technique', ready: 'Ready by', where: 'Where', level: 'Level', format: 'Format', days: 'Days' };
+    const answered = Object.entries(draft.a[kind] || {}).filter(([, v]) => v).map(([k, v]) => [labels[k] || k, k === 'by' ? day(v) : v]);
+    const budget = draft.share ? money(sameService() ? draft.budget : draft.budgets[c.id]) : '';
+    const rows = [
+      ['Your name', `<span data-mirror="name">${esc(asAccount() ? user.name : draft.name) || 'Not entered yet'}</span>`],
+      ['Your mobile', asAccount() ? `${user.phone}, verified` : '<span data-mirror="phone">' + (draft.phone ? S.mask(draft.phone) : 'Not entered yet') + '</span> (shown in full once verified)'],
+      ['You are asking', `${draft.intent === 'quote' ? 'For a quote' : 'About a date'}: ${[o.service, ...extra].map((x) => service(x).name).join(', ')}`],
+      ...(remoteOnly() ? [] : [['Occasion', esc(draft.occasion)], ['Town', esc(draft.town)], ['Date', dateText()]]),
+      ...c.packages.filter((p) => p.id === draft.pack && p.service === o.service).map((p) => ['Package', esc(p.title)]),
+      ['Budget', budget || 'Not shared'],
+      ...answered.map(([k, v]) => [k, esc(v)]),
+      ...(draft.message ? [['Your message', esc(draft.message)]] : []),
+    ];
+    return `<section class="see" aria-label="What ${esc(c.name)} will see"><h3>What ${esc(c.name)} will see</h3><dl>${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl></section>`;
+  };
+
+  const review = () => `${errors()}
+    <fieldset class="group" style="border:0;padding:0"><legend>About you</legend>
+      ${user ? `<p>Signed in as ${esc(user.name)}, ${user.phone}. ${draft.guest ? 'This request will be kept out of your account.' : 'This request will appear in My enquiries.'}</p><label class="check"><input type="checkbox" data-key="guest" ${draft.guest ? 'checked' : ''}>Send as a guest instead</label>` : '<p class="muted small">You are sending as a guest. No account is needed. <a class="link small" style="padding:0" href="signin.html?return=enquire.html&intent=send">Sign in instead</a>, and what you typed is kept.</p>'}
+      ${asAccount() ? '' : `<div class="pair"><label class="field">Your name${input('name', 'name', draft.name, 'autocomplete="name"')}</label>
+      <label class="field">Mobile number${input('phone', 'phone', draft.phone, 'type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="10 digits"')}</label></div>`}
+    </fieldset>
+    <div class="form"><h2>${chosen().length === 1 ? 'One creator gets your request' : `${chosen().length} creators each get your request`}</h2>
+      <p class="muted">Separately. None of them sees who else you asked, or anyone else’s replies and prices.</p>
+      ${chosen().map(seen).join('')}</div>
+    <div>
+      <label class="check consent"><input id="consent" type="checkbox" data-key="consent" ${draft.consent ? 'checked' : ''} ${bad('consent')}><span>I agree to share my name, verified mobile number and the enquiry details shown above with ${esc(names())} so they can respond about this request.</span></label>
+      <label class="check consent"><input type="checkbox" data-key="reminders" ${draft.reminders ? 'checked' : ''}><span>Remind me on days 2, 7 and 15 if something is still open. <span class="opt">Optional. You can stop this at any time.</span></span></label>
+      <p class="small muted">You can withdraw sharing later. Details already copied cannot be recalled. <a class="link small" target="_blank" rel="noopener" href="../phase-8/guide.html?page=privacy">Privacy notice</a></p>
+    </div>
+    <div class="btn-row"><button type="submit" class="btn btn-gold">${asAccount() ? 'Send request' : 'Send me a code'}</button><button type="button" class="btn btn-quiet" data-go="details">Back</button></div>`;
+
+  /* ---------- render ---------- */
+  const heading = {
+    recipients: ['Ask up to three creators', 'One request, each creator gets it separately.'],
+    details: ['Tell them about the work', 'Only what helps them answer. Optional things are marked.'],
+    review: ['Check who gets what', 'This is exactly what will be shared.'],
+    verify: ['Check your number', 'A one-time code confirms that the number is yours.'],
+  };
+
+  const render = (focus) => {
+    if (step !== 'recipients' && !draft.ids.length) step = 'recipients';
+    document.getElementById('main').innerHTML = `<header class="page-head"><h1>${heading[step][0]}</h1><p>${heading[step][1]}</p></header>
+      ${stepList()}
+      <div class="flow block" style="padding-top:20px">${summary()}<div class="stack form">
+        ${banner}
+        ${step === 'verify' ? '<div data-otp></div>' : `<form class="form" novalidate data-step>${{ recipients, details, review }[step]()}</form>`}
+      </div></div>`;
+    if (step === 'verify') {
+      S.otp(document.querySelector('[data-otp]'), { phone: asAccount() ? '000' : draft.phone, purpose: 'send this request', action: 'Verify and send', state: ['wrong', 'expired', 'locked', 'limit'].includes(state) ? state : '', onDone: submit, onChange: () => go('review') });
+    }
+    document.title = `${heading[step][0]}, FrameSetu design review`;
+    if (focus) { window.scrollTo(0, 0); const h = document.querySelector('h1'); h.tabIndex = -1; h.focus({ preventScroll: true }); }
+  };
+  const go = (next, keepBanner) => {
+    step = next; problems = []; if (!keepBanner) banner = '';
+    history.pushState({ step }, '', `enquire.html?step=${step}`);
+    render(true);
+  };
+
+  /* ---------- checks and sending ---------- */
+  const check = () => {
+    const list = [];
+    if (step === 'recipients' && !draft.ids.length) list.push(['add', 'Add at least one creator']);
+    if (step === 'recipients' && draft.ids.includes(gone)) list.push([`rm-${gone}`, `Remove ${F.creator(gone).name} to continue`]);
+    if (step === 'details' && !remoteOnly()) {
+      if (!draft.occasion) list.push(['occasion', 'Choose an occasion']);
+      if (!draft.town.trim()) list.push(['town', 'Enter the town']);
+      if (!draft.undecided && !draft.date) list.push(['date', 'Pick a date, or say it is not decided']);
+      chosen().forEach(({ c, o }) => {
+        if (draft.town.trim() && !o.delivery.includes('Remote') && !o.towns.some((t) => t.toLowerCase() === draft.town.trim().toLowerCase())) list.push(['town', `${c.name} has not listed ${draft.town.trim()} for ${service(o.service).name}. Change the town or go back and remove them.`]);
+      });
+    }
+    if (step === 'review') {
+      if (!asAccount()) {
+        if (!draft.name.trim()) list.push(['name', 'Enter your name']);
+        if (!/^\d{10}$/.test(draft.phone)) list.push(['phone', 'Enter a 10-digit mobile number']);
+      }
+      if (!draft.consent) list.push(['consent', 'Agree to share these details, or nothing can be sent']);
+    }
+    return list;
+  };
+
+  function submit() {
+    if (state === 'offline') { banner = '<div class="banner problem" role="alert"><h2>You are offline</h2><p>Nothing was sent. Your details are kept, so try again when you are connected.</p></div>'; render(true); return; }
+    if (state === 'unavailable' && !warned) {
+      warned = true;
+      gone = chosen().at(-1).c.id;
+      banner = `<div class="banner problem" role="alert"><h2>Nothing was sent</h2><p>${esc(F.creator(gone).name)} can no longer take this request. Remove them, then choose someone else or continue.</p></div>`;
+      go('recipients', true); return;
+    }
+    if (state === 'changed') {
+      banner = `<div class="banner act" role="alert"><h2>A price range changed</h2><p>${esc(chosen()[0].c.name)} updated their estimated range after you started. Check your request and send it again. Nothing has been sent yet.</p></div>`;
+      draft.consent = false; keep(); go('review', true); return;
+    }
+    S.store.set('fs-p5-sent', {
+      title: title(), occasion: draft.occasion, town: draft.town, dateText: remoteOnly() ? 'No event date' : dateText(), guest: !asAccount(),
+      budgetText: (sameService() ? money(draft.budget) : Object.values(draft.budgets).filter(Boolean).length ? 'Given per service' : '') ? `${sameService() ? money(draft.budget) : 'Per service'}, ${draft.share ? 'shared' : 'not shared'}` : 'Not given',
+      recipients: chosen().map(({ c, o }) => ({ id: c.id, service: o.service })), phone: asAccount() ? user.phone : S.mask(draft.phone), reminders: draft.reminders,
+    });
+    S.store.drop(KEY);
+    location.href = 'receipt.html';
+  }
+
+  const main = document.getElementById('main');
+  main.addEventListener('input', (e) => {
+    const t = e.target;
+    const path = t.dataset.key;
+    if (!path) return;
+    const value = t.type === 'checkbox' ? t.checked : t.value;
+    const parts = path.split('.');
+    let target = draft;
+    parts.slice(0, -1).forEach((k) => { target = target[k] ??= {}; });
+    target[parts.at(-1)] = value;
+    if (path !== 'consent' && path !== 'reminders') {
+      draft.consent = false;
+      const consent = main.querySelector('#consent');
+      if (consent) consent.checked = false;
+    }
+    keep();
+    if (path === 'name' || path === 'phone') main.querySelectorAll(`[data-mirror="${path}"]`).forEach((el) => { el.textContent = value ? (path === 'phone' ? S.mask(value) : value) : 'Not entered yet'; });
+  });
+  main.addEventListener('change', (e) => {
+    const t = e.target;
+    const refocus = () => { render(); const el = t.id ? document.getElementById(t.id) : main.querySelector(`[data-key="${t.dataset.key}"]`); el?.focus({ preventScroll: true }); };
+    if (t.hasAttribute('data-add') && t.value) { draft.consent = false; add(t.value); keep(); problems = []; render(); (document.getElementById('add') || main.querySelector('[type=submit]')).focus({ preventScroll: true }); return; }
+    if (t.dataset.extra) {
+      draft.consent = false;
+      const id = t.dataset.extra;
+      draft.extra[id] = t.checked ? [...(draft.extra[id] || []), t.value] : draft.extra[id].filter((x) => x !== t.value);
+      keep(); render(); main.querySelector(`[data-extra="${id}"][value="${t.value}"]`)?.focus({ preventScroll: true }); return;
+    }
+    const path = t.dataset.key || '';
+    if (path.startsWith('services.')) { const id = path.split('.')[1]; draft.extra[id] = (draft.extra[id] || []).filter((x) => x !== t.value); keep(); refocus(); }
+    if (path === 'undecided' || path === 'guest') refocus();
+  });
+  main.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-remove],[data-unpack],[data-day],[data-go],.errors a');
+    if (!t) return;
+    if (t.dataset.remove) { draft.consent = false; draft.ids = draft.ids.filter((x) => x !== t.dataset.remove); keep(); render(); document.getElementById('add')?.focus({ preventScroll: true }); }
+    if (t.hasAttribute('data-unpack')) { draft.consent = false; draft.pack = ''; keep(); render(); }
+    if (t.hasAttribute('data-day')) { draft.more.push(''); keep(); render(); document.getElementById(`more-${draft.more.length - 1}`).focus(); }
+    if (t.dataset.go) go(t.dataset.go);
+    if (t.matches('.errors a')) { e.preventDefault(); document.querySelector(t.getAttribute('href'))?.focus(); }
+  });
+  main.addEventListener('submit', (e) => {
+    if (!e.target.matches('[data-step]')) return;
+    e.preventDefault();
+    problems = check();
+    if (problems.length) { render(); const box = main.querySelector('.errors'); box.focus(); box.scrollIntoView({ block: 'start' }); return; }
+    if (step === 'recipients') go('details');
+    else if (step === 'details') go('review');
+    else if (asAccount()) submit();
+    else go('verify');
+  });
+  window.addEventListener('popstate', () => { const s = new URLSearchParams(location.search).get('step') || 'recipients'; step = s; problems = []; banner = ''; render(true); });
+
+  render();
+  if (state === 'errors') { problems = check(); render(); }
+  if (['offline', 'unavailable', 'changed'].includes(state) && F.params.get('show') === '1') submit();
+})();
+</script>
+</body>
+</html>

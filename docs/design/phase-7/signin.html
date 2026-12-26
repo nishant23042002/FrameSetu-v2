@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Staff sign-in, FrameSetu design review</title>
+<link rel="stylesheet" href="../phase-4/assets/ui.css">
+<link rel="stylesheet" href="../phase-5/assets/p5.css">
+<link rel="stylesheet" href="../phase-6/assets/p6.css">
+<link rel="stylesheet" href="assets/p7.css">
+</head>
+<body>
+<main id="main" class="wrap"></main>
+<script src="../phase-4/assets/data.js"></script>
+<script src="../phase-4/assets/ui.js"></script>
+<script src="../phase-5/assets/p5.js"></script>
+<script src="assets/p7.js"></script>
+<script>
+(() => {
+  const F = window.FS;
+  const S = window.FS7;
+  const state = F.params.get('state') || '';
+  if (state === 'out' || state === 'expired' || state === 'revoked') S.signOut();
+  S.frame('', false);
+  const main = document.getElementById('main');
+  const who = S.PEOPLE[F.params.get('who')] ? F.params.get('who') : 'priya';
+
+  const picker = `<section class="private" aria-label="Preview only"><p class="small muted">Preview only. The real screen never lists people. Choose who to sign in as:</p>
+    <ul class="rows">${Object.entries(S.PEOPLE).map(([id, p]) => `<li><span class="name">${p.name}</span><span class="sub">${p.roles.map((r) => S.ROLES[r]).join(' and ')}${p.business ? `. Also runs ${p.business}` : ''}</span><span class="end"><a class="btn btn-sm" href="signin.html?state=code&who=${id}">Sign in</a></span></li>`).join('')}</ul></section>`;
+
+  const pages = {
+    '': () => `<header class="page-head"><h1>Staff sign in</h1><p>For FrameSetu staff with an invitation. Creators and customers sign in elsewhere, and their sign-in never opens this area.</p></header>
+      <div class="narrow stack"><form class="form" data-start novalidate><label class="field">Work email<input name="email" type="email" autocomplete="username" placeholder="name@example.com"></label>
+        <button type="submit" class="btn btn-gold">Continue with passkey</button><p class="msg" role="alert"></p></form>
+        <p class="small muted">There is no staff password and no text message sign-in. Lost your passkey? A platform owner starts recovery, and a second person approves it.</p>${picker}</div>`,
+    code: () => `<header class="page-head"><h1>Second step</h1><p>Enter the code from your authenticator app for ${S.PEOPLE[who].name}.</p></header>
+      <div class="narrow stack"><form class="form" data-code novalidate><label class="field">Six digit code<input class="otp" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
+        <button type="submit" class="btn btn-gold">Sign in</button><p class="msg" role="alert"></p></form>
+        <p class="small muted">Preview: any six digits work.</p></div>`,
+    invite: () => `<header class="page-head"><h1>You are invited to FrameSetu staff</h1><p>Anjali Rane invited you as a Reviewer. The invitation works once and ends on 2 January 2027.</p></header>
+      <div class="narrow stack"><dl class="spec"><div><dt>You will be able to</dt><dd>Review assigned applications, photos, reports and appeals</dd></div><div><dt>You will not be able to</dt><dd>See unrelated customer contacts, make refunds or give anyone access</dd></div></dl>
+        <div class="btn-row"><button type="button" class="btn btn-gold" data-passkey>1. Create a passkey</button><button type="button" class="btn" data-app disabled>2. Add an authenticator app</button></div>
+        <p role="status" data-status></p></div>`,
+    role: () => {
+      const me = S.person();
+      return `<header class="page-head"><h1>Act as one role</h1><p>${me.name}, you work in one role at a time. What you can open changes with it.</p></header>
+        <div class="narrow stack"><ul class="rows">${me.roles.map((r) => `<li><span class="name">${S.ROLES[r]}</span><span class="sub">${r === 'owner' ? 'Staff access, catalogue, expansion and totals. No private customer records.' : r === 'reviewer' ? 'Applications, photos, reports and appeals. Never your own business.' : ''}</span><span class="end"><button type="button" class="btn btn-sm ${r === me.role ? '' : 'btn-gold'}" data-role="${r}">${r === me.role ? 'Current' : 'Switch'}</button></span></li>`).join('')}</ul>
+        ${me.roles.length < 2 ? '<p class="note-box">You hold one role. A platform owner can give you another, but you cannot give yourself one.</p>' : ''}
+        <p><a class="link" href="signin.html">Sign in as someone else</a></p></div>`;
+    },
+    expired: () => `<header class="page-head"><h1>You were signed out</h1><p>30 minutes passed without activity. Anything you had not confirmed was not recorded.</p></header>
+      <div class="btn-row"><a class="btn btn-gold" href="signin.html">Sign in again</a></div>`,
+    out: () => `<header class="page-head"><h1>Signed out</h1><p>This browser no longer has a staff session.</p></header><div class="btn-row"><a class="btn btn-gold" href="signin.html">Sign in</a></div>`,
+    revoked: () => `<header class="page-head"><h1>Your staff access has ended</h1><p>A platform owner removed it, and every open session closed at once.</p></header>
+      <div class="narrow stack"><p class="note-box">If you think this is a mistake, speak to a platform owner. You cannot restore access yourself.</p>
+      <a class="link" href="../phase-3/homepage.html">Return to the public site</a></div>`,
+  };
+
+  if (state === 'role' && !S.store.get('fs-p7-me', null)) S.signIn('anjali', 'owner');
+  main.innerHTML = (pages[state] || pages[''])();
+
+  main.querySelector('[data-start]')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const email = e.target.email.value.trim();
+    if (!/.+@.+\..+/.test(email)) { e.target.querySelector('.msg').textContent = 'Enter your work email.'; e.target.email.focus(); return; }
+    location.href = 'signin.html?state=code&who=priya';
+  });
+  main.querySelector('[data-code]')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!/^\d{6}$/.test(e.target.code.value)) { e.target.querySelector('.msg').textContent = 'Enter all six digits.'; e.target.code.focus(); return; }
+    S.signIn(who);
+    location.href = S.PEOPLE[who].roles.length > 1 ? 'signin.html?state=role' : 'queue.html';
+  });
+  main.addEventListener('click', (e) => {
+    const role = e.target.closest('[data-role]');
+    if (role) { S.signIn(S.person().id, role.dataset.role); location.href = 'queue.html'; }
+    const status = main.querySelector('[data-status]');
+    if (e.target.closest('[data-passkey]')) { e.target.closest('[data-passkey]').disabled = true; main.querySelector('[data-app]').disabled = false; status.textContent = 'Passkey created. Now add the authenticator app.'; }
+    if (e.target.closest('[data-app]')) { e.target.closest('[data-app]').disabled = true; status.innerHTML = 'Both steps are set. <a class="link" href="signin.html?state=code&who=sameer">Sign in</a>'; }
+  });
+})();
+</script>
+</body>
+</html>

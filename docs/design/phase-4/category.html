@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Category, FrameSetu design review</title>
+<link rel="stylesheet" href="assets/ui.css">
+</head>
+<body>
+<main id="main" class="wrap"></main>
+<script src="assets/data.js"></script>
+<script src="assets/ui.js"></script>
+<script>
+(() => {
+  const F = window.FS;
+  const { D, esc, plural, search, range } = F;
+  F.boot({ active: 'discover', tray: true });
+  const key = D.categories[F.params.get('c')] ? F.params.get('c') : 'photography';
+  const category = D.categories[key];
+  document.title = `${category.name}, FrameSetu design review`;
+
+  const all = D.services.filter((s) => s.category === key).map((s) => ({ ...s, found: search({ service: s.code, town: 'Raigad' }) }));
+  const rows = all.filter((s) => s.found.length).map(({ code, name, found }) => {
+    const sub = found.length === 1 ? `${range(found[0].offers[0])} ${found[0].offers[0].unit}` : `${plural(found.length, 'creator')}, each with their own range`;
+    return `<li><a class="name" href="service.html?s=${code}">${name}</a><span class="sub">${sub}</span><span class="end">${plural(found.length, 'creator')}</span></li>`;
+  }).join('');
+  const missing = all.filter((s) => !s.found.length).map((s) => `<button type="button" class="chip" data-open="request" data-service="${s.code}">${s.name}</button>`).join('');
+  const tiles = F.tilesFor((p) => F.service(p.service).category === key).map(({ p, image, i }) => F.workTile(p, image, i)).join('');
+  const creators = search({ category: key, town: 'Raigad' });
+
+  document.getElementById('main').innerHTML = `
+    ${F.crumbs([['Home', '../phase-3/homepage.html'], ['Discover', 'discover.html'], [category.name]])}
+    <header class="page-head"><h1>${esc(category.name)}</h1><p>${category.intro} Showing Raigad.</p></header>
+    <section aria-labelledby="services-title"><h2 id="services-title" class="sr">Services with creators</h2><ul class="rows cols">${rows}</ul></section>
+    ${missing ? `<section class="block" style="padding-top:32px"><h2>Not in Raigad yet</h2><p class="muted" style="margin:-8px 0 16px">Choose one to tell us you need it.</p><div class="chips">${missing}</div></section>` : ''}
+    ${tiles ? `<section class="block"><h2>Work in ${esc(category.name)}</h2><div class="tiles">${tiles}</div></section>` : ''}
+    <section class="block"><div class="block-head"><h2>Creators in Raigad</h2><a class="link" href="discover.html?category=${key}">Filter these creators</a></div>
+      <ul class="cards three">${creators.map((r) => F.card(r, { town: 'Raigad' })).join('')}</ul></section>`;
+  F.sync();
+})();
+</script>
+</body>
+</html>

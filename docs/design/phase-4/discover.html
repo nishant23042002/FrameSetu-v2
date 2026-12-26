@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Discover creators, FrameSetu design review</title>
+<link rel="stylesheet" href="assets/ui.css">
+</head>
+<body>
+<main id="main" class="wrap">
+  <div class="searchbar" data-searchbar></div>
+  <div class="results-head">
+    <div><h1 data-title></h1><p role="status" data-count></p></div>
+    <div class="tools">
+      <button type="button" class="btn btn-quiet btn-sm filter-open" data-filter-open></button>
+      <label class="sort">Sort <select data-sort></select></label>
+    </div>
+  </div>
+  <div class="active" data-active></div>
+  <div class="layout">
+    <aside class="aside" aria-label="Filters"><form class="filters" data-filters></form></aside>
+    <div data-results></div>
+  </div>
+</main>
+<script src="assets/data.js"></script>
+<script src="assets/ui.js"></script>
+<script>
+(() => {
+  const F = window.FS;
+  const { D, esc, inr, plural, search, service } = F;
+  F.boot({ active: 'discover', tray: true });
+
+  const keys = ['q', 'service', 'category', 'town', 'style', 'technique', 'occasion', 'delivery', 'max', 'text', 'salon', 'noTraining', 'notBeauty'];
+  const optional = ['style', 'technique', 'occasion', 'delivery', 'max'];
+  let filters = Object.fromEntries(keys.map((k) => [k, F.params.get(k) || '']));
+  filters.town = filters.town || 'Raigad';
+  if (filters.q && !filters.service && !filters.category && !filters.style && !filters.occasion && !filters.text) Object.assign(filters, F.parse(filters.q));
+  let forced = F.params.get('state') || '';
+  let sort = 'standard';
+
+  const stylesByCategory = {
+    photography: ['Candid', 'Traditional', 'Natural', 'Documentary', 'Editorial'],
+    films: ['Cinematic', 'Traditional', 'Candid', 'Documentary'],
+    beauty: ['Natural', 'Traditional', 'Glam', 'Minimal'],
+    '': ['Candid', 'Traditional', 'Cinematic', 'Natural', 'Documentary'],
+  };
+  const categoryOf = (f) => (f.service ? service(f.service).category : f.category || '');
+  const label = { style: (v) => v, technique: (v) => v, occasion: (v) => v, delivery: (v) => v, max: (v) => `Up to ${inr(Number(v))}` };
+  const activeKeys = (f) => ['category', 'service', ...optional].filter((k) => f[k]);
+
+  const fields = (f, idPrefix) => {
+    const cat = categoryOf(f);
+    const radios = (name, values, current) => values.map(([value, text]) => `<label><input type="radio" name="${idPrefix}${name}" data-key="${name}" value="${value}" ${current === value ? 'checked' : ''}>${text}</label>`).join('');
+    const select = (name, values, current, aria, disabled) => `<select class="select" data-key="${name}" aria-label="${aria}" ${disabled ? 'disabled' : ''}>${values.map(([value, text]) => `<option value="${esc(value)}" ${current === value ? 'selected' : ''}>${esc(text)}</option>`).join('')}</select>`;
+    const services = D.services.filter((s) => !cat || s.category === cat);
+    return `
+      <fieldset><legend>Category</legend>${radios('category', [['', 'All'], ...Object.entries(D.categories).map(([k, c]) => [k, c.name])], cat)}</fieldset>
+      <fieldset><legend>Service</legend>${select('service', [['', 'Any service'], ...services.map((s) => [s.code, s.name])], f.service, 'Service')}</fieldset>
+      <fieldset><legend>Town</legend>${select('town', ['Raigad', ...F.allTowns].map((t) => [t, t === 'Raigad' ? 'All of Raigad' : t]), f.town, 'Town')}</fieldset>
+      <fieldset><legend>Style shown in work</legend>${radios('style', [['', 'Any'], ...stylesByCategory[cat].map((s) => [s, s])], f.style)}</fieldset>
+      <fieldset><legend>Occasion</legend>${select('occasion', [['', 'Any occasion'], ...['Wedding', 'Pre-wedding', 'Engagement', 'Reception', 'Haldi', 'Mehendi', 'Birthday', 'Baby Shower', 'Party', 'Corporate'].map((v) => [v, v])], f.occasion, 'Occasion')}</fieldset>
+      ${cat === 'beauty' ? `<fieldset><legend>Technique</legend>${radios('technique', [['', 'Any'], ['HD', 'HD'], ['Airbrush', 'Airbrush'], ['Pre-pleating', 'Pre-pleating']], f.technique)}</fieldset>` : ''}
+      <fieldset><legend>Where</legend>${select('delivery', [['', 'Any'], ['At venue', 'At venue'], ['At home', 'At home'], ['At studio', 'At studio'], ['Remote', 'Online']], f.delivery, 'Where')}</fieldset>
+      <fieldset><legend>Budget</legend>${select('max', [['', 'Any budget'], ['5000', 'Up to ₹5,000'], ['10000', 'Up to ₹10,000'], ['20000', 'Up to ₹20,000'], ['30000', 'Up to ₹30,000']], f.max, 'Budget', !f.service)}
+        <p class="note">${f.service ? 'Matches ranges that start within your budget. Ranges are estimates.' : 'Choose a service first, so that only like units are compared.'}</p></fieldset>`;
+  };
+
+  const change = (f, key, value) => {
+    const next = { ...f, [key]: value, salon: '', text: '', q: '' };
+    if (key === 'category') { next.service = ''; next.technique = ''; next.style = ''; next.max = ''; next.noTraining = ''; next.notBeauty = ''; }
+    if (key === 'service') { next.category = ''; next.noTraining = ''; next.notBeauty = ''; if (!value) { next.max = ''; next.category = categoryOf(f); } }
+    return next;
+  };
+
+  const nearbyList = (f) => {
+    const towns = (D.nearby[f.town] || []).map((t) => [t, search({ ...f, town: t }).length]).filter(([, n]) => n);
+    if (!towns.length) return '';
+    return `<div><p><strong>Nearby towns ${f.service || f.category || f.occasion ? 'that have it' : 'with creators'}</strong></p><div class="chips" style="margin-top:8px">${towns.map(([t, n]) => `<button type="button" class="chip" data-town-switch="${t}">${t}, ${plural(n, 'creator')}</button>`).join('')}</div>
+      <p class="small muted" style="margin-top:8px">These creators may not travel to ${esc(f.town)}. We keep your town unless you change it.</p></div>`;
+  };
+
+  const emptyState = (f) => {
+    const base = { ...f };
+    optional.forEach((k) => { base[k] = ''; });
+    const used = optional.filter((k) => f[k]);
+    const { what, where } = F.describe(base);
+    const unfiltered = search(base);
+
+    if (used.length && unfiltered.length) {
+      const relax = used.map((k) => [k, search({ ...f, [k]: '' }).length]).filter(([, n]) => n);
+      return `<div class="empty" data-empty="filtered"><h2>No match with these filters</h2>
+        <p>${plural(unfiltered.length, 'creator')} ${unfiltered.length === 1 ? 'offers' : 'offer'} ${what === 'Creators' ? 'services' : esc(what)}${esc(where)}. Your filters leave none of them.</p>
+        <div class="btn-row">${relax.map(([k, n]) => `<button type="button" class="btn" data-relax="${k}">Remove ${k === 'max' ? 'budget limit' : esc(label[k](f[k]))} (${plural(n, 'creator')})</button>`).join('')}
+        <button type="button" class="btn ${relax.length ? 'btn-quiet' : ''}" data-relax="all">Clear filters (${plural(unfiltered.length, 'creator')})</button></div></div>`;
+    }
+    if (f.text) {
+      return `<div class="empty"><h2>No creator called “${esc(f.text)}”</h2><p>Check the spelling, or search for a service or style instead.</p><a class="btn" href="discover.html">See all creators</a></div>`;
+    }
+    const online = f.service && f.delivery !== 'Remote' ? search({ service: f.service, delivery: 'Remote' }).length : 0;
+    if (f.town && f.town !== 'Raigad' && !search({ town: f.town }).length) {
+      return `<div class="empty" data-empty="town"><h2>No creators serve ${esc(f.town)} yet</h2>
+        <p>Tell us which service you need. We use requests to plan where FrameSetu grows next.</p>
+        <button type="button" class="btn btn-gold" data-open="request" data-town="${esc(f.town)}" data-service="${f.service}">Request FrameSetu in your area</button>${nearbyList(base)}</div>`;
+    }
+    return `<div class="empty" data-empty="service"><h2>No ${esc(what)} in ${esc(f.town)} yet</h2>
+      <p>Other services are available here. This one has no creator who serves ${esc(f.town)}.</p>
+      <button type="button" class="btn btn-gold" data-open="request" data-town="${esc(f.town)}" data-service="${f.service}">Request this service in your area</button>
+      ${online ? `<button type="button" class="btn" data-online>See ${plural(online, 'online option')}</button>` : ''}
+      ${f.town === 'Raigad' ? '' : nearbyList(base)}</div>`;
+  };
+
+  const results = (f) => {
+    if (forced === 'loading') return `<p class="sr" role="status">Loading creators</p><ul class="cards" aria-hidden="true">${'<li class="ccard"><div class="skeleton" style="aspect-ratio:4/5;width:100%"></div><div class="skeleton" style="height:64px;margin-top:12px;width:100%"></div></li>'.repeat(3)}</ul>`;
+    if (forced === 'error') return `<div class="empty" data-empty="error"><h2>Search did not load</h2><p>Something went wrong on our side or with your connection. Your search is kept, and nothing was recorded as a missing service.</p><button type="button" class="btn btn-gold" data-retry>Try again</button></div>`;
+    if (f.salon) return `<div class="empty"><h2>Salon Services are Coming Soon</h2><p>Salon appointments cannot be searched or booked yet. Makeup, hairstyling and draping are open under Beauty &amp; Makeup.</p><div class="btn-row"><a class="btn btn-gold" href="salon.html">About Salon Services</a><a class="btn" href="category.html?c=beauty">Beauty &amp; Makeup</a></div></div>`;
+    if (/^khed$/i.test(f.q.trim()) || f.town === 'Khed') return `<div class="empty"><h2>Which Khed do you mean?</h2><p>More than one place has this name. Confirm the district before we search.</p><div class="btn-row">${['Raigad', 'Ratnagiri', 'Pune'].map((d) => `<button type="button" class="btn" data-town-switch="Khed, ${d}">Khed, ${d}</button>`).join('')}</div></div>`;
+    const found = search(f);
+    if (!found.length) return emptyState(f);
+    if (sort === 'name') found.sort((a, b) => a.creator.name.localeCompare(b.creator.name));
+    if (sort === 'price' && f.service) found.sort((a, b) => a.offers[0].min - b.offers[0].min);
+    return `<ul class="cards">${found.map((r) => F.card(r, f)).join('')}</ul>`;
+  };
+
+  const render = () => {
+    const { what, where } = F.describe(filters);
+    const special = forced || filters.salon || /^khed$/i.test(filters.q.trim()) || filters.town === 'Khed';
+    const found = special ? [] : search(filters);
+    document.querySelector('[data-title]').textContent = filters.salon ? 'Salon Services' : `${what}${where}`;
+    document.querySelector('[data-count]').textContent = special || !found.length ? '' : `${plural(found.length, 'creator')}. A creator based elsewhere appears when they serve your town.`;
+    const used = activeKeys(filters);
+    document.querySelector('.sort').hidden = !found.length;
+    document.querySelector('[data-filter-open]').textContent = used.length ? `Filters (${used.length})` : 'Filters';
+    document.querySelector('[data-sort]').innerHTML = [['standard', 'Standard order'], ['name', 'Name A to Z'], ['price', 'Lowest starting price']]
+      .map(([v, t]) => `<option value="${v}" ${sort === v ? 'selected' : ''} ${v === 'price' && !filters.service ? 'disabled' : ''}>${t}</option>`).join('');
+    const chipText = (k) => (k === 'category' ? D.categories[filters[k]].name : k === 'service' ? service(filters[k]).name : label[k](filters[k]));
+    document.querySelector('[data-active]').innerHTML = used.length
+      ? used.map((k) => `<button type="button" class="chip" data-relax="${k}" aria-label="Remove filter ${esc(chipText(k))}">${esc(chipText(k))} <span aria-hidden="true">×</span></button>`).join('') + '<button type="button" class="link small" data-relax="reset">Reset all</button>'
+      : '';
+    document.querySelector('[data-filters]').innerHTML = fields(filters, 'a-');
+    document.querySelector('[data-results]').innerHTML = results(filters);
+    F.sync();
+  };
+
+  const update = (next) => {
+    filters = { ...Object.fromEntries(keys.map((k) => [k, ''])), ...next };
+    filters.town = filters.town || 'Raigad';
+    forced = '';
+    history.replaceState(null, '', F.discoverURL(filters));
+    F.searchBar(document.querySelector('[data-searchbar]'), filters, update);
+    render();
+  };
+
+  const openFilters = () => {
+    let draft = { ...filters };
+    const el = F.dialog('filters', 'Filters', '<form class="filters" data-draft></form>',
+      '<button type="button" class="btn btn-quiet" data-draft-reset>Reset</button><button type="button" class="btn btn-gold" data-draft-apply></button>');
+    const paint = () => {
+      el.querySelector('[data-draft]').innerHTML = fields(draft, 'd-');
+      const n = search(draft).length;
+      el.querySelector('[data-draft-apply]').textContent = n ? `Show ${plural(n, 'creator')}` : 'Show options';
+    };
+    el.querySelector('[data-draft]').addEventListener('change', (e) => {
+      const key = e.target.dataset.key;
+      draft = change(draft, key, e.target.value);
+      paint();
+      el.querySelector(`[data-key="${key}"]${e.target.type === 'radio' ? `[value="${e.target.value}"]` : ''}`)?.focus();
+    });
+    el.querySelector('[data-draft-reset]').addEventListener('click', () => { draft = { town: draft.town }; keys.forEach((k) => { draft[k] = draft[k] || ''; }); paint(); });
+    el.querySelector('[data-draft-apply]').addEventListener('click', () => { el.close(); update(draft); });
+    paint();
+  };
+
+  document.querySelector('[data-filters]').addEventListener('change', (e) => {
+    const key = e.target.dataset.key;
+    const value = e.target.value;
+    const kind = e.target.type;
+    update(change(filters, key, value));
+    document.querySelector(`[data-filters] [data-key="${key}"]${kind === 'radio' ? `[value="${value}"]` : ''}`)?.focus({ preventScroll: true });
+  });
+  document.querySelector('[data-sort]').addEventListener('change', (e) => { sort = e.target.value; render(); });
+  document.querySelector('[data-filter-open]').addEventListener('click', openFilters);
+  document.getElementById('main').addEventListener('click', (e) => {
+    const relax = e.target.closest('[data-relax]')?.dataset.relax;
+    if (relax === 'reset') update({ town: filters.town });
+    else if (relax === 'all') update(Object.fromEntries(Object.entries(filters).map(([k, v]) => [k, optional.includes(k) || k === 'q' ? '' : v])));
+    else if (relax) update(change(filters, relax, ''));
+    const town = e.target.closest('[data-town-switch]')?.dataset.townSwitch;
+    if (town) update({ ...filters, town, q: '' });
+    if (e.target.closest('[data-online]')) update({ ...filters, delivery: 'Remote', q: '' });
+    if (e.target.closest('[data-retry]')) update(filters);
+  });
+
+  F.searchBar(document.querySelector('[data-searchbar]'), filters, update);
+  render();
+
+  const open = F.params.get('open');
+  if (open === 'filters') openFilters();
+  if (open === 'town') F.openTown(filters.town, (town) => update({ ...filters, town }));
+  if (open === 'suggest') { const input = document.querySelector('[data-searchbar] input'); input.value = F.params.get('type') || ''; input.focus(); }
+  if (open === 'request') F.openRequest({ service: filters.service, town: filters.town });
+})();
+</script>
+</body>
+</html>

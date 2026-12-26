@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Completion and review, FrameSetu design review</title>
+<link rel="stylesheet" href="../phase-4/assets/ui.css">
+<link rel="stylesheet" href="assets/p5.css">
+</head>
+<body>
+<main id="main" class="wrap"></main>
+<script src="../phase-4/assets/data.js"></script>
+<script src="../phase-4/assets/ui.js"></script>
+<script src="assets/p5.js"></script>
+<script>
+(() => {
+  const F = window.FS;
+  const S = window.FS5;
+  const { esc, service } = F;
+  S.boot({});
+  const e = S.enquiry('FS-DEMO-0815');
+  const r = e.recipients[0];
+  const c = F.creator(r.id);
+  let view = F.params.get('state') || 'ask';
+  const main = document.getElementById('main');
+  const back = `<p style="padding-top:8px"><a class="link" href="enquiry.html?ref=${e.ref}">Back to your request</a></p>`;
+  const head = (title, text) => `${back}<header class="page-head"><h1>${title}</h1><p>${text}</p></header>`;
+
+  const views = {
+    ask: () => `${head('Was the work completed?', `${esc(c.name)} marked your ${service(r.service).name.toLowerCase()} on ${e.date} as completed. Only you can confirm it. This invitation is open until 7 January 2027.`)}
+      <form class="form narrow" novalidate>
+        <fieldset class="group"><legend>The work</legend><div class="choices">${[['yes', 'Yes, completed'], ['no', 'No'], ['later', 'Not yet']].map(([v, t]) => `<label><input type="radio" name="done" value="${v}">${t}</label>`).join('')}</div></fieldset>
+        <div class="form" data-yes hidden>
+          <fieldset class="group"><legend>Your review <span class="opt small">(optional)</span></legend>
+            <div><p class="field" id="rate">Rating, from 1 (poor) to 5 (excellent)</p><div class="choices" role="radiogroup" aria-labelledby="rate">${[1, 2, 3, 4, 5].map((n) => `<label><input type="radio" name="rating" value="${n}">${n}</label>`).join('')}</div></div>
+            <label class="field"><span>What happened <span class="opt">(optional)</span></span><textarea name="text" maxlength="1000"></textarea></label>
+            <label class="field"><span>Name to show <span class="opt">(optional)</span></span><input name="who" autocomplete="off" placeholder="A customer in ${e.town}"></label>
+            <p class="small muted">If you leave the name empty we show “A customer in ${e.town}”. Leave out phone numbers, addresses and prices.</p>
+            <label class="check consent"><input type="checkbox" name="publish"><span>Publish my rating and words on ${esc(c.name)}’s profile after a check.</span></label>
+          </fieldset>
+        </div>
+        <p class="msg" role="alert"></p>
+        <button type="submit" class="btn btn-gold">Send</button>
+        <p class="small muted">We ask once. Low ratings are treated the same as high ones.</p>
+      </form>`,
+    submitted: () => `${head('Your review is being checked', 'A person reads it before it appears. We check that it is genuine, relevant and free of private details, not whether it is positive.')}
+      <div class="panel narrow"><p><span class="status act">Waiting for a check</span></p><p class="small muted">The creator cannot change your words.</p><div class="btn-row"><button type="button" class="btn" data-view="ask">Edit review</button><button type="button" class="btn btn-quiet" data-withdraw>Withdraw review</button></div></div>`,
+    published: () => `${head('Your review is published', `It appears on ${esc(c.name)}’s profile with “Verified booking”.`)}
+      <div class="panel narrow"><p><span class="status good">Verified booking</span></p><p>Your rating and words appear here.</p><p class="small muted">${service(r.service).name}. Shown as “A customer in ${e.town}”.</p><p class="small muted">An edit is checked again before it replaces this.</p><div class="btn-row"><button type="button" class="btn" data-view="ask">Edit review</button><button type="button" class="btn btn-quiet" data-withdraw>Withdraw review</button></div></div>`,
+    withdrawn: () => `${head('Your review is withdrawn', 'It is hidden now and no longer counts towards any rating.')}<div class="btn-row"><a class="btn btn-gold" href="enquiry.html?ref=${e.ref}">Back to your request</a></div>`,
+    confirmed: () => `${head('Thank you', 'The work is recorded as completed. No review was left, and nothing will be published.')}<div class="btn-row"><a class="btn btn-gold" href="enquiry.html?ref=${e.ref}">Back to your request</a></div>`,
+    disputed: () => `${head('We have noted a problem', 'You said the work was not completed, so no review can be published. Support can look at what happened.')}<div class="btn-row"><button type="button" class="btn btn-gold" data-support="1">Ask for help</button><a class="btn" href="enquiry.html?ref=${e.ref}">Back to your request</a></div>`,
+    pending: () => `${head('Kept open', 'Nothing has been recorded as completed. You can answer until 7 January 2027.')}<div class="btn-row"><a class="btn btn-gold" href="enquiry.html?ref=${e.ref}">Back to your request</a></div>`,
+    expired: () => `${head('This invitation has expired', 'Review invitations are open for 30 days. Support can send a new one after you verify your request again.')}<div class="btn-row"><button type="button" class="btn btn-gold" data-support="1">Ask for a new invitation</button></div>`,
+  };
+
+  const show = (next, first) => {
+    view = views[next] ? next : 'ask';
+    main.innerHTML = views[view]();
+    const h = main.querySelector('h1'); h.tabIndex = -1;
+    if (!first) { h.focus({ preventScroll: true }); window.scrollTo(0, 0); }
+  };
+
+  main.addEventListener('change', (ev) => { if (ev.target.name === 'done') main.querySelector('[data-yes]').hidden = ev.target.value !== 'yes'; });
+  main.addEventListener('click', (ev) => {
+    const to = ev.target.closest('[data-view]')?.dataset.view;
+    if (to) show(to);
+    if (ev.target.closest('[data-withdraw]')) {
+      const el = F.dialog('pull', 'Withdraw your review?', '<p>It is hidden at once and the rating is worked out again without it.</p>', '<button type="button" class="btn btn-quiet" data-close>Keep it</button><button type="button" class="btn btn-gold" data-confirm>Withdraw review</button>');
+      el.querySelector('[data-confirm]').addEventListener('click', () => { el.close(); show('withdrawn'); });
+    }
+  });
+  main.addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const form = ev.target;
+    const done = form.querySelector('[name=done]:checked')?.value;
+    const msg = form.querySelector('.msg');
+    if (!done) { msg.textContent = 'Say whether the work was completed.'; return; }
+    if (done === 'no') return show('disputed');
+    if (done === 'later') return show('pending');
+    const rating = form.querySelector('[name=rating]:checked');
+    const wantsReview = rating || form.elements.text.value.trim() || form.elements.publish.checked;
+    if (!wantsReview) return show('confirmed');
+    if (!rating) { msg.textContent = 'Choose a rating, or clear the review fields.'; return; }
+    if (!form.elements.publish.checked) { msg.textContent = 'Tick the publish box, or clear the review fields. We do not publish without your permission.'; return; }
+    return show('submitted');
+  });
+  show(view, true);
+})();
+</script>
+</body>
+</html>

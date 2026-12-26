@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Enquiry and dispute support, FrameSetu design review</title>
+<link rel="stylesheet" href="../phase-4/assets/ui.css">
+<link rel="stylesheet" href="../phase-5/assets/p5.css">
+<link rel="stylesheet" href="../phase-6/assets/p6.css">
+<link rel="stylesheet" href="assets/p7.css">
+</head>
+<body>
+<main id="main" class="wrap"></main>
+<script src="../phase-4/assets/data.js"></script>
+<script src="../phase-4/assets/ui.js"></script>
+<script src="../phase-5/assets/p5.js"></script>
+<script src="assets/p7.js"></script>
+<script src="assets/data7.js"></script>
+<script>
+(() => {
+  const F = window.FS;
+  const S = window.FS7;
+  const D = window.FS7D;
+  const { esc } = F;
+  const id = D.cases[F.params.get('id')] ? F.params.get('id') : '';
+  if (!S.boot({ roles: ['support'], active: 'case.html', as: 'farah', title: 'Support cases' })) return;
+  const main = document.getElementById('main');
+
+  if (!id) {
+    main.innerHTML = `<header class="page-head"><h1>Support cases</h1><p>Only cases assigned to you. There is no list of all customers, and no export.</p></header>
+      ${S.table(['Case', 'Kind', 'Waiting', 'State'], Object.entries(D.cases).map(([key, c]) => {
+        const s = D.stateOf(key);
+        return [`<a class="main" href="case.html?id=${key}">${c.title}</a><span class="sub">${S.join(c.on, S.ref(key))}</span>`, c.type, c.waiting, S.tag(s.label, s.done ? 'good' : '')];
+      }), 'Support cases')}`;
+    return;
+  }
+
+  const item = D.cases[id];
+  // ?state=open draws the case as it looks once access has been given
+  if (F.params.get('state') === 'open') S.setNote('case', id, { ...(S.note('case')[id] || {}), open: true });
+  const rec = () => S.note('case')[id] || {};
+  const save = (changes) => S.setNote('case', id, { ...rec(), ...changes });
+  const log = (text) => save({ log: [...(rec().log || []), text] });
+  const back = '<p style="padding-top:8px"><a class="link" href="case.html">Back to cases</a></p>';
+  const head = (lead) => `${back}<header class="page-head"><h1>${item.title}</h1><p>${lead} ${S.ref(id)}.</p></header>`;
+  const facts = (rows) => `<dl class="spec section-gap">${rows.map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join('')}</dl>`;
+  const two = (body, panel) => `<div class="flow"><div class="stack" style="gap:30px">${body}</div><aside class="panel" aria-label="Actions"><h3>Actions</h3>${panel}</aside></div>`;
+
+  const dispute = () => {
+    const r = rec();
+    if (!r.open && !r.outcome) {
+      return `${head('FS-DEMO-0930, raised 14 December.')}
+        <div class="narrow stack"><div class="banner act"><h2>Nothing about the customer is loaded yet</h2><p>Opening shows this booking and this customer only, for 60 minutes. Your reason is recorded.</p><button type="button" class="btn btn-gold" data-open>Open for 60 minutes</button></div>
+        <dl class="spec"><div><dt>Studio</dt><dd>Shree Ganesh</dd></div><div><dt>Disputed</dt><dd>The amount agreed</dd></div><div><dt>Customer</dt><dd>Hidden until opened</dd></div></dl></div>`;
+    }
+    const history = [['8 December', 'Customer sent the enquiry.'], ['11 December', 'Studio sent a quote for ₹10,000.'], ['14 December', 'Studio reported a booking: ₹12,000, advance ₹2,000.'], ['14 December', 'Customer disputed it.'], ...(r.log || []).map((t) => ['26 December', t])];
+    return `${head('FS-DEMO-0930, wedding in Roha, 5 January 2027.')}
+      ${r.outcome ? '' : '<div class="banner act" role="status" style="margin-bottom:26px"><p><strong>Open until 16:20 IST.</strong> Access closes by itself and is in the audit trail.</p><button type="button" class="btn btn-sm" data-end>End access now</button></div>'}
+      ${two(`<section><h2>What each side says</h2><div class="diff section-gap">
+            <div><strong>Total</strong><span class="now"><i>Studio reported:</i> ₹12,000</span><span class="now"><i>Customer says:</i> ₹10,000</span></div>
+            <div><strong>Event date</strong><span class="now"><i>Studio reported:</i> 5 January 2027</span><span class="now"><i>Customer says:</i> 5 January 2027</span></div>
+            <div><strong>Advance</strong><span class="now"><i>Studio reported:</i> ₹2,000</span><span class="now"><i>Customer says:</i> Not answered</span></div></div>
+          <p class="note-box section-gap">Customer’s note: “We agreed ₹10,000, the same as the quote.”</p></section>
+        <section><h2>Customer</h2>${facts([['Name', 'Kiran Jadhav'], ['Number', r.number ? 'Shown to you for this case. Placeholder in this preview.' : '+91 ••••• ••377']])}
+          ${r.number || r.outcome ? '' : '<p style="margin-top:12px"><button type="button" class="btn btn-sm" data-number>Show the number for a callback</button></p>'}</section>
+        <section><h2>History</h2><ul class="history section-gap">${history.map(([d, t]) => `<li><time>${d}</time><span>${esc(t)}</span></li>`).join('')}</ul></section>`,
+    r.outcome ? `<p>${S.tag(r.outcome, 'good')}</p><p class="small muted">Both original answers stay on record. ${r.outcome === 'Unable to verify' ? 'This booking counts as reported, not verified.' : 'The customer confirmed the corrected amount themselves.'}</p><a class="btn" href="case.html">Back to cases</a>`
+      : `<button type="button" class="btn" data-note>Add a callback note</button>
+        <button type="button" class="btn ${r.asked ? '' : 'btn-gold'}" data-correct ${r.asked ? 'disabled' : ''}>${r.asked ? 'Correction requested' : 'Ask the studio to correct it'}</button>
+        <button type="button" class="btn btn-quiet" data-unable>Close as unable to verify</button>
+        <p class="small muted">You cannot confirm a booking for a customer. Only their own answer does that.</p>
+        ${r.asked ? '<p class="note-box">Preview only: <button type="button" class="link" data-play>play the studio correcting it and the customer confirming</button></p>' : ''}`)}`;
+  };
+
+  const handover = () => {
+    const r = rec();
+    return `${head('FS-DEMO-1121, event video in Mangaon.')}
+      ${two(`<section><h2>What they asked</h2><p class="note-box section-gap">“I want one more studio to reply to the same request.”</p></section>
+        <section><h2>Where the request stands</h2>${facts([['Creators chosen so far', '1 of 3'], ['Who can add one', 'Only the customer, with fresh permission to share'], ['What you can do', 'Send them their own link']])}</section>
+        <section><p class="note-box">You never forward a customer’s details to another creator. Names you suggest are only suggestions.</p></section>`,
+    r.outcome ? `<p>${S.tag(r.outcome, 'good')}</p><p class="small muted">Nothing is shared until the customer chooses and agrees.</p>` : '<button type="button" class="btn btn-gold" data-link>Send the customer their link</button>')}`;
+  };
+
+  const withdrawal = () => {
+    const r = rec();
+    return `${head('FS-DEMO-0901, withdrawn 10 December.')}
+      ${two(`<section><h2>What stopped</h2><ul class="ticks section-gap"><li>The studio can no longer see the name or number.</li><li>Reminders and pending messages were cancelled.</li><li>The customer’s old links no longer open the request.</li></ul></section>
+        <section><p class="note-box">Withdrawn details are not shown to support either. The studio keeps only that a request was withdrawn.</p></section>`,
+    r.outcome ? `<p>${S.tag(r.outcome, 'good')}</p>` : '<p>Send the customer a short confirmation through the route they chose.</p><button type="button" class="btn btn-gold" data-confirm>Send the confirmation</button>')}`;
+  };
+
+  const render = () => { main.innerHTML = { 'SU-DEMO-51': dispute, 'SU-DEMO-53': handover, 'SU-DEMO-52': withdrawal }[id](); };
+
+  main.addEventListener('click', (e) => {
+    const has = (name) => e.target.closest(`[${name}]`);
+    if (has('data-open')) S.decide({ title: 'Open this case', reasons: ['Resolving the dispute assigned to me', 'The customer contacted us', 'The studio contacted us'], detail: 'Anything to add', need: false, confirm: 'Open for 60 minutes', onDone: (reason) => { save({ open: true }); S.audit(`Opened ${id}, FS-DEMO-0930: ${reason.toLowerCase()}`); render(); } });
+    if (has('data-end')) { save({ open: false, number: false }); S.audit(`Closed access to ${id}`); history.replaceState(null, '', `case.html?id=${id}`); render(); }
+    if (has('data-number')) S.decide({ title: 'Show the number', reasons: ['Calling the customer about this dispute'], detail: 'Anything to add', need: false, confirm: 'Show it', onDone: () => { save({ number: true }); S.audit(`Showed a customer number for ${id}`); render(); } });
+    if (has('data-note')) S.decide({ title: 'Callback note', intro: '<p>This is your note. It does not count as the customer’s answer.</p>', detail: 'What was said', confirm: 'Save note', onDone: (_, text) => { log(`Staff note by ${S.person().name}: ${text} (not a customer answer)`); S.audit(`Callback note on ${id}`); render(); } });
+    if (has('data-correct')) { save({ asked: true }); log('Studio asked to correct the amount.'); S.audit(`Correction requested on ${id}`); render(); }
+    if (has('data-play')) { log('Studio corrected the total to ₹10,000.'); log('Customer confirmed the corrected booking.'); save({ outcome: 'Resolved, customer confirmed' }); render(); }
+    if (has('data-unable')) S.decide({ title: 'Close as unable to verify', reasons: ['No answer after contact', 'The two sides cannot agree'], detail: 'Explanation both sides can read', confirm: 'Close the case', onDone: (reason, text) => { log(`Closed as unable to verify: ${reason}. ${text}`); save({ outcome: 'Unable to verify' }); S.audit(`${id} closed as unable to verify`); render(); } });
+    if (has('data-link')) { save({ outcome: 'Link sent' }); S.audit(`Sent the request link for ${id}`); render(); }
+    if (has('data-confirm')) { save({ outcome: 'Confirmed to the customer' }); S.audit(`Withdrawal confirmed, ${id}`); render(); }
+  });
+  render();
+})();
+</script>
+</body>
+</html>

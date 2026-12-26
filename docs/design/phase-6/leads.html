@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Leads, FrameSetu design review</title>
+<link rel="stylesheet" href="../phase-4/assets/ui.css">
+<link rel="stylesheet" href="../phase-5/assets/p5.css">
+<link rel="stylesheet" href="assets/p6.css">
+</head>
+<body>
+<main id="main" class="wrap"></main>
+<script src="../phase-4/assets/data.js"></script>
+<script src="../phase-4/assets/ui.js"></script>
+<script src="../phase-5/assets/p5.js"></script>
+<script src="assets/p6.js"></script>
+<script>
+(() => {
+  const F = window.FS;
+  const C = window.FS6;
+  C.boot({ active: 'leads.html' });
+  const main = document.getElementById('main');
+  if (F.params.get('state') === 'newdevice') { main.innerHTML = C.wall('Leads'); return; }
+
+  const FILTERS = [['all', 'All', null], ['new', 'New', ['New']], ['talking', 'In discussion', ['Contacted', 'In discussion']], ['quoted', 'Quoted', ['Quoted']], ['booked', 'Booked', ['Booked', 'Completed']], ['closed', 'Closed', ['Declined', 'Lost', 'Withdrawn', 'Cancelled']]];
+  const current = FILTERS.find(([id]) => id === F.params.get('filter')) || FILTERS[0];
+  const all = C.mine();
+  const shown = current[2] ? all.filter((l) => current[2].includes(l.status)) : all;
+
+  main.innerHTML = `
+    <header class="page-head"><h1>Leads</h1><p>Only requests sent to your business. You never see who else a customer asked.</p></header>
+    <nav class="chips" aria-label="Filter leads">${FILTERS.map(([id, label, statuses]) => `<a class="chip" href="leads.html?filter=${id}" ${id === current[0] ? 'aria-current="true"' : ''}>${label} (${statuses ? all.filter((l) => statuses.includes(l.status)).length : all.length})</a>`).join('')}</nav>
+    <div class="section-gap">${shown.length
+    ? `<ul class="rows">${shown.map((l) => `<li><a class="name lead-row" href="lead.html?ref=${l.ref}">${l.status === 'New' ? '<span class="unread" aria-hidden="true"></span>' : ''}${C.title(l)}</a>
+        <span class="sub">${l.status === 'Withdrawn' ? `Customer stopped sharing on ${l.withdrawn}` : `${l.customer}. Event ${l.date}. Received ${l.received}.`}${l.status === 'New' ? ' Not answered yet.' : ''}${l.booking?.customer === 'Disputed' && l.status === 'Booked' ? ' The customer disputed the booking.' : ''}</span>
+        <span class="end">${C.tag(l.status)}</span></li>`).join('')}</ul>`
+    : `<div class="empty"><h2>${all.length ? 'Nothing here' : 'No leads yet'}</h2><p>${all.length ? 'No leads have this status.' : 'When a customer sends you a request it appears here, even if the text message about it fails.'}</p>${all.length ? '<a class="btn" href="leads.html">Show all leads</a>' : '<a class="btn" href="listing.html">Review your listing</a>'}</div>`}</div>
+    <p class="note-box section-gap">Calls and WhatsApp messages from your page do not appear here. If a caller wants it tracked, they can send an enquiry from your page.</p>`;
+})();
+</script>
+</body>
+</html>

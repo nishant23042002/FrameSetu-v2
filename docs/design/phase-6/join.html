@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Join as a Creator, FrameSetu design review</title>
+<link rel="stylesheet" href="../phase-4/assets/ui.css">
+<link rel="stylesheet" href="../phase-5/assets/p5.css">
+<link rel="stylesheet" href="assets/p6.css">
+</head>
+<body>
+<main id="main" class="wrap"></main>
+<script src="../phase-4/assets/data.js"></script>
+<script src="../phase-4/assets/ui.js"></script>
+<script src="../phase-5/assets/p5.js"></script>
+<script src="assets/p6.js"></script>
+<script>
+(() => {
+  const C = window.FS6;
+  C.boot({ area: 'join' });
+  const main = document.getElementById('main');
+
+  main.innerHTML = `
+    <header class="page-head">
+      <h1>List your photo, film or makeup business</h1>
+      <p>Your first month is free. After that it is ₹999 a month plus applicable taxes, for one business, however many kinds of work you offer.</p>
+      <div class="btn-row section-gap"><a class="btn btn-gold" href="signin.html">Start your application</a><a class="btn" href="signin.html?returning=1">Sign in to continue</a></div>
+      <p class="small muted" style="margin-top:14px">Joining does not guarantee enquiries or bookings.</p>
+    </header>
+    <div class="flow act-first section-gap">
+      <aside class="panel" aria-label="What it costs">
+        <h2 style="font-size:24px">What a paid month costs</h2>
+        ${C.breakdown()}
+        <p class="small muted">The tax shown is an example until our accountant confirms it. You will see the confirmed total before you pay.</p>
+        <p class="small">A month you have paid for and not started can be refunded in full.</p>
+        <a class="btn btn-gold" href="signin.html">Start your application</a>
+      </aside>
+      <div class="stack" style="gap:44px">
+        <section>
+          <h2>From applying to renewing</h2>
+          <ol class="rows section-gap" style="list-style:none;padding:0">
+            <li><span class="name">Apply in seven short steps</span><span class="sub">Save after each one and come back whenever you like.</span></li>
+            <li><span class="name">A person reviews it</span><span class="sub">We check the business, your contact and your work. Nothing is published automatically without that decision.</span></li>
+            <li><span class="name">Your page goes live</span><span class="sub">The free month starts now, not when you register or when we approve.</span></li>
+            <li><span class="name">Renew only if you want to</span><span class="sub">No automatic payment and no saved card. If you do nothing, your page is hidden when the month ends.</span></li>
+          </ol>
+        </section>
+        <section>
+          <h2>One business, one subscription</h2>
+          <p style="margin-top:12px">A studio that takes wedding photos and films birthdays has one profile, one page, one inbox and one ₹999 subscription. It does not pay twice.</p>
+          <p class="small muted" style="margin-top:8px">Example: Shree Ganesh Digital Photo Studio &amp; Wedding Films, a fictional studio used throughout these screens.</p>
+        </section>
+        <div class="halves">
+          <section>
+            <h2>Have these ready</h2>
+            <ul class="ticks" style="margin-top:10px">
+              <li>Your mobile number</li>
+              <li>Business name and the town you work from</li>
+              <li>A price range and unit for each service</li>
+              <li>A few photos or films you have the right to show</li>
+              <li>A passkey or authenticator app, needed before publishing</li>
+            </ul>
+          </section>
+          <section>
+            <h2>Stays private</h2>
+            <ul class="ticks" style="margin-top:10px">
+              <li>The number you sign in with</li>
+              <li>Your full name and email</li>
+              <li>Anything a reviewer asks you for</li>
+              <li>Your quotes, leads and notes</li>
+            </ul>
+          </section>
+        </div>
+        <section>
+          <h2>If the month ends</h2>
+          <p style="margin-top:12px">Your page is hidden and new enquiries stop. You keep your dashboard, earlier leads, replies, bookings and payment history. Pay for a month and the page returns once the payment is confirmed. Pausing your page does not pause the calendar.</p>
+        </section>
+      </div>
+    </div>`;
+})();
+</script>
+</body>
+</html>

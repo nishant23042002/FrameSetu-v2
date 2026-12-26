@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Track an enquiry, FrameSetu design review</title>
+<link rel="stylesheet" href="../phase-4/assets/ui.css">
+<link rel="stylesheet" href="assets/p5.css">
+</head>
+<body>
+<main id="main" class="wrap"></main>
+<script src="../phase-4/assets/data.js"></script>
+<script src="../phase-4/assets/ui.js"></script>
+<script src="assets/p5.js"></script>
+<script>
+(() => {
+  const F = window.FS;
+  const S = window.FS5;
+  S.boot({});
+  const state = F.params.get('state') || '';
+  const fromLink = F.params.get('link') === '1';
+  let ref = F.params.get('ref') || '';
+  let step = F.params.get('step') || (fromLink ? 'link' : 'form');
+  const main = document.getElementById('main');
+
+  const notices = {
+    invalid: '<div class="banner problem" role="alert"><h2>This link no longer works</h2><p>It has expired or was already used. Open your request with your reference and number.</p></div>',
+    limited: '<div class="banner problem" role="alert"><h2>Too many tries</h2><p>Wait 10 minutes before trying again. Your request has not changed.</p></div>',
+    expired: '<div class="banner" role="status"><p>For your safety the page closed after 30 minutes without activity. Verify again to continue.</p></div>',
+    signedout: '<div class="banner" role="status"><p>You have closed your request on this device.</p></div>',
+  };
+
+  const views = {
+    link: () => `<header class="page-head"><h1>Open your request</h1><p>Someone, perhaps you, followed a private link. Nothing about the request is shown until you verify.</p></header>
+      <div class="form narrow"><button type="button" class="btn btn-gold" data-continue>Continue</button><p class="small muted">Opening this link has not confirmed, accepted or changed anything.</p></div>`,
+    form: () => `<header class="page-head"><h1>Track an enquiry</h1><p>Enter your reference and the mobile number you used. We send a code before showing anything.</p></header>
+      <div class="form narrow">${notices[state] || ''}
+        <form class="form" novalidate>
+          <label class="field">Reference<input name="ref" value="${F.esc(ref)}" placeholder="FS-DEMO-1042" autocapitalize="characters" autocomplete="off"></label>
+          <label class="field">Mobile number<input name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="10 digits"></label>
+          <p class="msg" role="alert"></p>
+          <button type="submit" class="btn btn-gold" ${state === 'limited' ? 'disabled' : ''}>Send code</button>
+        </form>
+        <p><button type="button" class="link small" data-support="1">I can no longer use that number</button></p>
+        <p class="small muted">Have an account? <a class="link small" style="padding:0" href="signin.html?return=my-enquiries.html">Sign in</a> to see requests you have linked to it.</p>
+      </div>`,
+    code: () => `<header class="page-head"><h1>Check your number</h1><p>If those details match a request, a code is sent to the number on it.</p></header><div class="narrow" data-otp></div>`,
+  };
+
+  let phone = '';
+  const render = (focus) => {
+    main.innerHTML = views[step]();
+    if (step === 'code') S.otp(main.querySelector('[data-otp]'), { phone, purpose: 'open this request', action: 'Verify and open', state: ['wrong', 'expired', 'locked', 'limit'].includes(state) ? state : '', onDone: () => { location.href = `enquiry.html?ref=${ref === 'FS-DEMO-0977' || ref === 'FS-DEMO-0815' || ref === 'FS-DEMO-1104' ? ref : 'FS-DEMO-1042'}`; }, onChange: () => { step = 'form'; render(true); } });
+    if (focus) { const h = main.querySelector('h1'); h.tabIndex = -1; h.focus({ preventScroll: true }); }
+  };
+
+  main.addEventListener('click', (e) => { if (e.target.closest('[data-continue]')) { step = 'form'; history.replaceState(null, '', 'track.html'); render(true); } });
+  main.addEventListener('submit', (e) => {
+    if (!e.target.matches('form[novalidate]') || step !== 'form') return;
+    e.preventDefault();
+    const form = e.target;
+    ref = form.elements.ref.value.trim().toUpperCase();
+    phone = form.elements.phone.value.trim();
+    if (!ref || !/^\d{10}$/.test(phone)) { form.querySelector('.msg').textContent = 'Enter the reference and a 10-digit mobile number.'; return; }
+    step = 'code';
+    render(true);
+  });
+  render();
+})();
+</script>
+</body>
+</html>

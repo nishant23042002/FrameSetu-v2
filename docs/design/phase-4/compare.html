@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Compare creators, FrameSetu design review</title>
+<link rel="stylesheet" href="assets/ui.css">
+</head>
+<body>
+<main id="main" class="wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../phase-3/homepage.html">Home</a><span aria-hidden="true">/</span><a href="shortlist.html">Saved</a><span aria-hidden="true">/</span><span aria-current="page">Compare</span></nav>
+  <header class="page-head"><h1>Compare creators</h1><p>Prices are set side by side only for the same service. Ranges are estimates, and a missing detail is something to ask about.</p></header>
+  <div data-compare></div>
+</main>
+<script src="assets/data.js"></script>
+<script src="assets/ui.js"></script>
+<script>
+(() => {
+  const F = window.FS;
+  const { D, esc, range, service } = F;
+  F.boot({ active: 'saved' });
+  const host = document.querySelector('[data-compare]');
+  const fromLink = (F.params.get('ids') || '').split(',').filter((id) => F.creator(id)).slice(0, 3);
+  let ids = fromLink.length ? fromLink : [...F.state().picked];
+
+  const ask = (c, code) => `<a class="link" href="${F.enquiryURL({ creator: c.id, service: code })}">Ask for quote</a>`;
+
+  const render = () => {
+    const chosen = ids.map(F.creator).filter(Boolean);
+    if (chosen.length < 2) {
+      host.innerHTML = `<div class="empty" style="margin-top:0"><h2>Choose at least two creators</h2><p>You have ${chosen.length ? 'one' : 'none'} selected. Tick two or three in your saved list.</p><a class="btn btn-gold" href="shortlist.html">Go to saved creators</a></div>`;
+      return;
+    }
+    const row = (label, value) => `<div class="cmp-row"><span class="label">${label}</span>${chosen.map((c) => `<div class="cmp-cell"><span class="who-name">${esc(c.name)}</span>${value(c)}</div>`).join('')}</div>`;
+    const offerOf = (c, code) => c.offers.find((o) => o.service === code);
+    const holders = (code) => chosen.filter((c) => offerOf(c, code));
+    const offered = D.services.map((s) => s.code).filter((code) => holders(code).length);
+    const shared = offered.filter((code) => holders(code).length > 1);
+    const single = offered.filter((code) => holders(code).length === 1);
+
+    const group = (code) => {
+      const by = (value) => (c) => (offerOf(c, code) ? value(c, offerOf(c, code)) : '<span class="muted">Does not offer this</span>');
+      const pack = (c) => c.packages.find((p) => p.service === code);
+      return `<section class="block" style="padding-top:36px"><h2>${service(code).name}</h2>
+        ${row('Estimated range', by((c, o) => `<strong>${range(o)}</strong><br><span class="muted">${o.unit}</span>`))}
+        ${row('Serves', by((c, o) => o.towns.join(', ')))}
+        ${row('Work for this service', by((c) => {
+          const p = D.projects.find((x) => x.creator === c.id && x.service === code);
+          return p ? `<a href="project.html?id=${p.id}" data-keep><img src="${p.images[0].src}" alt="${esc(p.images[0].alt)}"><span class="link" style="padding:4px 0">${esc(p.title)}</span></a>` : '<span class="muted">No linked work yet</span>';
+        }))}
+        ${row('Package', by((c) => { const p = pack(c); return p ? `<a class="link" style="padding:0" href="package.html?creator=${c.id}&id=${p.id}">${esc(p.title)}</a><br>${range(p)} <span class="muted">${p.unit}</span>` : `<span class="muted">None listed.</span><br>${ask(c, code)}`; }))}
+        ${row('Included', by((c) => { const p = pack(c); return p ? esc(p.includes.join(', ')) : ask(c, code); }))}
+        ${row('Travel', by((c) => { const p = pack(c); return p ? esc(p.travel) : ask(c, code); }))}
+      </section>`;
+    };
+
+    const alone = single.length ? `<section class="block" style="padding-top:36px"><h2>Offered by one of them only</h2><p class="muted small" style="margin:6px 0 12px">These are listed, not compared.</p><ul class="rows">${single.map((code) => {
+      const c = holders(code)[0];
+      const o = offerOf(c, code);
+      return `<li><span class="name">${service(code).name}</span><span class="sub"><a href="creator.html?id=${c.id}&service=${code}">${esc(c.name)}</a></span><span class="end"><strong>${range(o)}</strong><br>${o.unit}</span></li>`;
+    }).join('')}</ul></section>` : '';
+
+    host.innerHTML = `<div class="cmp" style="--n:${chosen.length}">
+      <div class="cmp-row cmp-head"><span class="label"></span>${chosen.map((c) => `<div><div class="shot">${F.shot(c)}</div><h3><a href="creator.html?id=${c.id}">${esc(c.name)}</a></h3><button type="button" class="link small" data-drop="${c.id}" aria-label="Remove ${esc(c.name)} from comparison">Remove</button></div>`).join('')}</div>
+      ${shared.length ? '' : `<div class="empty"><h2>No service in common</h2><p>These creators offer different services, so their prices are not set side by side. ${chosen.length === 3 ? 'Swap one' : 'Add one'} for a creator who offers the same service to compare prices.</p><a class="btn" href="discover.html">Find creators</a></div>`}
+      ${shared.map(group).join('')}
+      ${alone}
+      <section class="block" style="padding-top:36px"><h2>About each creator</h2>
+        ${row('Based in', (c) => c.base)}
+        ${row('Working since', (c) => (c.since ? `${c.since} <span class="muted">(self-reported)</span>` : ask(c)))}
+        ${row('Languages', (c) => c.languages)}
+        ${row('Availability note', (c) => `${esc(c.availability)}<br><span class="muted small">Updated ${c.updated}</span><br>${'<a class="link" href="' + F.enquiryURL({ creator: c.id, intent: 'availability' }) + '">Check availability</a>'}`)}
+        ${row('Verification', () => 'Not verified <span class="muted">(sample)</span>')}
+        ${row('Direct contact', (c) => [c.call && 'Call', c.whatsapp && 'WhatsApp'].filter(Boolean).join(' and ') || 'Enquiry only')}
+      </section>
+      <div class="pick-bar" style="margin-top:28px;position:static"><p class="small muted">Review scores are left out until there are real reviews.</p>
+        <a class="btn btn-gold" href="${F.enquiryURL({ ids: ids.join(','), service: shared.length === 1 ? shared[0] : '' })}">Enquire with all ${chosen.length}</a></div>
+    </div>`;
+  };
+
+  host.addEventListener('click', (e) => {
+    const id = e.target.closest('[data-drop]')?.dataset.drop;
+    if (!id) return;
+    ids = ids.filter((x) => x !== id);
+    if (F.state().picked.includes(id)) F.togglePick(id);
+    if (fromLink.length) history.replaceState(null, '', `compare.html?ids=${ids.join(',')}`);
+    render();
+  });
+  render();
+})();
+</script>
+</body>
+</html>

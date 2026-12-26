@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Creator verification, FrameSetu design review</title>
+<link rel="stylesheet" href="../phase-4/assets/ui.css">
+<link rel="stylesheet" href="../phase-5/assets/p5.css">
+<link rel="stylesheet" href="../phase-6/assets/p6.css">
+<link rel="stylesheet" href="assets/p7.css">
+</head>
+<body>
+<main id="main" class="wrap"></main>
+<script src="../phase-4/assets/data.js"></script>
+<script src="../phase-4/assets/ui.js"></script>
+<script src="../phase-5/assets/p5.js"></script>
+<script src="assets/p7.js"></script>
+<script src="assets/data7.js"></script>
+<script>
+(() => {
+  const F = window.FS;
+  const S = window.FS7;
+  const D = window.FS7D;
+  const { esc } = F;
+  const id = D.applications[F.params.get('id')] ? F.params.get('id') : 'AP-DEMO-312';
+  const app = D.applications[id];
+  const asDefault = app.kind === 'appeal' ? 'sameer' : 'priya';
+  if (!S.boot({ roles: ['reviewer'], active: 'queue.html', as: asDefault, title: 'Creator verification' })) return;
+  const me = S.person();
+  const main = document.getElementById('main');
+  const back = '<p style="padding-top:8px"><a class="link" href="queue.html">Back to the queue</a></p>';
+
+  if (me.business === app.business) {
+    main.innerHTML = `${back}<header class="page-head"><h1>You cannot review your own business</h1><p>${app.business} is yours. Two other reviewers decide it, and you take no part in either decision.</p></header>
+      <div class="empty"><p>Nothing from the application has been loaded for you as a reviewer. Its progress appears in your creator account.</p><div class="btn-row"><a class="btn btn-gold" href="queue.html">Back to the queue</a></div></div>`;
+    return;
+  }
+
+  const rec = () => S.note('apps')[id] || {};
+  const save = (changes) => S.setNote('apps', id, { ...rec(), ...changes });
+
+  /* ---------- what each application contains ---------- */
+  const DATA = {
+    'AP-DEMO-312': {
+      intro: 'Bridal and engagement makeup in and around Pen.',
+      offers: [['Bridal Makeup', '₹5,000–12,000 per look', 'Pen, Roha'], ['Engagement Makeup', '₹3,000–7,000 per look', 'Pen']],
+      work: [['Bridal look, October', 'Own work. The bride agreed.'], ['Before and after pair', 'Own work. Side-by-side permission confirmed.'], ['Engagement look', 'Own work. The person agreed.']],
+      evidence: [['Proof she runs the business', 'A photo of a shop sign with the business name'], ['Number to call back', '+91 ••••• ••118']],
+      checks: [['authority', 'Business and owner', 'Call the number back and match the proof with the public name.'], ['facts', 'Number, places and services', 'The towns and services are what they actually offer.'], ['work', 'Work and permission', 'Every picture is their own or licensed, and the people shown agreed. Pairs need side-by-side permission.'], ['price', 'Prices and packages', 'Units make sense, packages match the range, travel is stated.'], ['links', 'Links and tags', 'External links open what they claim. Only allowed tags.']],
+      duplicate: ['Komal Bridal Studio', 'An application with the same number, withdrawn on 3 October.'],
+    },
+    'AP-DEMO-311': {
+      intro: 'Wedding and event photography from Alibag.',
+      offers: [['Wedding Photography', '₹15,000–40,000 per event', 'Alibag, Pen, Murud']],
+      work: [['Wedding, November', 'Own work. The couple agreed.'], ['Sangeet evening', 'Own work. The family agreed.']],
+      evidence: [['Proof of the business', 'A dated client invoice with the business name'], ['Number to call back', '+91 ••••• ••904']],
+      checks: [['authority', 'Business and owner', 'Call the number back and match the proof with the public name.'], ['facts', 'Number, places and services', 'The towns and services are what they actually offer.'], ['work', 'Work and permission', 'Every picture is their own or licensed, and the people shown agreed.'], ['price', 'Prices and packages', 'Units make sense, packages match the range, travel is stated.']],
+    },
+    'AP-DEMO-320': {
+      checks: [['facts', 'Places and services', 'They can really take bookings in Pali.'], ['price', 'Travel terms', 'The charge is stated clearly enough for a customer.']],
+    },
+  };
+
+  /* ---------- appeal of a rejection ---------- */
+  if (app.kind === 'appeal') {
+    const render = () => {
+      const r = rec();
+      const blocked = me.name === app.first;
+      main.innerHTML = `${back}
+        <header class="page-head"><h1>${app.business}</h1><p>Appeal of a rejection. ${S.ref(id)}, received ${app.sent}.</p></header>
+        <div class="flow">
+          <div class="stack">
+            <section><h2>First decision</h2><dl class="spec section-gap"><div><dt>Decided by</dt><dd>${app.first}, 20 December</dd></div><div><dt>Outcome</dt><dd>Rejected</dd></div><div><dt>Reason</dt><dd>The name on the proof did not match the public name.</dd></div></dl></section>
+            <section><h2>What the applicant says</h2><p class="note-box section-gap">“The licence is in my father’s name. I have added a letter and a recent bill in the business name.”</p></section>
+            <section class="private"><h3>New evidence</h3><ul class="rows"><li><span class="name">Letter from the licence holder</span><span class="sub">Private. Opening it is recorded.</span><span class="end"><button type="button" class="btn btn-sm" data-evidence="Letter from the licence holder">View</button></span></li></ul></section>
+          </div>
+          <aside class="panel" aria-label="Decision"><h3>Appeal decision</h3>
+            ${r.decision ? `<p>${S.tag(r.decision, 'good')}</p><p class="small">${esc(r.by)}: ${esc(r.reason)}</p><p class="small muted">The applicant is told the outcome and a safe explanation.</p>`
+    : blocked ? '<p>You made the first decision, so another reviewer must decide this.</p><a class="btn" href="queue.html">Back to the queue</a>'
+      : '<button type="button" class="btn btn-gold" data-appeal="Rejection overturned">Overturn and approve review</button><button type="button" class="btn" data-appeal="Rejection upheld">Uphold the rejection</button><p class="small muted">The first decision stays on record either way.</p>'}
+          </aside></div>`;
+    };
+    main.addEventListener('click', (e) => {
+      const d = e.target.closest('[data-appeal]');
+      const view = e.target.closest('[data-evidence]');
+      if (view) { S.audit(`Viewed evidence for ${id}`); F.dialog('evidence', view.dataset.evidence, '<div class="ph" style="height:220px"><b>Private document</b><small>Placeholder. No real document exists.</small></div><p class="small muted">Viewing is recorded. There is no download here.</p>'); }
+      if (d) S.decide({ title: d.textContent.trim(), detail: 'Reason the applicant will read', confirm: 'Record decision', onDone: (_, text) => { save({ decision: d.dataset.appeal, by: me.name, reason: text }); S.audit(`${d.dataset.appeal} on appeal ${id}`); render(); } });
+    });
+    render();
+    return;
+  }
+
+  const info = DATA[id];
+
+  /* ---------- the decision panel, shared by new, founder and change reviews ---------- */
+  const myChecks = () => (rec().checks || {})[me.name] || {};
+  const outstanding = () => {
+    const r = rec();
+    const missing = info.checks.filter(([key]) => myChecks()[key] !== 'pass').map(([, title]) => title);
+    if (info.duplicate && !r.duplicate) missing.push('the possible duplicate');
+    return missing;
+  };
+
+  const panel = () => {
+    const r = rec();
+    const founder = app.kind === 'founder';
+    const slots = founder && !r.decision ? '<p class="small muted">Two independent reviews are required. Each reviewer sees only their own checks until the decision is complete.</p>' : '';
+    if (r.decision) {
+      const after = r.decision === 'Approved'
+        ? (app.kind === 'change' ? 'The change is live. The 6 verified people who asked for this get one alert each. No enquiry is made for them.' : 'Nothing is public yet. The owner adds a second sign-in step and presses Publish my page. The free month starts then.')
+        : r.decision === 'Changes requested' ? 'The applicant sees your notes. Their resubmission comes back as a new version.'
+          : 'The applicant sees your reason and can appeal to a different reviewer.';
+      return `<h3>Decision</h3><p>${S.tag(r.decision, 'good')}</p>${slots}<p class="small">${esc(r.by)}${r.reason ? `: ${esc(r.reason)}` : ''}</p><p class="small muted">${after}</p><a class="btn" href="queue.html">Back to the queue</a>`;
+    }
+    if (founder && r.first === me.name) {
+      const other = me.name === 'Sameer Desai' ? 'priya' : 'sameer';
+      const otherName = other === 'priya' ? 'Priya Naik' : 'Sameer Desai';
+      return `<h3>Decision</h3>${slots}<p>Your approval is recorded. A second, different reviewer must also approve.</p><a class="btn btn-gold" href="review.html?id=${id}&as=${other}">Preview: continue as ${otherName}</a>`;
+    }
+    return `<h3>Decision</h3>${slots}<p class="small muted">Assigned to you. ${app.kind === 'change' ? 'The approved page stays live until you decide.' : 'The application is frozen while you look.'}</p>
+      <button type="button" class="btn btn-gold" data-approve>Approve</button><button type="button" class="btn" data-changes>Ask for changes</button><button type="button" class="btn btn-quiet" data-reject>Reject</button>
+      <p class="msg" role="alert" data-msg></p>`;
+  };
+
+  const checks = () => `<section><h2>Checks</h2>${app.kind === 'founder' ? '<p class="small muted" style="margin-top:6px">Each reviewer records their own. You do not see the other’s answers.</p>' : ''}<div class="section-gap">${info.checks.map(([key, title, text]) => `<div class="check-row"><h3 id="c-${key}">${title}</h3><p>${text}</p>
+    <div class="choices" role="radiogroup" aria-labelledby="c-${key}">${[['pass', 'Passes'], ['change', 'Needs a change']].map(([v, label]) => `<label><input type="radio" name="${key}" value="${v}" ${myChecks()[key] === v ? 'checked' : ''} ${rec().decision || rec().first === me.name ? 'disabled' : ''}>${label}</label>`).join('')}</div></div>`).join('')}</div></section>`;
+
+  const snapshot = () => app.kind === 'change'
+    ? `<section><h2>What changes</h2><p class="small muted" style="margin:6px 0 10px">Everything not listed here stays as approved on 1 December.</p><div class="diff">
+        <div><strong>Towns for Wedding Photography</strong><span class="was"><i>Now public:</i> Mangaon, Roha</span><span class="now"><i>Proposed:</i> Mangaon, Roha, Pali (Sudhagad)</span></div>
+        <div><strong>Travel to Pali</strong><span class="was"><i>Now public:</i> Not stated</span><span class="now"><i>Proposed:</i> Added to the quote, agreed before booking</span></div></div>
+        <p class="note-box section-gap">Came from coverage invitation EX-DEMO-6. The studio confirmed it can take bookings there.</p></section>`
+    : `<section><h2>What will be public</h2><p class="section-gap">${info.intro}</p>
+        <ul class="rows">${info.offers.map(([name, price, towns]) => `<li><span class="name">${name}</span><span class="sub">${towns}</span><span class="end">${price}</span></li>`).join('')}</ul></section>
+      <section><h2>Work</h2><ul class="rows section-gap">${info.work.map(([title, rights]) => `<li><span class="name">${title}</span><span class="sub">${rights} Sample image needed.</span><span class="end"><button type="button" class="btn btn-sm" data-look="${title}">Look</button></span></li>`).join('')}</ul></section>
+      <section class="private"><h3>Private evidence</h3><p class="small muted">Never shown publicly. Each view is recorded.</p><ul class="rows">${info.evidence.map(([title, text]) => `<li><span class="name">${title}</span><span class="sub">${text}</span><span class="end"><button type="button" class="btn btn-sm" data-evidence="${title}">View</button></span></li>`).join('')}</ul></section>`;
+
+  const duplicate = () => !info.duplicate ? '' : `<section><h2>Possible duplicate</h2><div class="check-row section-gap"><h3 id="dup">${info.duplicate[0]}</h3><p>${info.duplicate[1]} A business gets one free month in its lifetime.</p>
+    <div class="choices" role="radiogroup" aria-labelledby="dup">${[['same', 'Same business'], ['other', 'A different business']].map(([v, label]) => `<label><input type="radio" name="duplicate" value="${v}" ${rec().duplicate === v ? 'checked' : ''} ${rec().decision ? 'disabled' : ''}>${label}</label>`).join('')}</div></div>
+    ${rec().duplicate === 'same' ? '<p class="note-box">The records are linked. It had no published page, so the free month is still unused.</p>' : ''}</section>`;
+
+  const render = () => {
+    const y = window.scrollY;
+    main.innerHTML = `${back}
+      <header class="page-head"><h1>${app.business}</h1><p>${app.type}, ${app.town}. ${S.ref(id)}, sent ${app.sent}.</p></header>
+      <div class="flow">
+        <div class="stack" style="gap:34px">${snapshot()}${duplicate()}${checks()}</div>
+        <aside class="panel" aria-label="Decision">${panel()}</aside>
+      </div>`;
+    window.scrollTo(0, y);
+  };
+
+  const finish = (decision, reason) => {
+    save({ decision, reason, by: app.kind === 'founder' && decision === 'Approved' ? `${rec().first} and ${me.name}` : me.name });
+    S.audit(`${decision}: ${id} ${app.business}`);
+    render();
+  };
+
+  main.addEventListener('change', (e) => {
+    if (e.target.name === 'duplicate') { save({ duplicate: e.target.value }); render(); }
+    else if (info.checks.some(([key]) => key === e.target.name)) save({ checks: { ...rec().checks, [me.name]: { ...myChecks(), [e.target.name]: e.target.value } } });
+  });
+
+  main.addEventListener('click', (e) => {
+    const view = e.target.closest('[data-evidence]');
+    const look = e.target.closest('[data-look]');
+    if (view) { S.audit(`Viewed evidence for ${id}`); F.dialog('evidence', view.dataset.evidence, '<div class="ph" style="height:220px"><b>Private document</b><small>Placeholder. No real document exists.</small></div><p class="small muted">Viewing is recorded. There is no download here.</p>'); }
+    if (look) F.dialog('work', look.dataset.look, '<div class="ph" style="height:260px"><b>Portfolio picture</b><small>Sample image needed</small></div><p class="small muted">Location data is removed from every upload.</p>');
+
+    if (e.target.closest('[data-approve]')) {
+      const missing = outstanding();
+      if (missing.length) { main.querySelector('[data-msg]').textContent = `Before approving, settle: ${missing.join(', ').toLowerCase()}.`; return; }
+      S.stepUp({ title: `Approve ${app.business}?`, body: app.kind === 'founder' ? '<p>Both reviewers must approve before the creator can publish. This decision alone publishes nothing.</p>' : app.kind === 'change' ? '<p>The new version replaces the public one.</p>' : '<p>The owner can then publish. Approval alone publishes nothing.</p>',
+        confirm: 'Confirm and approve', onDone: () => {
+          if (rec().decision || rec().first === me.name) { render(); return; }
+          if (app.kind === 'founder' && !rec().first) { save({ first: me.name }); S.audit(`First approval: ${id} ${app.business}`); render(); return; }
+          if (app.kind === 'founder') save({ second: me.name });
+          finish('Approved', '');
+        } });
+    }
+    if (e.target.closest('[data-changes]')) S.decide({ title: 'Ask for changes', intro: '<p>The applicant reads this. Say which field and what is needed.</p>', detail: 'What they should change', confirm: 'Send back', onDone: (_, text) => finish('Changes requested', text) });
+    if (e.target.closest('[data-reject]')) S.decide({ title: 'Reject', reasons: ['Cannot confirm they run the business', 'Work is not theirs', 'Permission is missing', 'Impersonation or fraud'], detail: 'Explanation the applicant will read', confirm: 'Reject', onDone: (reason, text) => finish('Rejected', `${reason}. ${text}`) });
+  });
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Payment stand-in, FrameSetu design review</title>
+<link rel="stylesheet" href="../phase-4/assets/ui.css">
+<link rel="stylesheet" href="../phase-5/assets/p5.css">
+<link rel="stylesheet" href="assets/p6.css">
+</head>
+<body>
+<main id="main" class="wrap" style="max-width:520px;padding-top:32px"></main>
+<script src="../phase-4/assets/data.js"></script>
+<script src="../phase-4/assets/ui.js"></script>
+<script src="../phase-5/assets/p5.js"></script>
+<script src="assets/p6.js"></script>
+<script>
+(() => {
+  const F = window.FS;
+  const S = window.FS5;
+  const C = window.FS6;
+  const main = document.getElementById('main');
+  const expired = F.params.get('from') === 'expired';
+
+  // deliberately not styled as FrameSetu and with no card or bank fields
+  main.innerHTML = `
+    <section class="hosted" aria-label="Stand-in for the payment provider">
+      <h1 style="font-size:28px;color:inherit">Payment page stand-in</h1>
+      <p>In the live site this is Razorpay’s own page. This preview has no card or bank fields, takes no money and contacts nobody.</p>
+      <dl class="spec" style="border-color:#c9c6bd">
+        <div style="border-color:#c9c6bd"><dt style="color:#4a504f">Order</dt><dd>order_DEMO_5521</dd></div>
+        <div style="border-color:#c9c6bd"><dt style="color:#4a504f">For</dt><dd>One month, ${C.esc(C.biz.short)}</dd></div>
+        <div style="border-color:#c9c6bd"><dt style="color:#4a504f">Total</dt><dd><strong>${C.money(C.plan.total)}</strong></dd></div></dl>
+      <h2 style="font-size:20px">Choose what happens</h2>
+      <button type="button" class="btn btn-gold" data-go="receipt">The payment succeeds</button>
+      <button type="button" class="btn" data-go="failed">The bank declines it</button>
+      <button type="button" class="btn" data-go="checking">Money leaves, not yet confirmed</button>
+      <button type="button" class="btn" data-go="closed">Close without paying</button>
+    </section>
+    <div class="toast" role="status"></div>`;
+
+  main.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-go]');
+    if (!t) return;
+    const kind = t.dataset.go;
+    if (kind === 'receipt') {
+      const me = C.me();
+      const next = expired ? { from: '2 January 2027, 11:00 IST', to: '2 February 2027, 11:00 IST' } : me.fresh ? { from: '26 January 2027, 14:10 IST', to: '26 February 2027, 14:10 IST' } : { from: '1 January 2027, 10:00 IST', to: '1 February 2027, 10:00 IST' };
+      S.store.set('fs-p6-paid', { ref: 'pay_DEMO_7K2', order: 'order_DEMO_5521', at: expired ? '2 January 2027, 11:00 IST' : '26 December 2026, 15:20 IST', started: expired, ...next });
+    }
+    location.replace(`billing.html?state=${kind}`);
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Your request, FrameSetu design review</title>
+<link rel="stylesheet" href="../phase-4/assets/ui.css">
+<link rel="stylesheet" href="assets/p5.css">
+</head>
+<body>
+<main id="main" class="wrap"></main>
+<script src="../phase-4/assets/data.js"></script>
+<script src="../phase-4/assets/ui.js"></script>
+<script src="assets/p5.js"></script>
+<script>
+(() => {
+  const F = window.FS;
+  const S = window.FS5;
+  const { esc, service } = F;
+  S.boot({});
+  const e = S.enquiry(F.params.get('ref'));
+  const state = F.params.get('state') || '';
+  const user = S.account();
+  const main = document.getElementById('main');
+  const names = { one: (n) => (n === 1 ? '1 quote' : `${n} quotes`) };
+
+  const closed = () => {
+    main.innerHTML = `<header class="page-head"><h1>This page has closed</h1><p>For your safety it closed after 30 minutes without activity. No details are shown until you verify again.</p></header>
+      <div class="btn-row"><a class="btn btn-gold" href="track.html?ref=${e.ref}">Verify again</a></div>`;
+  };
+
+  const booking = (r) => `<p><strong>${F.inr(r.total)}</strong> total${r.advance ? `, ${F.inr(r.advance)} advance` : ', advance not stated'}, as reported by the creator.</p>`;
+
+  const reply = (r) => {
+    const c = F.creator(r.id);
+    const now = state === 'delayed' && r.id === e.recipients.at(-1).id ? 'delayed' : S.liveStatus(e.ref, r);
+    const q = r.quote && S.quotes[r.quote];
+    const answer = S.note('booking')[`${e.ref}:${r.id}`];
+    const preferred = q && S.note('preferred')[e.ref] === q.id;
+    if (now === 'withdrawn') return `<li class="reply" id="r-${r.id}"><div class="reply-head"><h3>${esc(c.name)}</h3>${S.status(now)}</div>
+      <p class="small">You stopped sharing on 26 December. They can no longer see your name or number in FrameSetu. Details they already copied cannot be recalled.${r.status === 'booked' || r.status === 'reported' ? ' This did not cancel a booking.' : ''}</p></li>`;
+    const actions = [
+      now === 'reported' ? `<a class="btn btn-gold btn-sm" href="booking.html?ref=${e.ref}&creator=${r.id}">Check this booking</a>` : '',
+      now === 'booked' ? `<a class="btn btn-sm" href="booking.html?ref=${e.ref}&creator=${r.id}">Booking details</a>` : '',
+      now === 'completed' ? `<a class="btn btn-gold btn-sm" href="review.html?ref=${e.ref}">Confirm the work and review</a>` : '',
+      q ? `<a class="btn btn-sm" href="quote.html?id=${q.id}">View quote</a>` : '',
+      `<button type="button" class="btn btn-quiet btn-sm" data-contact="${r.id}">Contact</button>`,
+    ].join('');
+    return `<li class="reply" id="r-${r.id}">
+      <div class="reply-head"><h3><a href="../phase-4/creator.html?id=${r.id}&service=${r.service}">${esc(c.name)}</a></h3>${S.status(now)}</div>
+      <p class="small muted">${service(r.service).name}</p>
+      ${r.message ? `<blockquote lang="${/[ऀ-ॿ]/.test(r.message) ? 'mr' : 'en'}">${esc(r.message)}</blockquote>` : ''}
+      ${now === 'delayed' ? '<p class="small">Saved and visible in their dashboard. Our text message to them has not gone through yet.</p>' : ''}
+      ${q && !['reported', 'booked', 'completed'].includes(now) ? `<p><strong>${F.inr(q.total)}</strong> total, valid until ${q.expires}.${preferred ? ' <span class="status good">Your preferred quote</span>' : ''}</p>` : ''}
+      ${['reported', 'booked', 'completed'].includes(now) ? booking(r) : ''}
+      ${now === 'booked' ? `<p class="small">${answer ? answer.text : r.answer}</p>` : ''}
+      ${now === 'completed' ? `<p class="small">${r.answer}</p>` : ''}
+      ${now === 'question' ? `<form class="form" data-answer="${r.id}"><label class="field">Your answer to ${esc(c.name)}<textarea name="text" maxlength="600"></textarea></label><p class="msg" role="alert"></p><button type="submit" class="btn btn-gold btn-sm" style="justify-self:start">Send answer</button></form>` : ''}
+      <div class="btn-row">${actions}</div>
+      <p><button type="button" class="link small" data-withdraw="${r.id}">Stop sharing with them</button> <button type="button" class="link small" data-report="${esc(c.name)}" style="margin-left:16px">Report a problem</button></p>
+    </li>`;
+  };
+
+  const render = () => {
+    const live = e.recipients.map((r) => [r, S.liveStatus(e.ref, r)]);
+    const quoted = live.filter(([r, s]) => r.quote && s !== 'withdrawn');
+    const waitingOnYou = live.filter(([, s]) => s === 'reported' || s === 'question');
+    const allGone = live.every(([, s]) => s === 'withdrawn');
+    main.innerHTML = `
+      ${user ? '<p style="padding-top:8px"><a class="link" href="my-enquiries.html">Back to My enquiries</a></p>' : ''}
+      <header class="page-head"><h1>${esc(e.title)}</h1><p>Reference ${e.ref}. Sent ${e.sent}.</p></header>
+      ${user ? '' : `<div class="banner" style="margin-bottom:16px"><p class="small">You are viewing this one request as a guest. It closes after 30 minutes without activity.</p><div class="btn-row"><a class="btn btn-sm" href="signin.html?intent=save&ref=${e.ref}">Save to an account</a><button type="button" class="btn btn-quiet btn-sm" data-close-page>Close my request</button></div></div>`}
+      ${waitingOnYou.map(([r, s]) => `<div class="banner act" style="margin-bottom:12px"><h2>${F.creator(r.id).name} ${s === 'reported' ? 'says you booked them' : 'asked you a question'}</h2><p class="small">${s === 'reported' ? 'Nothing is confirmed until you answer.' : 'They may wait for your answer before quoting.'}</p><a class="btn btn-gold btn-sm" href="${s === 'reported' ? `booking.html?ref=${e.ref}&creator=${r.id}` : `#r-${r.id}`}">${s === 'reported' ? 'Check the booking' : 'Answer'}</a></div>`).join('')}
+      <div class="flow block" style="padding-top:20px">
+        <section class="stack" aria-labelledby="replies">
+          <div class="block-head"><h2 id="replies">Creators</h2>${quoted.length > 1 ? `<a class="btn btn-sm" href="compare-quotes.html?ref=${e.ref}">Compare ${names.one(quoted.length)}</a>` : ''}</div>
+          <ul>${e.recipients.map(reply).join('')}</ul>
+          <h2 style="margin:28px 0 8px">History</h2>
+          <ul class="history">${e.history.map(([when, what]) => `<li><time>${when}</time><span>${esc(what)}</span></li>`).join('')}</ul>
+        </section>
+        <aside class="panel">
+          <h3>Your request</h3>
+          <dl class="spec"><div><dt>Occasion</dt><dd>${esc(e.occasion || 'Course')}</dd></div><div><dt>Town</dt><dd>${esc(e.town)}</dd></div><div><dt>Date</dt><dd>${esc(e.date)}</dd></div><div><dt>Budget</dt><dd>${esc(e.budget)}</dd></div></dl>
+          <label class="check"><input type="checkbox" data-reminders ${S.note('reminders')[e.ref] ?? e.reminders ? 'checked' : ''}>Remind me about open items on days 2, 7 and 15</label>
+          <p class="small muted">Creators see only their own part of this request.</p>
+          <button type="button" class="btn btn-quiet" data-support="1">Ask for help</button>
+          ${allGone ? '<p class="small">You have stopped sharing with everyone on this request.</p>' : '<button type="button" class="link small" data-withdraw="all">Withdraw the whole request</button>'}
+        </aside>
+      </div>`;
+  };
+
+  const confirmWithdraw = (target) => {
+    const all = target === 'all';
+    const c = all ? null : F.creator(target);
+    const el = F.dialog('withdraw', all ? 'Withdraw this request?' : `Stop sharing with ${esc(c.name)}?`, `
+      <p>${all ? 'Every creator on it' : 'They'} will no longer see your name or number in FrameSetu and will be asked to stop contacting you.</p>
+      <ul class="ticks"><li>Details already copied cannot be recalled.</li><li>This does not cancel a booking you have agreed. Cancel that separately.</li>${all ? '' : '<li>Your other creators are not affected.</li>'}</ul>`,
+    `<button type="button" class="btn btn-quiet" data-close>Keep sharing</button><button type="button" class="btn btn-gold" data-confirm>${all ? 'Withdraw request' : 'Stop sharing'}</button>`);
+    el.querySelector('[data-confirm]').addEventListener('click', () => {
+      (all ? e.recipients.map((r) => r.id) : [target]).forEach((id) => S.setNote('withdrawn', `${e.ref}:${id}`, true));
+      el.close();
+      render();
+      F.toast(all ? 'Request withdrawn.' : `Sharing with ${c.name} stopped.`);
+    });
+  };
+
+  if (state === 'expired') { closed(); return; }
+  if (state === 'withdrawn') S.setNote('withdrawn', `${e.ref}:${e.recipients.at(-1).id}`, true);
+  render();
+
+  main.addEventListener('click', (ev) => {
+    const t = ev.target.closest('[data-withdraw],[data-contact],[data-close-page]');
+    if (!t) return;
+    if (t.dataset.withdraw) confirmWithdraw(t.dataset.withdraw);
+    if (t.dataset.contact) S.openContact(t.dataset.contact);
+    if (t.hasAttribute('data-close-page')) location.href = 'track.html?state=signedout';
+  });
+  main.addEventListener('change', (ev) => {
+    if (!ev.target.hasAttribute('data-reminders')) return;
+    S.setNote('reminders', e.ref, ev.target.checked);
+    F.toast(ev.target.checked ? 'Reminders on for this request.' : 'Reminders off. Your request stays open.');
+  });
+  main.addEventListener('submit', (ev) => {
+    const form = ev.target.closest('[data-answer]');
+    if (!form) return;
+    ev.preventDefault();
+    const text = form.elements.text.value.trim();
+    if (!text) { form.querySelector('.msg').textContent = 'Write an answer first.'; return; }
+    form.innerHTML = `<blockquote>You: ${esc(text)}</blockquote><p class="small muted" role="status">Shown to this creator only. (Design preview: nothing was sent.)</p>`;
+  });
+  if (F.params.get('open') === 'withdraw') confirmWithdraw(F.params.get('who') || e.recipients[0].id);
+  if (F.params.get('open') === 'report') S.openReport(F.creator(e.recipients[0].id).name);
+  if (F.params.get('open') === 'support') S.openSupport();
+})();
+</script>
+</body>
+</html>

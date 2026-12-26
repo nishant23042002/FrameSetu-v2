@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Account settings, FrameSetu design review</title>
+<link rel="stylesheet" href="../phase-4/assets/ui.css">
+<link rel="stylesheet" href="assets/p5.css">
+</head>
+<body>
+<main id="main" class="wrap"></main>
+<script src="../phase-4/assets/data.js"></script>
+<script src="../phase-4/assets/ui.js"></script>
+<script src="assets/p5.js"></script>
+<script>
+(() => {
+  const F = window.FS;
+  const S = window.FS5;
+  const { esc } = F;
+  S.boot({});
+  const user = S.account();
+  const main = document.getElementById('main');
+  const head = '<header class="page-head"><h1>Settings</h1><p>Your details, what we message you about and your privacy requests.</p></header>';
+  if (!user) { main.innerHTML = `${head}${S.signInWall('settings.html', 'your settings')}`; return; }
+
+  const message = (key, title, text, on) => `<label class="check consent"><input type="checkbox" data-pref="${key}" ${S.note('prefs')[key] ?? on ? 'checked' : ''}><span>${title}<br><span class="small muted">${text}</span></span></label>`;
+
+  const shared = S.sharing();
+  const reminding = S.linkedRefs().some((ref) => S.note('reminders')[ref] ?? S.enquiry(ref).reminders);
+
+  main.innerHTML = `${head}${S.accountTabs('settings.html')}
+    <div class="form narrow">
+      <form class="group" style="border:0;padding:0" data-profile>
+        <h2>Your details</h2>
+        <label class="field"><span>Name <span class="opt">(optional)</span></span><input name="name" value="${esc(user.name === 'there' ? '' : user.name)}" autocomplete="name"></label>
+        <button type="submit" class="btn" style="justify-self:start">Save name</button>
+        <p>Verified mobile ${user.phone} <a class="link" style="margin-left:12px" href="security.html#number">Change number</a></p>
+      </form>
+      <fieldset class="group"><legend>Messages</legend>
+        <p class="small muted">Updates about an open request, such as a new quote or a reported booking, are sent while it is open. Withdraw the request to stop them.</p>
+        ${message('reminders', 'Reminders on days 2, 7 and 15', 'Turning this off stops reminders for every linked request.', reminding)}
+        ${message('reviews', 'Review invitations', 'One invitation after completed work.', true)}
+        ${message('area', 'Area alerts', 'When a service you asked for reaches your town.', false)}
+        ${message('news', 'News and offers', 'Off unless you turn it on.', false)}
+      </fieldset>
+      <section class="group"><h2>Who has your details</h2>
+        ${shared.length ? `<ul class="rows">${shared.map(({ e, list }) => `<li><a class="name" href="enquiry.html?ref=${e.ref}">${esc(e.title)}</a><span class="sub">${list.map((r) => esc(F.creator(r.id).name)).join(', ')}</span><span class="end">Manage</span></li>`).join('')}</ul>` : '<p class="small muted">No request in your account is sharing your details now.</p>'}
+        <p class="small muted">Requests you keep as a guest are not listed here.</p>
+      </section>
+      <section class="group"><h2>Privacy requests</h2>
+        <p class="small muted">We check it is you with a fresh code before acting.</p>
+        <div class="btn-row"><button type="button" class="btn" data-privacy="copy">Ask for a copy of my data</button><button type="button" class="btn" data-privacy="delete">Ask for deletion</button></div>
+      </section>
+      <section class="group"><h2>Close account</h2>
+        <p class="small muted">Closing does not cancel a booking.</p>
+        <button type="button" class="btn btn-quiet" style="justify-self:start" data-closing>Close my account</button>
+      </section>
+    </div>`;
+
+  // a sensitive action: explain, verify afresh, then record
+  const verified = (title, intro, action, done) => {
+    const el = F.dialog('sensitive', title, `${intro}<button type="button" class="btn btn-gold" data-start>${action}</button>`);
+    el.querySelector('[data-start]').addEventListener('click', () => {
+      const host = el.querySelector('.dlg-body');
+      S.otp(host, { phone: user.phone, purpose: 'confirm this request', action: 'Verify and continue', onDone: () => { host.innerHTML = done(el); } });
+    });
+    return el;
+  };
+
+  main.addEventListener('submit', (e) => {
+    e.preventDefault();
+    S.store.set('fs-p5-account', { ...user, name: e.target.elements.name.value.trim() || 'there' });
+    F.toast('Name saved.');
+  });
+  main.addEventListener('change', (e) => {
+    if (!e.target.dataset.pref) return;
+    S.setNote('prefs', e.target.dataset.pref, e.target.checked);
+    if (e.target.dataset.pref === 'reminders' && !e.target.checked) S.linkedRefs().forEach((ref) => S.setNote('reminders', ref, false));
+    F.toast('Saved.');
+  });
+  const closing = () => {
+    let stop = false;
+    const el = verified('Close your account?', `<ul class="ticks"><li>Saved creators and account-only details are removed.</li><li>Requests are unlinked from the account. You can still open an active one as a guest with a code.</li><li>Bookings are not cancelled.</li><li>Some records must be kept for a time by law.</li></ul>
+      <label class="check"><input type="checkbox" data-stop>Also stop sharing with creators on open requests</label>`, 'Verify to close',
+    () => { S.signOut(); return `<p role="status">Your closure request is recorded and you are signed out.${stop ? ' Sharing on open requests is being withdrawn.' : ''} (Design preview: nothing was changed.)</p><a class="btn" href="track.html">Track an enquiry</a>`; });
+    el.querySelector('[data-stop]').addEventListener('change', (e) => { stop = e.target.checked; });
+  };
+  main.addEventListener('click', (e) => {
+    const kind = e.target.closest('[data-privacy]')?.dataset.privacy;
+    if (kind === 'copy') verified('A copy of your data', '<p>We prepare what we hold about your account and linked requests. It is shared only after verification.</p>', 'Verify to ask', () => '<p role="status">Request received, reference PR-DEMO-12. We will tell you when it is ready. (Design preview.)</p>');
+    if (kind === 'delete') verified('Ask for deletion', '<p>We remove what we no longer need to keep. Bookings are not cancelled, and some records must be kept by law.</p>', 'Verify to ask', () => '<p role="status">Request received, reference PR-DEMO-13. (Design preview.)</p>');
+    if (e.target.closest('[data-closing]')) closing();
+  });
+  if (F.params.get('open') === 'close') closing();
+})();
+</script>
+</body>
+</html>

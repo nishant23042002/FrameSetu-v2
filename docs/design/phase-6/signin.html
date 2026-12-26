@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Creator sign in, FrameSetu design review</title>
+<link rel="stylesheet" href="../phase-4/assets/ui.css">
+<link rel="stylesheet" href="../phase-5/assets/p5.css">
+<link rel="stylesheet" href="assets/p6.css">
+</head>
+<body>
+<main id="main" class="wrap"></main>
+<script src="../phase-4/assets/data.js"></script>
+<script src="../phase-4/assets/ui.js"></script>
+<script src="../phase-5/assets/p5.js"></script>
+<script src="assets/p6.js"></script>
+<script>
+(() => {
+  const F = window.FS;
+  const S = window.FS5;
+  const C = window.FS6;
+  const state = F.params.get('state') || '';
+  const returning = F.params.get('returning') === '1';
+  C.boot({ area: 'apply' });
+  const main = document.getElementById('main');
+  const head = (h, p) => `<header class="page-head"><h1>${h}</h1>${p ? `<p>${p}</p>` : ''}</header>`;
+
+  /* ---------- a device that has not passed the second check ---------- */
+  if (state === 'newdevice') {
+    main.innerHTML = `${head('Confirm this device', 'Your number is verified. Because this device is new, one more check is needed before any customer details appear.')}
+      <div class="narrow stack">
+        <button type="button" class="btn btn-gold" data-ok>Use your passkey</button>
+        <form class="form group" novalidate data-code>
+          <label class="field">Or a code from your authenticator app<input class="otp" inputmode="numeric" maxlength="6" name="code" aria-describedby="code-msg"></label>
+          <p class="msg" id="code-msg" role="alert"></p>
+          <button type="submit" class="btn">Confirm</button>
+        </form>
+        <label class="check"><input type="checkbox" name="remember">Remember this device. Only tick this if nobody else uses it.</label>
+        <p class="small muted">A second text message cannot be used for this. In this preview any six digits work.</p>
+        <p><a class="link" href="signin.html?state=recover">I have lost my passkey and authenticator</a></p>
+        <p><a class="link" href="signin.html?state=signedout">Sign out instead</a></p>
+      </div>`;
+    const done = () => { C.setMe(C.SAMPLE); location.href = 'dashboard.html'; };
+    main.querySelector('[data-ok]').addEventListener('click', done);
+    main.querySelector('[data-code]').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const value = e.target.code.value.trim();
+      if (!/^\d{6}$/.test(value)) { e.target.querySelector('.msg').textContent = 'Enter the six digits shown in your app.'; e.target.code.setAttribute('aria-invalid', 'true'); e.target.code.focus(); return; }
+      done();
+    });
+    return;
+  }
+
+  /* ---------- setting up the second sign-in step ---------- */
+  if (state === 'enrol') {
+    const back = F.params.get('next') === 'status' ? 'status.html?state=approved&factor=1' : 'account.html?factor=1';
+    main.innerHTML = `${head('Add a second sign-in step', 'It protects your customers’ names and numbers if someone gets your phone number. You need one before your page is published.')}
+      <div class="narrow stack">
+        <section class="offer"><h2 style="font-size:22px">Passkey <span class="tag">Easiest</span></h2><p>Uses the screen lock on your phone or computer. Nothing to type or remember.</p><button type="button" class="btn btn-gold" data-pass>Create a passkey</button></section>
+        <section class="offer"><h2 style="font-size:22px">Authenticator app</h2><p>Add this setup key to your app, then type the code it shows.</p><p class="ref" style="font-size:19px;overflow-wrap:anywhere">SAMPLE KEY, NOT REAL</p>
+          <form class="form" novalidate><label class="field">Six-digit code<input class="otp" inputmode="numeric" maxlength="6" name="code" aria-describedby="code-msg"></label><p class="msg" id="code-msg" role="alert"></p><button type="submit" class="btn">Confirm the app</button></form></section>
+        <p class="note-box">A second text message does not count as a second step.</p>
+      </div>`;
+    const done = () => { S.store.set('fs-p6-factor', true); location.href = back; };
+    main.querySelector('[data-pass]').addEventListener('click', done);
+    main.querySelector('form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!/^\d{6}$/.test(e.target.code.value.trim())) { e.target.querySelector('.msg').textContent = 'Enter the six digits shown in your app.'; return; }
+      done();
+    });
+    return;
+  }
+
+  if (state === 'recover') {
+    main.innerHTML = `${head('Recover your account', 'A text message alone cannot replace a lost passkey or authenticator. A person has to check that the business is yours.')}
+      <div class="narrow stack">
+        <ul class="ticks"><li>A reviewer asks for proof that you run the business</li><li>A second reviewer approves the change</li><li>All devices are signed out and you set up a new second step</li></ul>
+        <p class="note-box">Until then your page and your leads stay as they are. Customer details stay hidden on new devices.</p>
+        <button type="button" class="btn btn-gold" data-start>Start a recovery case</button>
+        <p role="status" data-status></p>
+        <p><a class="link" href="signin.html?state=newdevice">Back to the device check</a></p>
+      </div>`;
+    main.querySelector('[data-start]').addEventListener('click', (e) => { e.target.disabled = true; main.querySelector('[data-status]').textContent = 'Recovery case RC-DEMO-21 opened. We will use the contact you already verified.'; });
+    return;
+  }
+
+  if (state === 'signedout') {
+    main.innerHTML = `${head('You are signed out', 'Nothing from your account stays on this screen.')}<div class="btn-row"><a class="btn btn-gold" href="signin.html?returning=1">Sign in again</a><a class="btn" href="../phase-3/homepage.html">Public site</a></div>`;
+    return;
+  }
+
+  /* ---------- mobile number, then the code ---------- */
+  const next = () => {
+    if (returning) { C.setMe(C.SAMPLE); location.href = 'dashboard.html'; return; }
+    location.href = 'apply.html?step=1';
+  };
+  main.innerHTML = `${head(returning ? 'Creator sign in' : 'Create your creator account', returning ? 'Use the number you registered with.' : 'Start with your mobile number. This stays private and is how you sign in.')}
+    <div class="narrow" data-host></div>`;
+  const host = main.querySelector('[data-host]');
+  const code = (phone) => S.otp(host, { phone, purpose: returning ? 'sign in to your creator account' : 'create your creator account', onDone: next, onChange: ask });
+  const ask = () => {
+    host.innerHTML = `<form class="form" novalidate>
+      <label class="field">Mobile number<input name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" aria-describedby="phone-msg"></label>
+      <p class="msg" id="phone-msg" role="alert"></p>
+      <button type="submit" class="btn btn-gold">Send code</button>
+      <p class="small muted">In this preview use any ten digits. No message is sent.</p>
+      <p>${returning ? '<a class="link" href="signin.html">New here? Create an account</a>' : '<a class="link" href="signin.html?returning=1">Already registered? Sign in</a>'}</p>
+    </form>`;
+    host.querySelector('form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = e.target.phone;
+      const digits = input.value.replace(/\D/g, '');
+      if (digits.length !== 10) { host.querySelector('.msg').textContent = 'Enter a ten-digit mobile number.'; input.setAttribute('aria-invalid', 'true'); input.focus(); return; }
+      code(digits);
+    });
+  };
+  if (state === 'code') code('9800000210'); else ask();
+})();
+</script>
+</body>
+</html>

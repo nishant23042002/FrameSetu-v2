@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Billing and reconciliation, FrameSetu design review</title>
+<link rel="stylesheet" href="../phase-4/assets/ui.css">
+<link rel="stylesheet" href="../phase-5/assets/p5.css">
+<link rel="stylesheet" href="../phase-6/assets/p6.css">
+<link rel="stylesheet" href="assets/p7.css">
+</head>
+<body>
+<main id="main" class="wrap"></main>
+<script src="../phase-4/assets/data.js"></script>
+<script src="../phase-4/assets/ui.js"></script>
+<script src="../phase-5/assets/p5.js"></script>
+<script src="assets/p7.js"></script>
+<script src="assets/data7.js"></script>
+<script>
+(() => {
+  const F = window.FS;
+  const S = window.FS7;
+  const D = window.FS7D;
+  const { esc } = F;
+  const id = D.money[F.params.get('id')] ? F.params.get('id') : '';
+  const item = D.money[id];
+  if (!S.boot({ roles: ['finance'], active: 'finance.html', as: 'rohit', title: 'Billing' })) return;
+  const me = S.person();
+  const main = document.getElementById('main');
+
+  if (!item) {
+    const captures = [
+      ['pay_DEMO_7K4', 'Shree Ganesh', '₹1,178.82', '26 December, 15:21', 'Second charge'],
+      ['pay_DEMO_7K2', 'Shree Ganesh', '₹1,178.82', '26 December, 15:20', 'Month from 1 January'],
+      ['pay_DEMO_7K9', 'Aabha Studio', '₹1,000.00', '26 December, 12:05', 'Held'],
+      ['pay_DEMO_6P8', 'Mira & Co.', '₹1,178.82', '1 December, 09:12', 'Month to 1 January'],
+      ['pay_DEMO_5B7', 'Rang Tara Makeup', '₹1,178.82', '18 November, 18:40', 'Disputed'],
+    ];
+    main.innerHTML = `<header class="page-head"><h1>Payments and refunds</h1><p>Subscription money only. Customers never pay FrameSetu, and no enquiry or booking appears here.</p></header>
+      <div class="stack" style="gap:38px">
+        <section><h2>Needs a person</h2><div class="section-gap">${S.table(['Case', 'Kind', 'Amount', 'Waiting', 'State'], Object.entries(D.money).map(([key, m]) => {
+          const s = D.stateOf(key);
+          return [`<a class="main" href="finance.html?id=${key}">${m.title}</a><span class="sub">${S.join(m.on, S.ref(key))}</span>`, m.type, m.amount, m.waiting, S.tag(s.label, s.done ? 'good' : '')];
+        }), 'Payment cases')}</div></section>
+        <section><h2>Recent captures</h2><div class="section-gap">${S.table(['Payment', 'Amount', 'Received', 'Effect'], captures.map(([ref, who, amount, at, effect]) => [`<span class="main">${who}</span><span class="sub">${ref}</span>`, amount, at, effect]), 'Recent captured payments')}</div></section>
+        <section><h2>Daily check against the provider</h2>
+          <p class="note-box section-gap">Last run 26 December, 14:00 IST. Amounts, refunds and fees match, except one payment that is ₹178.82 short and is held. Settlement to the bank is tracked separately.</p>
+          <p style="margin-top:12px"><button type="button" class="btn btn-sm" data-demo="The check would run again against the payment provider. Nothing is contacted in this preview.">Run the check again</button></p></section>
+      </div>`;
+    return;
+  }
+
+  // ?state=approved draws a refund just after it has been sent
+  if (F.params.get('state') === 'approved' && !(S.note('finance')[id] || {}).label) S.setNote('finance', id, { step: 'sent', label: 'Sent to the provider', by: me.name });
+  const rec = () => S.note('finance')[id] || {};
+  const save = (changes) => S.setNote('finance', id, { ...rec(), ...changes });
+  const facts = (rows) => `<dl class="spec section-gap">${rows.map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join('')}</dl>`;
+  const section = (title, rows) => `<section><h2>${title}</h2>${facts(rows)}</section>`;
+  const note = (text) => `<section><p class="note-box">${text}</p></section>`;
+  const status = () => `<p>${S.tag(rec().label, rec().done ? 'good' : 'act')}</p>`;
+  const documents = (rows) => `<section><h2>Documents</h2><ul class="rows section-gap">${rows.map(([name, sub]) => `<li><span class="name">${name}</span><span class="sub">${sub}</span><span class="end"><button type="button" class="btn btn-sm" data-doc="${name}">View</button></span></li>`).join('')}</ul></section>`;
+
+  const VIEWS = {
+    'RF-DEMO-12': () => ({
+      lead: 'Shree Ganesh asked on 26 December: “I will not need the month.”',
+      body: section('The payment', [['Payment', 'pay_DEMO_7K2, order_DEMO_5521'], ['Provider says', 'Captured, not refunded'], ['Base and tax', '₹999.00 and ₹179.82 (example rate)'], ['Payment fee', '₹0.00'], ['Can be refunded', '₹1,178.82, reserved while this is open']])
+        + section('What changes', [['Month bought', '1 January 2027, 10:00 to 1 February 2027, 10:00 IST'], ['Started', 'No'], ['After the refund', 'That month is removed. The free month is untouched.']])
+        + documents([['Receipt', 'Issued at payment'], ['Invoice', 'Format waits for the accountant'], ['Credit note', 'Issued when the refund is processed']]),
+      panel: !rec().step ? '<p>A month that has not started is refunded in full on request.</p><button type="button" class="btn btn-gold" data-approve>Approve the full refund</button>'
+        : rec().step === 'sent' ? `${status()}<p class="small">Provider reference rfnd_DEMO_2H8. Sent is not the same as reaching the bank.</p><button type="button" class="btn btn-gold" data-check>Ask the provider for the result</button>`
+          : `${status()}<p class="small muted">The studio sees “Refunded”, the reference and the method it went back to. No arrival day is promised.</p>`,
+    }),
+    'RF-DEMO-10': () => ({
+      lead: 'The provider could not return Katha Films’ payment.',
+      body: section('The refund', [['Payment', 'pay_DEMO_6M3, ₹1,178.82'], ['Approved', '23 December by Sunil Rao, Finance'], ['Provider says', 'Failed: the receiving account is closed'], ['Retry key', 'Same key and same amount on every retry']])
+        + note('The cancelled month is not quietly used up. The case stays open until the money is returned or another lawful remedy is recorded.'),
+      panel: rec().step === 'resent' ? status() + '<p class="small muted">Watch for the provider’s answer before doing anything else.</p>'
+        : !rec().step ? '<p>Check what the provider holds before sending anything again.</p><button type="button" class="btn btn-gold" data-reconcile>Check with the provider</button>'
+          : `${status()}<p class="small">The provider confirms nothing was returned.</p><button type="button" class="btn btn-gold" data-resend>Send the refund again</button>`,
+    }),
+    'HD-DEMO-9': () => ({
+      lead: 'Money arrived for Aabha Studio, but not the amount ordered.',
+      body: section('What does not match', [['Ordered', '₹1,178.82'], ['Received', '₹1,000.00'], ['Payment', 'pay_DEMO_7K9'], ['Access given', 'None. The studio was told a person is checking.']])
+        + note('A month is never granted from an amount that does not match, and there is no button here to force one.'),
+      panel: rec().done ? status() : !rec().step ? '<p>Confirm the amount with the provider first.</p><button type="button" class="btn btn-gold" data-reconcile>Check with the provider</button>'
+        : `${status()}<p class="small">The provider confirms ₹1,000.00 captured.</p><button type="button" class="btn btn-gold" data-return>Return ₹1,000.00 to the source</button>`,
+    }),
+    'DP-DEMO-4': () => ({
+      lead: 'Two payments were captured one minute apart.',
+      body: section('The two charges', [['First', 'pay_DEMO_7K2, 15:20. Gave the month from 1 January.'], ['Second', 'pay_DEMO_7K4, 15:21. Gave nothing.'], ['Refund', '₹1,178.82 of the second charge, to its source'], ['Coverage', 'Unchanged']]),
+      panel: rec().done ? status() : '<p>The second charge is returned in full. No extra month or credit is given without consent.</p><button type="button" class="btn btn-gold" data-duplicate>Refund the second charge</button>',
+    }),
+    'CB-DEMO-3': () => ({
+      lead: 'Rang Tara Makeup’s bank has disputed a payment.',
+      body: section('The dispute', [['Payment', 'pay_DEMO_5B7, ₹1,178.82'], ['Raised', '21 December through the bank'], ['Month bought', '18 November to 18 December, used'], ['Reply due', 'The date the provider gives']])
+        + section('Evidence kept', [['Order and receipt', 'Kept'], ['Coverage history', 'Listing was live all month'], ['Terms accepted', '18 November, with version']])
+        + note('No refund can be sent while the dispute is open, so the money is not returned twice. The affected month is reviewed separately.'),
+      panel: rec().done ? status() : `${rec().label ? status() : ''}<button type="button" class="btn btn-gold" data-evidence-send ${rec().label ? 'disabled' : ''}>Send the evidence to the provider</button><button type="button" class="btn" disabled>Refund blocked by the dispute</button>`,
+    }),
+    'RF-DEMO-14': () => ({
+      lead: 'FrameSetu search was down for two days in December.',
+      body: section('The proposal', [['Business', 'Mira & Co.'], ['Raised by', `${item.raised}, Finance`], ['Payment', 'pay_DEMO_6P8, ₹1,178.82, 31 day month'], ['Proposed', '₹76.05, two days of thirty-one'], ['Instead of', 'A two day service credit, never both']])
+        + note('Whoever raises a refund cannot approve it. A second finance person decides.'),
+      panel: me.name === item.raised ? `<p>${S.tag('Waiting for a second person')}</p><p>You raised this, so you cannot approve it.</p><button type="button" class="btn btn-gold" disabled>Approve</button><button type="button" class="btn btn-quiet" data-withdraw ${rec().done ? 'disabled' : ''}>${rec().done ? 'Withdrawn' : 'Withdraw the proposal'}</button>`
+        : '<button type="button" class="btn btn-gold" data-approve>Approve</button>',
+    }),
+  };
+
+  const render = () => {
+    const v = VIEWS[id]();
+    main.innerHTML = `<p style="padding-top:8px"><a class="link" href="finance.html">Back to payments</a></p>
+      <header class="page-head"><h1>${item.title}</h1><p>${v.lead} ${S.ref(id)}.</p></header>
+      <div class="flow act-first"><aside class="panel" aria-label="Decision"><h3>Decision</h3>${v.panel}</aside><div class="stack" style="gap:30px">${v.body}</div></div>`;
+  };
+
+  const sensitive = (title, body, confirm, changes, log) => S.stepUp({ title, body, confirm, onDone: () => { save({ ...changes, by: me.name }); S.audit(`${log}: ${id}`); render(); } });
+  main.addEventListener('click', (e) => {
+    const has = (name) => e.target.closest(`[${name}]`);
+    const doc = has('data-doc');
+    if (doc) F.dialog('doc', doc.dataset.doc, '<div class="ph" style="height:220px"><b>Billing document</b><small>Placeholder. No real document exists.</small></div><p class="small muted">The number series and tax breakdown wait for the accountant.</p>');
+    if (has('data-approve')) sensitive('Refund ₹1,178.82?', '<p>It goes back to the method used to pay. The month from 1 January is removed.</p>', 'Confirm and refund', { step: 'sent', label: 'Sent to the provider' }, 'Refund approved');
+    if (has('data-check')) { save({ step: 'done', label: 'Refunded', done: true }); S.audit(`Refund processed: ${id}`); render(); }
+    if (has('data-reconcile')) { save({ step: 'checked', label: 'Checked with the provider' }); S.audit(`Checked with the provider: ${id}`); render(); }
+    if (has('data-resend')) sensitive('Send the same refund again?', '<p>The same retry key is used, so it cannot be paid twice.</p>', 'Confirm and send', { step: 'resent', label: 'Sent again' }, 'Refund sent again');
+    if (has('data-return')) sensitive('Return ₹1,000.00?', '<p>It goes back to the source. No month is granted.</p>', 'Confirm and return', { label: 'Return sent to the provider', done: true }, 'Held payment returned');
+    if (has('data-duplicate')) sensitive('Refund the second charge?', '<p>₹1,178.82 of pay_DEMO_7K4 goes back to its source.</p>', 'Confirm and refund', { label: 'Refund sent to the provider', done: true }, 'Duplicate charge refunded');
+    if (has('data-evidence-send')) { save({ label: 'Evidence sent' }); S.audit(`Dispute evidence sent: ${id}`); render(); }
+    if (has('data-withdraw')) S.decide({ title: 'Withdraw the proposal', detail: 'Why', confirm: 'Withdraw', onDone: () => { save({ done: true, label: 'Withdrawn' }); S.audit(`Proposal withdrawn: ${id}`); render(); } });
+  });
+  render();
+})();
+</script>
+</body>
+</html>

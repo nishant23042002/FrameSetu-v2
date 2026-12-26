@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Reports and exports, FrameSetu design review</title>
+<link rel="stylesheet" href="../phase-4/assets/ui.css">
+<link rel="stylesheet" href="../phase-5/assets/p5.css">
+<link rel="stylesheet" href="../phase-6/assets/p6.css">
+<link rel="stylesheet" href="assets/p7.css">
+</head>
+<body>
+<main id="main" class="wrap"></main>
+<script src="../phase-4/assets/data.js"></script>
+<script src="../phase-4/assets/ui.js"></script>
+<script src="../phase-5/assets/p5.js"></script>
+<script src="assets/p7.js"></script>
+<script>
+(() => {
+  const F = window.FS;
+  const S = window.FS7;
+  const { esc } = F;
+  if (!S.boot({ roles: ['owner', 'finance'], active: 'reports.html', as: 'anjali', title: 'Reports' })) return;
+  const me = S.person();
+  const main = document.getElementById('main');
+  const finance = me.role === 'finance';
+
+  const measures = (title, rows, note = '') => `<section><h2>${title}</h2><div class="section-gap">${S.table(['Measure', 'Figure'], rows.map(([name, value, how]) => [`<span class="main">${name}</span>${how ? `<span class="sub">${how}</span>` : ''}`, value]), title)}</div>${note ? `<p class="note-box section-gap">${note}</p>` : ''}</section>`;
+
+  // example figures, chosen only to show the definitions
+  const revenue = () => measures('Subscription money', [
+    ['Collected, before tax', '₹5,994.00', 'Six creator payments'],
+    ['Tax collected', '₹1,078.92', 'Example rate 18%'],
+    ['Customer fees', '₹0.00'],
+    ['Refunded', '₹1,178.82'],
+    ['Payment processing cost', '₹141.46', 'Example, from the settlement statement'],
+    ['Settled to the bank, after costs', '₹4,752.64'],
+  ], 'Booking amounts are never FrameSetu revenue and are not added to any of these.');
+
+  const all = () => `${measures('Demand', [
+    ['Requests', '42', 'One per customer request, however many creators got it'],
+    ['Leads', '96', 'One per creator chosen'],
+    ['Verified area requests', '23', 'Kept apart from unverified interest'],
+  ])}
+    ${measures('Supply', [
+    ['Approved businesses', '11', 'A business with several services counts once'],
+    ['Visible now', '9'], ['Paused', '1'], ['Suspended', '1'], ['Month ended', '0'],
+  ])}
+    ${measures('Response and conversion', [
+    ['Leads answered', '78 of 96', 'First message from the creator. A click is not an answer.'],
+    ['Middle response time', '5 hours'],
+    ['Quote sent', '54 of 96'],
+    ['Booking reported', '19 of 96'],
+    ['Booking confirmed by the customer', '14 of 96'],
+    ['Work completed', '6 of 96'],
+  ])}
+    ${measures('Booking value', [
+    ['Reported by creators', '₹2,86,000', '19 current bookings'],
+    ['Confirmed by customers', '₹2,14,000', '14 bookings'],
+    ['Disputed', '₹12,000', 'Shown apart, in neither total as agreed'],
+    ['Amount not known', '3 bookings'],
+  ], 'Cancelled bookings are left out. One current version of each booking counts.')}
+    ${revenue()}
+    ${measures('Keeping creators', [
+    ['Free months started', '11'], ['Free months ending in the period', '4'], ['First paid months', '3', 'An early renewal counts once'], ['Lapsed', '1'], ['Came back', '0'],
+  ])}
+    ${measures('Quality', [
+    ['Published reviews', '0'], ['Moderation cases', '4'], ['Appeals', '2'], ['Messages that failed', '1'], ['Middle time to resolve a case', '2 days'],
+  ])}`;
+
+  const seed = [{ id: 'e0', report: 'Supply by town', by: 'Anjali Rane', at: '20 December', reason: 'Planning the next market', state: 'Expired' }];
+  const exportsList = () => S.store.get('fs-p7-exports', seed);
+  const keep = (list) => S.store.set('fs-p7-exports', list);
+  const history = () => `<section><h2>Export history</h2><div class="section-gap">${S.table(['Export', 'Reason', 'Made by', 'Link', ''], exportsList().filter((x) => !finance || x.report === 'Subscription money').map((x) => [
+    `<span class="main">${x.report}</span><span class="sub">${x.at}</span>`, esc(x.reason), x.by, S.tag(x.state, x.state === 'Ready until 27 December, 15:00' ? 'good' : ''),
+    x.state.startsWith('Ready') ? `<div class="btn-row"><button type="button" class="btn btn-sm" data-demo="The file would download. No file is made in this preview.">Download</button><button type="button" class="btn btn-quiet btn-sm" data-revoke="${x.id}">Remove link</button></div>` : '',
+  ]), 'Export history')}</div></section>`;
+
+  const askExport = () => {
+    const options = finance ? ['Subscription money'] : ['Demand', 'Supply by town', 'Response and conversion', 'Booking value', 'Subscription money'];
+    S.decide({ title: 'Export a report', intro: '<p class="note-box">Totals only. Never names, numbers, addresses, private notes or evidence. The link lasts 24 hours and every use is recorded.</p>', reasons: options, detail: 'Why you need it', confirm: 'Make the export',
+      onDone: (report, reason) => { keep([{ id: `e${Date.now()}`, report, by: me.name, at: '26 December', reason, state: 'Ready until 27 December, 15:00' }, ...exportsList()]); S.audit(`Exported “${report}”: ${reason}`); render(); } });
+    document.querySelector('#decide select').closest('label').firstChild.textContent = 'Report';
+    document.querySelector('#decide option[value=""]').textContent = 'Choose a report';
+  };
+
+  const render = () => {
+    const y = window.scrollY;
+    main.innerHTML = `<header class="page-head"><h1>${finance ? 'Revenue' : 'Reports'}</h1><p>${finance ? 'Subscription money only. No enquiry or booking figures are part of your role.' : 'Totals across the marketplace. No private customer records sit behind these pages.'}</p></header>
+      <div class="filters-row">
+        <label class="field">Period<select><option>1 to 26 December 2026</option><option>November 2026</option><option>This year</option></select></label>
+        ${finance ? '' : '<label class="field">Market<select><option>All</option><option>Raigad</option><option>Mumbai</option></select></label><label class="field">Category<select><option>All</option><option>Photography</option><option>Films</option><option>Beauty and makeup</option></select></label>'}
+        <button type="button" class="btn btn-gold" data-export>Export</button>
+      </div>
+      <p class="small muted" style="margin:12px 0 26px">Dated by ${finance ? 'payment time' : 'when the request or payment was made'}, India time. Refreshed 26 December, 15:00. These are example figures and the filters do not change them.</p>
+      <div class="stack" style="gap:40px">${finance ? revenue() : all()}${history()}</div>`;
+    window.scrollTo(0, y);
+  };
+
+  main.addEventListener('click', (e) => {
+    if (e.target.closest('[data-export]')) askExport();
+    const revoke = e.target.closest('[data-revoke]');
+    if (revoke) { keep(exportsList().map((x) => (x.id === revoke.dataset.revoke ? { ...x, state: 'Link removed' } : x))); S.audit('Removed an export link'); render(); }
+  });
+  render();
+})();
+</script>
+</body>
+</html>

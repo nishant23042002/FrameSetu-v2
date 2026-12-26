@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Request sent, FrameSetu design review</title>
+<link rel="stylesheet" href="../phase-4/assets/ui.css">
+<link rel="stylesheet" href="assets/p5.css">
+</head>
+<body>
+<main id="main" class="wrap"></main>
+<script src="../phase-4/assets/data.js"></script>
+<script src="../phase-4/assets/ui.js"></script>
+<script src="assets/p5.js"></script>
+<script>
+(() => {
+  const F = window.FS;
+  const S = window.FS5;
+  const { esc, service } = F;
+  S.boot({});
+  const state = F.params.get('state') || '';
+  const sent = S.store.get('fs-p5-sent', null);
+  const user = S.account();
+  const linked = Boolean(user) && !(sent && sent.guest);
+  const ref = sent ? 'FS-DEMO-1104' : 'FS-DEMO-1042';
+  const list = sent ? sent.recipients : S.enquiry(ref).recipients;
+  const late = state === 'delayed' ? list.length - 1 : -1;
+
+  document.getElementById('main').innerHTML = `
+    <header class="page-head"><h1>Your request is sent</h1>
+      <p>${state === 'duplicate' ? 'We already had this request, so this is your original receipt. Nothing was sent twice.' : `${F.plural(list.length, 'creator')} ${list.length === 1 ? 'has' : 'have'} it. No date is reserved and nothing is charged.`}</p></header>
+    <div class="flow">
+      <div class="stack form">
+        <div><p class="small muted">Your reference</p><p class="ref">${ref}</p>
+          <button type="button" class="link small" data-copy>Copy reference</button></div>
+        <ul>${list.map((r, i) => { const c = F.creator(r.id); return `<li class="reply"><div class="reply-head"><h3>${esc(c.name)}</h3>${S.status(i === late ? 'delayed' : 'sent')}</div>
+          <p class="small muted">${service(r.service).name}</p>
+          ${i === late ? '<p class="small">Your request is saved and visible in their dashboard. The text message to them has not gone through yet; we will keep trying. There is nothing you need to do.</p>' : ''}</li>`; }).join('')}</ul>
+        <div class="btn-row"><a class="btn btn-gold" href="enquiry.html?ref=${ref}">Open my private page</a>${linked ? '<a class="btn" href="my-enquiries.html">My enquiries</a>' : ''}</div>
+        ${linked ? '<p class="small muted">This request is in My enquiries.</p>' : `<div class="banner"><h3>Save it to an account <span class="opt small">(optional)</span></h3><p class="small">Keep this request with your saved creators and open it on your other devices. You can skip this and still follow it with your reference and number.</p><a class="btn" href="signin.html?intent=save&ref=${ref}">Save this request to an account</a></div>`}
+      </div>
+      <aside class="panel">
+        <h3>What happens next</h3>
+        <ul class="ticks">
+          <li>Creators see your request in their dashboard.</li>
+          <li>Replies and quotes appear on your private page. A creator may also call the number you verified.</li>
+          <li>To come back, choose Track an enquiry and enter your reference and number.</li>
+          ${sent?.reminders ? '<li>We remind you on days 2, 7 and 15 if something is still open.</li>' : ''}
+        </ul>
+        <p class="small muted">A reference on its own opens nothing.</p>
+        <a class="link small" href="track.html">Track an enquiry</a>
+      </aside>
+    </div>`;
+
+  document.querySelector('[data-copy]').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(ref); F.toast('Reference copied.'); } catch { F.toast(`Copy it by hand: ${ref}`); }
+  });
+})();
+</script>
+</body>
+</html>

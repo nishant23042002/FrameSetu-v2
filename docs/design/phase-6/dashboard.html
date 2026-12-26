@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Creator dashboard, FrameSetu design review</title>
+<link rel="stylesheet" href="../phase-4/assets/ui.css">
+<link rel="stylesheet" href="../phase-5/assets/p5.css">
+<link rel="stylesheet" href="assets/p6.css">
+</head>
+<body>
+<main id="main" class="wrap"></main>
+<script src="../phase-4/assets/data.js"></script>
+<script src="../phase-4/assets/ui.js"></script>
+<script src="../phase-5/assets/p5.js"></script>
+<script src="assets/p6.js"></script>
+<script>
+(() => {
+  const F = window.FS;
+  const C = window.FS6;
+  const { esc } = F;
+  C.boot({ active: 'dashboard.html' });
+  const main = document.getElementById('main');
+  const param = F.params.get('state') || '';
+
+  if (param === 'newdevice') { main.innerHTML = C.wall('Dashboard'); return; }
+
+  const me = param === 'new' ? C.NEW_LIVE : C.me();
+  const draft = param === 'draft' || (!param && me.stage === 'draft');
+  const waiting = !param && me.stage === 'submitted';
+
+  if (draft || waiting) {
+    const step = me.step || 3;
+    main.innerHTML = `
+      <header class="page-head"><h1>${waiting ? 'Waiting for review' : 'Finish your application'}</h1><p>${waiting ? 'Nothing is public and your free month has not started.' : 'Nothing is public yet and your free month has not started.'}</p></header>
+      <div class="narrow stack">
+        <div class="banner act"><h2>${waiting ? 'Sent on 26 December' : `You stopped at step ${step} of 7`}</h2><p>${waiting ? 'A reviewer has not started yet.' : 'What you saved is here.'}</p><a class="btn btn-gold" href="${waiting ? 'status.html?state=submitted' : `apply.html?step=${step}`}">${waiting ? 'See the status' : 'Continue'}</a></div>
+        <ul class="rows"><li><span class="name">Add a second sign-in step</span><span class="sub">A passkey or authenticator app. Needed before publishing, not before applying.</span><span class="end"><a class="link" href="signin.html?state=enrol">Set up</a></span></li></ul>
+        <p><button type="button" class="link" data-help>Ask for help</button></p>
+      </div>`;
+    return;
+  }
+
+  const paused = param === 'paused' || (!param && me.paused);
+  const expired = param === 'expired';
+  const suspended = param === 'suspended';
+  const payment = me.fresh || param === 'new' ? null : C.paid();
+  const paid = payment && !payment.refund ? payment : null;
+  const hidden = paused || expired || suspended;
+  const leads = me.fresh ? [] : C.mine();
+  const lead = (ref) => leads.find((l) => l.ref === ref);
+
+  // what needs doing is worked out from the leads, so it clears as it is done
+  const tasks = [
+    ...leads.filter((l) => l.status === 'New').map((l) => [`New enquiry: ${l.occasion.toLowerCase()}, ${l.date}`, `${C.serviceName(l.service)} in ${l.town}. Received ${l.received}.`, `lead.html?ref=${l.ref}`, 'Open']),
+    ...leads.filter((l) => l.booking?.customer === 'Disputed' && l.status === 'Booked').map((l) => ['A customer disputed a booking', `${C.title(l)}, ${l.date}. Check the date and amount.`, `booking-report.html?ref=${l.ref}`, 'Check']),
+    ...leads.filter((l) => l.eventPassed && l.status === 'Booked').map((l) => [`Mark the ${l.date.replace(' 2026', '')} ${l.occasion.toLowerCase()} as completed`, 'The customer is then asked to confirm it.', `booking-report.html?ref=${l.ref}`, 'Open']),
+    ...(!paid && !expired && !suspended && !me.fresh ? [[`Your free month ends in ${me.left.replace(' left', '')}`, 'Renew to keep your page visible after 1 January.', 'billing.html', 'Renew']] : []),
+  ];
+
+  const banner = suspended
+    ? `<div class="banner problem"><h2>Your page is suspended</h2><p>A moderation review found a problem with one of your listed photos and the permission behind it. New enquiries and payments are stopped. Your earlier leads are still here.</p><div class="btn-row"><a class="btn btn-sm" href="../phase-8/guide.html?page=contact&topic=appeal">Appeal this decision</a><button type="button" class="btn btn-quiet btn-sm" data-help>Ask for help</button></div></div>`
+    : expired
+      ? `<div class="banner problem"><h2>Your page is hidden</h2><p>Your free month ended on 1 January at 10:00 IST. New enquiries have stopped. Your leads, quotes, bookings and history are all here.</p><a class="btn btn-gold btn-sm" href="billing.html?state=expired">Renew to show your page</a></div>`
+      : paused
+        ? `<div class="banner act"><h2>Your page is paused</h2><p>Customers cannot find it and no new enquiries arrive. Your month keeps running and still ends on ${me.ends}.</p><button type="button" class="btn btn-gold btn-sm" data-resume>Show my page again</button></div>`
+        : '';
+
+  const state = suspended ? 'Suspended' : expired ? 'Hidden, month ended' : paused ? 'Paused' : 'Live';
+  const notices = me.fresh
+    ? [['26 December', 'Your page went live and your free month started.']]
+    : [['25 December', 'Your free month ends in 7 days.'], ['24 December', 'Your booking for 17 January was sent to the customer to confirm.'], ['22 December', 'New enquiry for a wedding in Roha.'], ['22 December', 'A new device signed in: studio computer. Not you? Check Security and devices.'], ['1 December', 'Your page went live.']];
+
+  main.innerHTML = `
+    <header class="page-head"><h1>${esc(C.biz.name)}</h1><p>${hidden ? 'Your page is not visible to customers.' : `Your page is live. ${paid ? `Paid until ${paid.to}.` : `Your free month ends on ${me.ends}.`}`}</p></header>
+    ${banner ? `<div style="margin-bottom:26px">${banner}</div>` : ''}
+    <div class="flow">
+      <div class="stack" style="gap:38px">
+        <section><h2>To do</h2>
+          ${tasks.length ? `<ul class="rows section-gap">${tasks.map(([t, sub, href, label]) => `<li><span class="name">${t}</span><span class="sub">${sub}</span><span class="end"><a class="btn btn-sm" href="${href}">${label}</a></span></li>`).join('')}</ul>`
+    : `<div class="empty"><p>Nothing to do right now. ${me.fresh ? 'Enquiries appear here as customers send them. Adding more work and checking your towns helps them decide.' : ''}</p><div class="btn-row"><a class="btn" href="listing.html">Review your listing</a></div></div>`}
+        </section>
+        <section><div class="reply-head"><h2>Recent leads</h2>${leads.length ? '<a class="link" href="leads.html">All leads</a>' : ''}</div>
+          ${leads.length ? `<ul class="rows section-gap">${leads.filter((l) => l.status !== 'Withdrawn').slice(0, 4).map((l) => `<li><a class="name lead-row" href="lead.html?ref=${l.ref}">${C.title(l)}</a><span class="sub">${l.customer}. ${l.date}</span><span class="end">${C.tag(l.status)}</span></li>`).join('')}</ul>`
+    : '<p class="muted" style="margin-top:10px">No leads yet.</p>'}
+        </section>
+        <section><h2>Notifications</h2><ul class="history section-gap">${notices.map(([d, t]) => `<li><time>${d}</time><span>${t}</span></li>`).join('')}</ul></section>
+      </div>
+      <aside class="panel" aria-label="Listing and subscription">
+        <h3>Listing</h3>
+        <p>${C.tag(state, state === 'Live' ? 'good' : 'act')}</p>
+        ${suspended ? '' : '<a class="btn" href="listing.html">Manage your listing</a>'}
+        ${hidden ? '' : '<a class="link" href="../phase-4/creator.html?id=ganesh">See your public page</a>'}
+        <h3 style="margin-top:8px">Subscription</h3>
+        <p class="small">${paid ? `Month paid. ${paid.from} to ${paid.to}.` : expired ? 'No current period.' : `Free month. ${me.left}, until ${me.ends}.`}</p>
+        ${payment?.refund ? `<p class="small">Refund requested for the month from ${payment.from}.</p>` : ''}
+        <p class="small muted">₹999 a month plus applicable taxes. No automatic payment.</p>
+        ${suspended ? '<p class="small muted">Payments are stopped while the page is suspended.</p>' : `<a class="btn ${paid ? '' : 'btn-gold'}" href="billing.html${expired ? '?state=expired' : ''}">${paid ? 'See billing' : 'Renew'}</a>`}
+        <a class="link" href="account.html">Security and devices</a>
+        <a class="link" href="coverage.html">Coverage invitations</a>
+      </aside>
+    </div>`;
+
+  main.querySelector('[data-resume]')?.addEventListener('click', () => { C.setMe({ ...me, paused: false }); location.href = 'dashboard.html'; });
+})();
+</script>
+</body>
+</html>

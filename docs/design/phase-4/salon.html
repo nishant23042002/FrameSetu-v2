@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Salon Services, FrameSetu design review</title>
+<link rel="stylesheet" href="assets/ui.css">
+</head>
+<body>
+<main id="main" class="wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../phase-3/homepage.html">Home</a><span aria-hidden="true">/</span><span aria-current="page">Salon Services</span></nav>
+  <header class="page-head"><h1>Salon Services</h1><p style="margin-top:12px"><span class="tag">Coming Soon</span></p>
+    <p>Salon visits need appointment times, so they will open with their own booking steps. There are no salon listings, appointments or enquiries yet.</p></header>
+  <div class="two">
+    <section aria-labelledby="planned">
+      <h2 id="planned">Planned services</h2>
+      <ul class="rows" style="margin-top:16px">
+        <li><span class="name">Hair styling</span></li><li><span class="name">Skin care</span></li><li><span class="name">Hair treatments</span></li>
+        <li><span class="name">Nail art</span></li><li><span class="name">Spa</span></li><li><span class="name">Home beauty services</span></li>
+      </ul>
+      <p style="margin:24px 0 12px">Need makeup, hairstyling or saree draping for an occasion? Those are open now.</p>
+      <a class="btn" href="category.html?c=beauty">See Beauty &amp; Makeup</a>
+    </section>
+    <form class="panel" data-interest>
+      <h3>Tell us you are interested</h3>
+      <p class="muted small">Optional. This is counted as interest in the category, separately from requests for a missing town.</p>
+      <label class="field">Town<input name="town" required placeholder="Roha"></label>
+      <label class="check"><input type="checkbox" name="notify">Tell me once when Salon Services open</label>
+      <label class="field" data-mobile hidden>Mobile number<input type="tel" name="mobile" inputmode="numeric" autocomplete="tel-national"><small>We confirm it with a one-time code, then use it for this one alert only.</small></label>
+      <button type="submit" class="btn btn-gold">Register interest</button>
+      <p role="status" data-result></p>
+    </form>
+  </div>
+</main>
+<script src="assets/data.js"></script>
+<script src="assets/ui.js"></script>
+<script>
+(() => {
+  window.FS.boot({});
+  const form = document.querySelector('[data-interest]');
+  const { notify, mobile } = form.elements;
+  notify.addEventListener('change', () => { form.querySelector('[data-mobile]').hidden = !notify.checked; mobile.required = notify.checked; });
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    form.querySelector('[data-result]').textContent = 'Interest noted. No launch date is promised. (Design preview: nothing was sent or stored.)';
+  });
+})();
+</script>
+</body>
+</html>

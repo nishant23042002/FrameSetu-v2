@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Service, FrameSetu design review</title>
+<link rel="stylesheet" href="assets/ui.css">
+</head>
+<body>
+<main id="main" class="wrap"></main>
+<script src="assets/data.js"></script>
+<script src="assets/ui.js"></script>
+<script>
+(() => {
+  const F = window.FS;
+  const { D, esc, plural, search, range } = F;
+  F.boot({ active: 'discover', tray: true });
+  const item = F.service(F.params.get('s')) || F.service('photo.wedding');
+  const category = D.categories[item.category];
+  const training = item.code === 'makeup.training';
+  let town = F.params.get('town') || 'Raigad';
+  document.title = `${item.name}, FrameSetu design review`;
+
+  const render = () => {
+    const everywhere = D.creators.filter((c) => c.offers.some((o) => o.service === item.code));
+    const places = ['Raigad', ...F.allTowns].filter((t) => search({ service: item.code, town: t }).length);
+    const found = search({ service: item.code, town });
+    const tiles = F.tilesFor((p) => p.service === item.code).map(({ p, image, i }) => F.workTile(p, image, i)).join('');
+    const intro = training
+      ? 'Courses taught by working makeup artists. Online courses are open from any town.'
+      : `Compare ${item.name.toLowerCase()} by the work, the town served and an estimated range.`;
+
+    const courses = () => everywhere.flatMap((c) => c.packages.filter((p) => p.service === item.code).map((p) => {
+      const offer = c.offers.find((o) => o.service === item.code);
+      return `<article class="panel">
+        <h3><a href="package.html?creator=${c.id}&id=${p.id}" data-keep>${esc(p.title)}</a></h3>
+        <p class="muted small">${esc(c.name)}, ${c.base}</p>
+        <p class="price-big">${range(p)} <span>${p.unit}</span></p>
+        <dl class="spec">${p.details.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
+        <p class="small">${offer.delivery.includes('Remote') ? 'Available online and at the studio.' : 'At the studio only.'}</p>
+        <div class="btn-row"><a class="btn" href="package.html?creator=${c.id}&id=${p.id}" data-keep>Course details</a><a class="btn btn-quiet" href="creator.html?id=${c.id}&service=${item.code}" data-keep>Trainer profile</a></div>
+      </article>`;
+    })).join('');
+
+    const prices = found.map(({ creator: c, offers: [o] }) => `<li><a class="name" href="creator.html?id=${c.id}&service=${item.code}" data-keep>${esc(c.name)}</a><span class="sub">Depends on: ${esc(o.factors)}</span><span class="end"><strong>${range(o)}</strong><br>${o.unit}</span></li>`).join('');
+
+    document.getElementById('main').innerHTML = `
+      ${F.crumbs([['Home', '../phase-3/homepage.html'], [category.name, `category.html?c=${item.category}`], [item.name]])}
+      <header class="page-head"><h1>${item.name}</h1><p>${intro}</p></header>
+      ${places.length ? `<div class="chips" role="group" aria-label="Town">${places.map((t) => `<button type="button" class="chip" data-town="${t}" aria-pressed="${t === town}">${t === 'Raigad' ? 'All of Raigad' : t} (${search({ service: item.code, town: t }).length})</button>`).join('')}</div>` : ''}
+      ${!found.length ? `<div class="empty"><h2>No creator for ${item.name} in ${esc(town)} yet</h2><p>Tell us you need it. We use requests to plan coverage.</p><button type="button" class="btn btn-gold" data-open="request" data-service="${item.code}" data-town="${esc(town)}">Request this service in your area</button></div>`
+        : training ? `<section class="block" style="padding-top:28px"><h2>Courses</h2><div class="halves">${courses()}</div></section>`
+        : `<section class="block" style="padding-top:28px"><div class="block-head"><h2>Creators ${town === 'Raigad' ? 'in Raigad' : `serving ${esc(town)}`}</h2><a class="link" href="${F.discoverURL({ service: item.code, town })}">Filter these creators</a></div><ul class="cards three">${found.map((r) => F.card(r, { town })).join('')}</ul></section>
+          <section class="block"><h2>Estimated ranges</h2><ul class="rows">${prices}</ul><p class="note-box" style="margin-top:16px">Ranges are estimates set by each creator. Travel and extras are listed separately, and your exact quote is private.</p></section>`}
+      ${tiles && found.length ? `<section class="block"><h2>${item.name} work</h2><div class="tiles">${tiles}</div></section>` : ''}`;
+    F.sync();
+  };
+
+  document.getElementById('main').addEventListener('click', (e) => {
+    const chosen = e.target.closest('[data-town]:not([data-open])')?.dataset.town;
+    if (chosen) { town = chosen; history.replaceState(null, '', `service.html?${F.toQuery({ s: item.code, town })}`); render(); document.querySelector(`[data-town="${chosen}"]`).focus(); }
+  });
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Write a quote, FrameSetu design review</title>
+<link rel="stylesheet" href="../phase-4/assets/ui.css">
+<link rel="stylesheet" href="../phase-5/assets/p5.css">
+<link rel="stylesheet" href="assets/p6.css">
+</head>
+<body>
+<main id="main" class="wrap"></main>
+<script src="../phase-4/assets/data.js"></script>
+<script src="../phase-4/assets/ui.js"></script>
+<script src="../phase-5/assets/p5.js"></script>
+<script src="assets/p6.js"></script>
+<script>
+(() => {
+  const F = window.FS;
+  const C = window.FS6;
+  const { esc, inr } = F;
+  C.boot({ active: 'leads.html' });
+  const main = document.getElementById('main');
+  if (F.params.get('state') === 'newdevice') { main.innerHTML = C.wall('Write a quote'); return; }
+  const l = C.lead(F.params.get('ref') || 'FS-DEMO-1121') || C.mine()[0];
+
+  if (!l || ['Declined', 'Lost', 'Withdrawn', 'Cancelled'].includes(l.status)) {
+    main.innerHTML = '<header class="page-head"><h1>No quote can be sent</h1><p>This lead is closed or not available.</p></header><a class="btn" href="leads.html">Go to your leads</a>';
+    return;
+  }
+
+  const offer = C.biz.offers.find((o) => o.service === l.service);
+  const version = (l.quote?.version || 0) + 1;
+  const film = l.service.startsWith('film');
+  // version 1 for this request is the quote the customer already sees on the Phase 5 screens
+  const earlier = l.ref === 'FS-DEMO-1042' && {
+    includes: 'One photographer\n200 edited photos\nPrinted album of 40 pages', excludes: 'Haldi morning\nVideo\nDrone photography',
+    extras: 'Second album and extra pages on request', travel: '₹1,000 from Mangaon', delivery: 'Album in 8 weeks', cancel: 'Advance is not returned within 15 days of the event.',
+  };
+  const terms = {
+    includes: film ? 'Highlight video\nAll clips on a drive' : '200 edited photos\nOne album of 40 pages', excludes: film ? 'Drone filming\nPhotography' : 'Video\nDrone photography',
+    extras: '', travel: `Included within ${C.biz.town}.`, delivery: film ? '3 weeks' : 'Photos in 3 weeks, album in 8 weeks', cancel: 'Advance returned if cancelled 15 days or more before the date.',
+    ...earlier,
+  };
+  const start = earlier
+    ? [['One photographer, one day', 13000], ['Printed album, 40 pages', 5000], ['Travel from Mangaon to Roha', 1000]]
+    : film ? [['Filming, up to 3 hours', 5000], ['Highlight video, 2 to 3 minutes', 2500]] : [['Photography, one day', 12000], ['Printed album', 4000]];
+  let lines = start.map(([label, amount]) => ({ label, amount: String(amount) }));
+  if (F.params.get('state') === 'range') lines.push({ label: 'Second photographer and drone', amount: '12000' });
+  const total = () => lines.reduce((sum, x) => sum + (Number(x.amount) || 0), 0);
+  const outside = () => total() > 0 && (total() < offer.min || total() > offer.max);
+
+  const field = (name, label, value, extra = '', opt = false) => `<label class="field"><span>${label}${opt ? ' <span class="opt">(optional)</span>' : ''}</span><input name="${name}" id="f-${name}" value="${esc(value)}" ${extra}></label>`;
+  const area = (name, label, value, opt = false) => `<label class="field"><span>${label}${opt ? ' <span class="opt">(optional)</span>' : ''}</span><textarea name="${name}" id="f-${name}">${esc(value)}</textarea></label>`;
+  const lineRow = (x, i) => `<div class="linerow"><label class="field">Line ${i + 1}<input data-label="${i}" value="${esc(x.label)}"></label><label class="field">Amount, ₹<input data-amount="${i}" inputmode="numeric" value="${esc(x.amount)}"></label><button type="button" class="drop" data-drop="${i}" aria-label="Remove line ${i + 1}">×</button></div>`;
+
+  main.innerHTML = `
+    <p style="padding-top:8px"><a class="link" href="lead.html?ref=${l.ref}">Back to the lead</a></p>
+    <header class="page-head"><h1>${version > 1 ? `New quote version ${version}` : `Quote for ${l.customer}`}</h1><p>${C.title(l)}, ${l.date}.</p></header>
+    ${version > 1 ? `<div class="banner" style="margin-bottom:22px"><p>Version ${l.quote.version} was ${inr(l.quote.total)}. Sending this replaces it. ${l.customer} can still read the old one but cannot choose it.</p></div>` : ''}
+    <div class="flow">
+      <form class="form" novalidate>
+        <div class="errors" role="alert" tabindex="-1" hidden></div>
+        <fieldset class="group" id="lines"><legend>Price lines</legend><div class="stack" data-lines></div>
+          <div><button type="button" class="btn btn-quiet btn-sm" data-add>Add a line</button></div>
+          <p class="total"><span>Total</span><span data-total></span></p>
+          <label class="field">Tax<select name="tax"><option>No tax is charged</option><option>Tax is included in these amounts</option><option>Tax is shown as a line above</option></select></label></fieldset>
+        <div data-range hidden><label class="field">Why is this outside your shown range?<textarea name="reason" id="f-reason"></textarea><small>Your page says ${inr(offer.min)} to ${inr(offer.max)} ${offer.unit}. The customer sees your explanation.</small></label></div>
+        <fieldset class="group"><legend>What it covers</legend>
+          ${field('day', 'Service date', new Date(`${l.date} 12:00`).toISOString().slice(0, 10), 'type="date"')}
+          <div class="pair">${field('quantity', 'Quantity', '1', 'inputmode="numeric"')}<label class="field">Unit<select name="unit">${['event', 'day', 'hour', 'session', 'project', 'person', 'look', 'course'].map((u) => `<option>${u}</option>`).join('')}</select></label></div>
+          ${area('includes', 'Included, one per line', terms.includes)}
+          ${area('excludes', 'Not included, one per line', terms.excludes, true)}
+          ${field('extras', 'Possible extras', terms.extras, '', true)}
+          ${field('travel', 'Travel', terms.travel)}
+          ${field('delivery', 'When they receive it', terms.delivery)}</fieldset>
+        <fieldset class="group"><legend>Terms</legend>
+          <div class="pair">${field('advance', 'Advance requested, ₹', l.quote ? String(l.quote.advance) : '2000', 'inputmode="numeric"')}${field('until', 'Valid until', '2027-01-09', 'type="date" min="2026-12-27"')}</div>
+          ${field('cancel', 'Cancellation', terms.cancel)}
+          ${area('message', 'Message to the customer', '', true)}</fieldset>
+        <div class="btn-row"><button type="submit" class="btn btn-gold">Check and send</button><a class="btn btn-quiet" href="lead.html?ref=${l.ref}">Cancel</a></div>
+      </form>
+      <aside class="panel" aria-label="About quotes"><h3>Before you send</h3>
+        <p class="small">A quote is a proposal. It does not book the date and FrameSetu collects no payment. The customer pays you directly.</p>
+        <p class="small">A sent version cannot be edited. To change something, send a new version.</p>
+        <p class="small muted">Your public range for this service is ${inr(offer.min)} to ${inr(offer.max)} ${offer.unit}.</p></aside>
+    </div>`;
+
+  const form = main.querySelector('form');
+  const sums = () => {
+    main.querySelector('[data-total]').textContent = inr(total());
+    main.querySelector('[data-range]').hidden = !outside();
+  };
+  const drawLines = () => { main.querySelector('[data-lines]').innerHTML = lines.map(lineRow).join(''); sums(); };
+  drawLines();
+
+  form.addEventListener('input', (e) => {
+    const d = e.target.dataset;
+    if (d.label !== undefined) lines[d.label].label = e.target.value;
+    if (d.amount !== undefined) { lines[d.amount].amount = e.target.value.replace(/\D/g, ''); sums(); }
+  });
+  main.addEventListener('click', (e) => {
+    if (e.target.closest('[data-add]')) { lines.push({ label: '', amount: '' }); drawLines(); main.querySelector(`[data-label="${lines.length - 1}"]`).focus(); }
+    const drop = e.target.closest('[data-drop]');
+    if (drop) { lines.splice(Number(drop.dataset.drop), 1); drawLines(); }
+  });
+
+  const niceDate = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const f = form.elements;
+    const advance = Number(f.advance.value.replace(/\D/g, ''));
+    const errors = [
+      (!lines.length || lines.some((x) => !x.label.trim() || !(Number(x.amount) > 0))) && ['lines', 'Every line needs a description and an amount'],
+      advance > total() && ['f-advance', 'The advance cannot be more than the total'],
+      !f.includes.value.trim() && ['f-includes', 'Say what is included'],
+      !f.day.value && ['f-day', 'Choose the service date'],
+      !(Number(f.quantity.value) > 0) && ['f-quantity', 'Enter a quantity of one or more'],
+      !(f.until.value >= '2026-12-27') && ['f-until', 'Choose a validity date after today'],
+      outside() && !f.reason.value.trim() && ['f-reason', 'Explain why the total is outside your shown range'],
+    ].filter(Boolean);
+    const box = form.querySelector('.errors');
+    box.hidden = !errors.length;
+    if (errors.length) { box.innerHTML = `<p>${errors.length === 1 ? 'One thing needs fixing' : `${errors.length} things need fixing`}</p><ul>${errors.map(([id, text]) => `<li><a href="#${id}">${text}</a></li>`).join('')}</ul>`; box.focus(); return; }
+
+    const el = F.dialog('preview', 'What the customer sees', `
+      <table class="lines"><caption class="sr">Quote lines</caption><tbody>${lines.map((x) => `<tr><th scope="row">${esc(x.label)}</th><td>${inr(Number(x.amount))}</td></tr>`).join('')}</tbody><tfoot><tr><th scope="row">Total</th><td>${inr(total())}</td></tr></tfoot></table>
+      <p class="small">${f.quantity.value} ${f.unit.value}${Number(f.quantity.value) > 1 ? 's' : ''} on ${niceDate(f.day.value)}. ${f.tax.value}. Advance ${inr(advance)}, paid to you directly. Valid until ${niceDate(f.until.value)}.</p>
+      ${outside() ? `<p class="small">Outside the range on your page: ${esc(f.reason.value)}</p>` : ''}`,
+    '<button type="button" class="btn btn-quiet" data-close>Keep editing</button><button type="button" class="btn btn-gold" data-send>Send quote</button>');
+    el.querySelector('[data-send]').addEventListener('click', (ev) => {
+      ev.target.disabled = true;
+      const lead = C.lead(l.ref);
+      C.update(l.ref, { status: lead.booking ? lead.status : 'Quoted', quote: { version, total: total(), advance, until: niceDate(f.until.value), sent: '26 December' }, events: [['26 December', `You sent quote version ${version}`], ...(lead.events || [])] });
+      location.href = `lead.html?ref=${l.ref}&sent=1`;
+    });
+  });
+})();
+</script>
+</body>
+</html>

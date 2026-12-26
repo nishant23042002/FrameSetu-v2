@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Sign in, FrameSetu design review</title>
+<link rel="stylesheet" href="../phase-4/assets/ui.css">
+<link rel="stylesheet" href="assets/p5.css">
+</head>
+<body>
+<main id="main" class="wrap"></main>
+<script src="../phase-4/assets/data.js"></script>
+<script src="../phase-4/assets/ui.js"></script>
+<script src="assets/p5.js"></script>
+<script>
+(() => {
+  const F = window.FS;
+  const S = window.FS5;
+  const { esc, service } = F;
+  S.boot({});
+  const intent = F.params.get('intent') || '';
+  const state = F.params.get('state') || '';
+  const returning = F.params.get('returning') === '1';
+  // only known pages in this folder can be returned to
+  const allowed = ['my-enquiries.html', 'saved.html', 'settings.html', 'security.html', 'enquire.html'];
+  const wanted = F.params.get('return');
+  const back = intent === 'send' ? 'enquire.html?step=review' : allowed.includes(wanted) ? wanted : 'my-enquiries.html';
+  const request = S.enquiry(F.params.get('ref'));
+  let step = F.params.get('step') || 'mobile';
+  let phone = '';
+  let name = '';
+  const main = document.getElementById('main');
+
+  const head = (title, text) => `<header class="page-head"><h1>${title}</h1><p>${text}</p></header>`;
+  const views = {
+    mobile: () => `${head('Sign in', 'An account is optional. You can browse, contact creators and send enquiries without one.')}
+      <div class="form narrow">
+        <form class="form" novalidate data-mobile>
+          <label class="field">Mobile number<input name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="10 digits"></label>
+          <p class="msg" role="alert"></p>
+          <button type="submit" class="btn btn-gold">Send code</button>
+        </form>
+        <p><a class="link small" href="${intent === 'send' ? 'enquire.html?step=review' : intent === 'save' ? `enquiry.html?ref=${request.ref}` : '../phase-4/discover.html'}">Continue as a guest</a></p>
+        <p class="small muted">Creators do not sign in here. Their sign-in is separate.</p>
+      </div>`,
+    code: () => `${head('Check your number', 'We check the number before showing anything, including whether an account exists.')}<div class="narrow" data-otp></div>`,
+    create: () => `${head('Create your account?', 'Your number is verified. No account exists unless you choose to create one.')}
+      <form class="form narrow" novalidate data-create>
+        <ul class="ticks"><li>Saved creators on your other devices.</li><li>One place for the requests you link.</li><li>Free. There is nothing to pay.</li></ul>
+        <label class="field"><span>Your name <span class="opt">(optional)</span></span><input name="name" autocomplete="name"></label>
+        <label class="field"><span>Recovery email <span class="opt">(optional)</span></span><input name="email" type="email" autocomplete="email" placeholder="name@example.com"></label>
+        <p class="small muted">If you lose your number, a recovery email or passkey lets you back in. A new owner of your old number cannot.</p>
+        <div class="check consent">
+          <input id="accept-terms" type="checkbox" name="terms" aria-label="I accept the terms and have read the privacy notice">
+          <span><label for="accept-terms">I accept the</label> <a class="link" target="_blank" rel="noopener" href="../phase-8/guide.html?page=terms">terms</a> and have read the <a class="link" target="_blank" rel="noopener" href="../phase-8/guide.html?page=privacy">privacy notice</a>.</span>
+        </div>
+        <p class="msg" role="alert"></p>
+        <div class="btn-row"><button type="submit" class="btn btn-gold">Create account</button><button type="button" class="btn btn-quiet" data-skip>Not now</button></div>
+      </form>`,
+    save: () => `${head('Save this request to My enquiries?', 'Your account will be able to see its replies, quotes and booking history. Who received your details does not change.')}
+      <div class="form narrow">
+        <dl class="spec"><div><dt>Reference</dt><dd>${request.ref}</dd></div><div><dt>Request</dt><dd>${esc(request.title)}</dd></div><div><dt>Creators</dt><dd>${request.recipients.map((r) => `${esc(F.creator(r.id).name)}, ${service(r.service).name}`).join('<br>')}</dd></div></dl>
+        <p class="small muted">We send one more code to the number on the request, to prove it is yours. No other request is brought in, even with the same number.</p>
+        <div class="btn-row"><button type="button" class="btn btn-gold" data-proof>Verify and save</button><a class="btn btn-quiet" href="enquiry.html?ref=${request.ref}">Keep it separate</a></div>
+      </div>`,
+    proof: () => `${head('Verify this request', `A code for request ${request.ref} only.`)}<div class="narrow" data-otp></div>`,
+    saved: () => `${head('Saved to My enquiries', 'The request, its reference and its creators are unchanged. You can still open it as a guest with a fresh code.')}<div class="btn-row"><a class="btn btn-gold" href="my-enquiries.html">Open My enquiries</a></div>`,
+  };
+
+  const after = () => {
+    if (intent === 'save') return show('save');
+    location.href = back;
+  };
+  const show = (next, first) => {
+    step = views[next] ? next : 'mobile';
+    main.innerHTML = views[step]();
+    if (step === 'code') S.otp(main.querySelector('[data-otp]'), {
+      phone, purpose: 'sign in', state: ['wrong', 'expired', 'locked', 'limit'].includes(state) ? state : '', onChange: () => show('mobile'),
+      onDone: () => {
+        if (state === 'newdevice') { S.signIn('Asha', phone); location.href = 'security.html?state=newdevice'; return; }
+        if (returning) { S.signIn('Asha', phone); after(); return; }
+        show('create');
+      },
+    });
+    if (step === 'proof') S.otp(main.querySelector('[data-otp]'), {
+      phone, purpose: `link request ${request.ref}`, action: 'Verify and save',
+      onDone: () => { S.store.set('fs-p5-linked', [...new Set([...S.linkedRefs(), request.ref])]); show('saved'); },
+    });
+    const h = main.querySelector('h1'); h.tabIndex = -1;
+    if (!first) { h.focus({ preventScroll: true }); window.scrollTo(0, 0); }
+  };
+
+  main.addEventListener('click', (e) => {
+    if (e.target.closest('[data-proof]')) show('proof');
+    if (e.target.closest('[data-skip]')) location.href = intent === 'save' ? `enquiry.html?ref=${request.ref}` : intent === 'send' ? back : '../phase-4/discover.html';
+  });
+  main.addEventListener('submit', (e) => {
+    const form = e.target;
+    if (form.matches('[data-mobile]')) {
+      e.preventDefault();
+      phone = form.elements.phone.value.trim();
+      if (!/^\d{10}$/.test(phone)) { form.querySelector('.msg').textContent = 'Enter a 10-digit mobile number.'; return; }
+      show('code');
+    }
+    if (form.matches('[data-create]')) {
+      e.preventDefault();
+      if (!form.elements.terms.checked) { form.querySelector('.msg').textContent = 'Accept the terms to create an account, or choose Not now.'; return; }
+      name = form.elements.name.value.trim() || 'there';
+      const email = form.elements.email.value.trim();
+      S.signIn(name, phone, { fresh: true, email: email.includes('@') ? `${email[0]}•••••@${email.split('@')[1]}` : '' });
+      // a new account starts empty: nothing is pulled in by matching the number
+      S.store.set('fs-p5-linked', []);
+      S.store.set('fs-p5-synced', []);
+      after();
+    }
+  });
+  show(step, true);
+})();
+</script>
+</body>
+</html>

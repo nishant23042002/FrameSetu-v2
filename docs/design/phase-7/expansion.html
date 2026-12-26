@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Expansion, FrameSetu design review</title>
+<link rel="stylesheet" href="../phase-4/assets/ui.css">
+<link rel="stylesheet" href="../phase-5/assets/p5.css">
+<link rel="stylesheet" href="../phase-6/assets/p6.css">
+<link rel="stylesheet" href="assets/p7.css">
+</head>
+<body>
+<main id="main" class="wrap"></main>
+<script src="../phase-4/assets/data.js"></script>
+<script src="../phase-4/assets/ui.js"></script>
+<script src="../phase-5/assets/p5.js"></script>
+<script src="assets/p7.js"></script>
+<script>
+(() => {
+  const F = window.FS;
+  const S = window.FS7;
+  const { esc } = F;
+  if (!S.boot({ roles: ['owner'], active: 'expansion.html', as: 'anjali', title: 'Expansion' })) return;
+  const main = document.getElementById('main');
+
+  const AREAS = {
+    mahad: { place: 'Mahad', service: 'Event Videography', d30: 5, d90: 7, anon: 4, offering: 0, last: '22 December', stage: 'Ready to look at',
+      invite: [['Shree Ganesh', 'Mangaon. Already offers event video and says they travel.', true], ['Katha Films', 'Alibag. Has not said they travel this far.', false]] },
+    pali: { place: 'Pali (Sudhagad)', service: 'Wedding Photography', d30: 6, d90: 8, anon: 11, offering: 0, last: '24 December', stage: 'Change in review',
+      progress: [['Invited Shree Ganesh', '18 December'], ['Studio accepted and confirmed travel', '26 December'], ['Change AP-DEMO-320 sent for review', '26 December'], ['Alerts to verified requesters', 'Only once the approved offer is live']] },
+    shrivardhan: { place: 'Shrivardhan', service: 'Bridal Makeup', d30: 3, d90: 3, anon: 7, offering: 0, last: '20 December', stage: 'Watching',
+      invite: [['Rang Tara Makeup', 'Murud. Already offers bridal makeup and says they travel.', true], ['Aabha Studio', 'Pen. Has not said they travel this far.', false]] },
+    mumbai: { place: 'Mumbai', service: 'Wedding Films', d30: 4, d90: 9, anon: 19, offering: 1, last: '25 December', stage: 'Weighed with Raigad', invite: [] },
+  };
+  const id = AREAS[F.params.get('area')] ? F.params.get('area') : '';
+  const area = AREAS[id];
+  const sent = () => S.note('expansion');
+  const stage = (key) => (sent()[key] ? 'Invitation sent' : AREAS[key].stage);
+
+  const overview = () => {
+    const days = main.querySelector('[name=days]')?.value === '90' ? 90 : 30;
+    const order = Object.keys(AREAS).sort((a, b) => AREAS[b][`d${days}`] - AREAS[a][`d${days}`]);
+    main.querySelector('[data-table]').innerHTML = S.table(['Place and service', 'Verified people', 'Unverified interest', 'Offering it', 'Last asked', 'Stage'], order.map((key) => {
+      const a = AREAS[key];
+      return [`<a class="main" href="expansion.html?area=${key}">${a.place}</a><span class="sub">${a.service}</span>`, a[`d${days}`], a.anon, a.offering, a.last, S.tag(stage(key), stage(key) === 'Ready to look at' ? 'act' : '')];
+    }), 'Demand not yet met');
+  };
+
+  if (!area) {
+    main.innerHTML = `<header class="page-head"><h1>Expansion</h1><p>Where people ask for something that no approved creator offers yet.</p></header>
+      <div class="filters-row" style="margin-bottom:22px"><label class="field">Period<select name="days"><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select></label></div>
+      <div data-table></div>
+      <div class="stack section-gap"><p class="note-box">Verified people are counted once each. Unverified interest is a signal, never a head count, and never opens an area by itself. An area comes up for a look after five verified people ask for one service in 30 days (a proposed threshold), or earlier if you choose.</p></div>`;
+    main.addEventListener('change', overview);
+    overview();
+    return;
+  }
+
+  const render = () => {
+    const record = sent()[id];
+    const count = area.d30 >= 5 ? `${area.d30} requests` : 'No number, because fewer than 5';
+    main.innerHTML = `<p style="padding-top:8px"><a class="link" href="expansion.html">Back to expansion</a></p>
+      <header class="page-head"><h1>${area.service} in ${area.place}</h1><p>${area.d30} verified people in 30 days, ${area.d90} in 90. ${area.anon} unverified signals.</p></header>
+      <div class="flow">
+        <div class="stack" style="gap:30px">
+          ${area.progress ? `<section><h2>Progress</h2><ul class="rows section-gap">${area.progress.map(([t, d]) => `<li><span class="name">${t}</span><span class="sub">${d}</span></li>`).join('')}</ul></section>`
+    : !area.invite.length ? '<section><p class="note-box">Mumbai already has a studio offering this. Look at whether it is enough before inviting anyone, and keep it beside Raigad’s priorities.</p></section>'
+      : `<section><h2>Who could serve it</h2><form data-invite><ul class="checklist section-gap">${area.invite.map(([name, why, willing], i) => `<li><label class="check consent" style="padding:12px 0"><input type="checkbox" name="who" value="${name}" ${willing && !record ? '' : 'disabled'} ${record?.includes(name) ? 'checked' : ''}><span><strong>${name}</strong><br><span class="small muted">${why}</span></span></label></li>`).join('')}</ul>
+            <p class="small muted section-gap">Living nearby does not mean willing to travel. Anyone who turned invitations off is not listed.</p>
+            ${record ? '' : '<p class="msg" role="alert"></p><div class="btn-row"><button type="submit" class="btn btn-gold">Send private invitation</button></div>'}</form></section>`}
+        </div>
+        <aside class="panel" aria-label="What a creator sees"><h3>What a creator sees</h3>
+          <dl class="spec"><div><dt>Asked for</dt><dd>${area.service}</dd></div><div><dt>Where</dt><dd>${area.place}</dd></div><div><dt>Demand</dt><dd>${count}</dd></div></dl>
+          <p class="small muted">Never a name or number. They can decline, or turn invitations off. Coverage changes only if they accept and a reviewer approves it.</p>
+          <p>${S.tag(stage(id), stage(id) === 'Ready to look at' ? 'act' : '')}</p></aside>
+      </div>`;
+  };
+
+  main.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const who = [...e.target.querySelectorAll('[name=who]:checked')].map((i) => i.value);
+    if (!who.length) { e.target.querySelector('.msg').textContent = 'Choose at least one creator.'; return; }
+    const send = () => { S.setNote('expansion', id, who); S.audit(`Invitation sent for ${area.service} in ${area.place}`); render(); };
+    if (area.d30 >= 5) send();
+    else S.decide({ title: 'Fewer than five people', intro: '<p>You can still invite, with a recorded reason. The invitation shows no number.</p>', detail: 'Why invite now', confirm: 'Send invitation', onDone: send });
+  });
+  render();
+})();
+</script>
+</body>
+</html>

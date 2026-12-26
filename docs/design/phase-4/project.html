@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Project, FrameSetu design review</title>
+<link rel="stylesheet" href="assets/ui.css">
+</head>
+<body>
+<main id="main" class="wrap"></main>
+<script src="assets/data.js"></script>
+<script src="assets/ui.js"></script>
+<script>
+(() => {
+  const F = window.FS;
+  const { D, esc, range, service } = F;
+  F.boot({ active: 'discover' });
+  const p = F.project(F.params.get('id')) || D.projects[0];
+  const c = F.creator(p.creator);
+  const offer = c.offers.find((o) => o.service === p.service);
+  const film = p.kind === 'film';
+  let n = Math.min(Math.max(Number(F.params.get('n')) || 0, 0), p.images.length - 1);
+
+  const back = F.returnPoint();
+  const names = { 'homepage.html': 'home', 'discover.html': 'results', 'creator.html': 'the profile', 'style.html': 'the style page', 'category.html': 'the category', 'service.html': 'the service' };
+  const from = back && Object.keys(names).find((k) => back.url.includes(k));
+  const backLink = from ? `<a class="link" href="${esc(back.url)}" data-back>Back to ${names[from]}</a>` : `<a class="link" href="creator.html?id=${c.id}">View ${esc(c.name)}</a>`;
+
+  document.getElementById('main').innerHTML = `
+    <p style="padding-top:8px">${backLink}</p>
+    <div class="viewer">
+      <div>
+        <div class="stage">
+          <img data-image alt="">
+          <button type="button" class="nav prev" data-step="-1" aria-label="Previous image">‹</button>
+          <button type="button" class="nav next" data-step="1" aria-label="Next image">›</button>
+          <span class="count" data-count aria-live="polite"></span>
+          ${film ? '<button type="button" class="play" data-demo="Film playback is not part of this design preview. A film would load only after you press play.">Play film preview</button>' : ''}
+        </div>
+        <div class="thumbs" data-thumbs>${p.images.map((image, i) => `<button type="button" data-go="${i}" aria-label="Show ${esc(image.title)}"><img src="${image.src}" alt=""></button>`).join('')}</div>
+        ${film ? '<p class="small muted" style="margin-top:10px">These are stills. If the film does not load, you can <button type="button" class="link" style="padding:0" data-demo="The film would open on its video host.">open it on the video host</button>.</p>' : ''}
+      </div>
+      <div class="info">
+        <div><h1 data-title></h1><p class="muted">From “${esc(p.title)}”</p><a class="link small" data-report-work href="../phase-8/guide.html?page=report">Report this item</a></div>
+        <div class="who"><span class="mono" aria-hidden="true">${c.mono}</span><div><h3><a href="creator.html?id=${c.id}&service=${p.service}">${esc(c.name)}</a></h3><p class="small muted">Based in ${c.base}. Serves ${offer.towns.join(', ')}.</p></div></div>
+        <dl class="spec">
+          <div><dt>Service</dt><dd><a class="link" style="padding:0" href="service.html?s=${p.service}">${service(p.service).name}</a></dd></div>
+          <div><dt>Style shown</dt><dd data-styles></dd></div>
+          <div><dt>Occasion</dt><dd>${p.occasion}</dd></div>
+          <div><dt>Estimated range</dt><dd>${range(offer)} ${offer.unit}</dd></div>
+        </dl>
+        <div class="btn-row"><a class="btn btn-gold" href="creator.html?id=${c.id}&service=${p.service}">View profile and packages</a>${F.saveButton(c, 'btn btn-quiet')}</div>
+        <p class="small muted">AI-generated placeholder for design review. It is not real work by a creator.</p>
+      </div>
+    </div>`;
+
+  const show = (next) => {
+    n = (next + p.images.length) % p.images.length;
+    const image = p.images[n];
+    const el = document.querySelector('[data-image]');
+    el.src = image.src;
+    el.alt = image.alt;
+    document.querySelector('[data-title]').textContent = image.title;
+    document.querySelector('[data-report-work]').href = `../phase-8/guide.html?page=report&project=${p.id}&frame=${n}`;
+    document.querySelector('[data-count]').textContent = `${n + 1} of ${p.images.length}`;
+    document.querySelector('[data-styles]').innerHTML = image.styles.map((s) => `<a class="link" style="padding:0" href="style.html?style=${s}">${s}</a>`).join(', ');
+    document.querySelectorAll('[data-go]').forEach((b) => b.setAttribute('aria-current', String(Number(b.dataset.go) === n)));
+    document.title = `${image.title}, FrameSetu design review`;
+    history.replaceState(null, '', `project.html?id=${p.id}&n=${n}`);
+  };
+
+  document.getElementById('main').addEventListener('click', (e) => {
+    const step = e.target.closest('[data-step]');
+    const go = e.target.closest('[data-go]');
+    if (step) show(n + Number(step.dataset.step));
+    if (go) show(Number(go.dataset.go));
+    if (e.target.closest('[data-back]')) { try { sessionStorage.setItem('fs-p4-restore', '1'); } catch { /* ignore */ } }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight') show(n + 1);
+    if (e.key === 'ArrowLeft') show(n - 1);
+  });
+  show(n);
+  F.sync();
+})();
+</script>
+</body>
+</html>

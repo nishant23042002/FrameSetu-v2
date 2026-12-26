@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Operational history, FrameSetu design review</title>
+<link rel="stylesheet" href="../phase-4/assets/ui.css">
+<link rel="stylesheet" href="../phase-5/assets/p5.css">
+<link rel="stylesheet" href="../phase-6/assets/p6.css">
+<link rel="stylesheet" href="assets/p7.css">
+</head>
+<body>
+<main id="main" class="wrap"></main>
+<script src="../phase-4/assets/data.js"></script>
+<script src="../phase-4/assets/ui.js"></script>
+<script src="../phase-5/assets/p5.js"></script>
+<script src="assets/p7.js"></script>
+<script>
+(() => {
+  const F = window.FS;
+  const S = window.FS7;
+  const { esc } = F;
+  if (!S.boot({ roles: ['owner', 'support'], active: 'history.html', as: 'anjali', title: 'Operational history' })) return;
+  const me = S.person();
+  const main = document.getElementById('main');
+  const support = me.role === 'support';
+  const tab = support ? 'deliveries' : ['deliveries', 'recovery'].includes(F.params.get('tab')) ? F.params.get('tab') : 'audit';
+
+  const deliveries = () => {
+    const retried = S.note('history').retried;
+    return `<section>${S.table(['Message', 'State', 'When', ''], [
+      [`<span class="main">Booking check</span><span class="sub">Customer on FS-DEMO-1088, by text message</span>`, S.tag(retried ? 'Queued again' : 'Failed: not reachable', retried ? 'good' : 'act'), '24 December, 14:02', retried ? '' : '<button type="button" class="btn btn-sm" data-retry>Send again</button>'],
+      ['<span class="main">Reminder, day 7</span><span class="sub">Customer on FS-DEMO-0901</span>', S.tag('Not sent: they withdrew'), '11 December, 10:00', '<span class="small muted">Cannot be sent</span>'],
+      ['<span class="main">Free month ends in 7 days</span><span class="sub">Shree Ganesh, in the dashboard</span>', S.tag('Delivered'), '25 December, 10:00', ''],
+      ['<span class="main">Review result</span><span class="sub">Om Sai Digital, in the dashboard</span>', S.tag('Delivered'), '20 December, 17:30', ''],
+    ], 'Message deliveries')}
+      <p class="note-box section-gap">Only the purpose and state are shown, never the message or a full number. A failed message never undoes a lead, decision or receipt, and nobody can send past a withdrawal.</p></section>`;
+  };
+
+  const audit = () => {
+    const earlier = [
+      { at: '26 December, 13:12', who: 'Priya Naik', role: 'Reviewer', text: 'Opened report MOD-DEMO-31' },
+      { at: '25 December, 18:02', who: 'Kavya Joshi', role: 'Platform owner', text: 'Asked for a Finance role for Farah Shaikh' },
+      { at: '23 December, 11:40', who: 'Sunil Rao', role: 'Finance', text: 'Approved a refund for Katha Films' },
+      { at: '23 December, 10:15', who: 'Priya Naik', role: 'Reviewer', text: 'Removed a picture: MOD-DEMO-27' },
+      { at: '20 December, 16:05', who: 'Anjali Rane', role: 'Platform owner', text: 'Exported “Supply by town”' },
+    ];
+    const list = [...S.store.get('fs-p7-audit', []), ...earlier];
+    return `<section>${S.table(['What happened', 'Who', 'Acting as', 'When'], list.map((a) => [`<span class="main">${esc(a.text)}</span>`, a.who, a.role, a.at]), 'Audit trail')}
+      <p class="small muted section-gap">Entries cannot be edited or removed from any staff screen, including this one.</p></section>`;
+  };
+
+  const recovery = () => {
+    const incidents = S.note('history').incidents || [];
+    return `<div class="stack" style="gap:34px">
+      <section><h2>Restore practice</h2><div class="banner problem section-gap"><h3>Not practised yet</h3><p>Targets: lose no more than 15 minutes of changes and restore the main service within 4 hours. These are targets, not measured results. A timed restore is needed before launch.</p></div></section>
+      <section><h2>Order of a restore</h2><ul class="checklist section-gap">${['Restore apart, with messages and payments switched off', 'Replay every withdrawal and deletion', 'Match payments and refunds with the provider', 'Open reading first, then changes, then background work'].map((t, i) => `<li><span class="row">${t}<small>${i + 1} of 4</small></span></li>`).join('')}</ul></section>
+      <section><div class="reply-head"><h2>Incidents</h2><button type="button" class="btn btn-sm" data-incident>Record an incident</button></div>
+        ${incidents.length ? `<ul class="rows section-gap">${incidents.map((i) => `<li><span class="name">${esc(i.text)}</span><span class="sub">26 December. ${i.kind}. Recorded by ${i.by}.</span><span class="end">${S.tag('Open', 'act')}</span></li>`).join('')}</ul>` : '<p class="muted" style="margin-top:8px">None recorded.</p>'}
+        <p class="note-box section-gap">Some incidents must be reported to the authorities within six hours of being noticed. Start the report at once, without waiting for the full picture.</p></section></div>`;
+  };
+
+  const render = () => {
+    const y = window.scrollY;
+    main.innerHTML = `<header class="page-head"><h1>${support ? 'Deliveries' : 'History'}</h1><p>${support ? 'Messages that went out, failed or were stopped.' : 'What was done, by whom, and whether the service could be rebuilt.'}</p></header>
+      ${support ? '' : `<nav class="tab-links" aria-label="History sections">${[['audit', 'Audit trail'], ['deliveries', 'Deliveries'], ['recovery', 'Recovery']].map(([key, label]) => `<a href="history.html${key === 'audit' ? '' : `?tab=${key}`}" ${tab === key ? 'aria-current="page"' : ''}>${label}</a>`).join('')}</nav>`}
+      ${{ deliveries, audit, recovery }[tab]()}`;
+    window.scrollTo(0, y);
+  };
+
+  main.addEventListener('click', (e) => {
+    if (e.target.closest('[data-retry]')) { S.store.set('fs-p7-history', { ...S.note('history'), retried: true }); S.audit('Sent a booking check again, FS-DEMO-1088'); render(); }
+    if (e.target.closest('[data-incident]')) S.decide({ title: 'Record an incident', reasons: ['Personal data exposed', 'Unauthorised access', 'Service outage', 'Payment problem'], detail: 'What was noticed, and when', confirm: 'Record', onDone: (kind, text) => { S.store.set('fs-p7-history', { ...S.note('history'), incidents: [...(S.note('history').incidents || []), { kind, text, by: me.name }] }); S.audit(`Recorded an incident: ${kind.toLowerCase()}`); render(); } });
+  });
+  render();
+})();
+</script>
+</body>
+</html>

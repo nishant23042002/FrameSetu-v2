@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Devices and recovery, FrameSetu design review</title>
+<link rel="stylesheet" href="../phase-4/assets/ui.css">
+<link rel="stylesheet" href="assets/p5.css">
+</head>
+<body>
+<main id="main" class="wrap"></main>
+<script src="../phase-4/assets/data.js"></script>
+<script src="../phase-4/assets/ui.js"></script>
+<script src="assets/p5.js"></script>
+<script>
+(() => {
+  const F = window.FS;
+  const S = window.FS5;
+  S.boot({});
+  const user = S.account();
+  const main = document.getElementById('main');
+
+  if (F.params.get('state') === 'newdevice') {
+    main.innerHTML = `<header class="page-head"><h1>Confirm this device</h1><p>A code to your phone is not enough to show your history on a device we have not seen. Numbers can be reassigned.</p></header>
+      <div class="form narrow">
+        <button type="button" class="btn btn-gold" data-demo="A request would appear on a device you already use. Approve it there.">Approve on a device you already use</button>
+        <button type="button" class="btn" data-demo="Your device would ask for your passkey.">Use your passkey</button>
+        <button type="button" class="btn" data-demo="A one-time link would go to your recovery email.">Use your recovery email</button>
+        <p><button type="button" class="link" data-limited>Continue without my history</button></p>
+        <p><button type="button" class="link small" data-lost>I have none of these</button></p>
+        <div data-result></div>
+      </div>`;
+  } else if (!user) {
+    main.innerHTML = `<header class="page-head"><h1>Devices and recovery</h1><p>Who can get into your account, and how you get back in.</p></header>${S.signInWall('security.html', 'your devices')}`;
+    return;
+  } else {
+    main.innerHTML = `<header class="page-head"><h1>Devices and recovery</h1><p>Who can get into your account, and how you get back in.</p></header>${S.accountTabs('security.html')}
+      <div class="form narrow">
+        <section class="group" style="border:0;padding:0"><h2>Your devices</h2>
+          <ul class="rows">
+            <li><span class="name">This computer</span><span class="sub">Chrome on Windows. In use now.</span><span class="end"></span></li>
+            ${user.fresh ? '' : '<li data-device><span class="name">Phone</span><span class="sub">Chrome on Android. Last used 18 December.</span><span class="end"><button type="button" class="link small" data-remove-device>Remove</button></span></li>'}
+          </ul>
+          <div class="btn-row"><button type="button" class="btn" data-signout="here">Sign out</button><button type="button" class="btn btn-quiet" data-signout="all">Sign out everywhere</button></div>
+        </section>
+        <section class="group"><h2>Ways back in</h2>
+          <ul class="rows">
+            <li><span class="name">Passkey</span><span class="sub">Not set up. Uses your fingerprint, face or screen lock.</span><span class="end"><button type="button" class="link small" data-demo="Your device would ask to create a passkey.">Add</button></span></li>
+            <li><span class="name">Recovery email</span><span class="sub">${!user.fresh ? 'a•••••@example.com, confirmed' : user.email ? `${F.esc(user.email)}, waiting for you to confirm it` : 'Not set up. Lets you back in if you lose your number.'}</span><span class="end"><button type="button" class="link small" data-demo="${user.fresh && !user.email ? 'You would add an address and confirm it from your inbox.' : 'Changing it needs a fresh check of your account.'}">${user.fresh && !user.email ? 'Add' : 'Change'}</button></span></li>
+          </ul>
+        </section>
+        <section class="group" id="number"><h2>Your number</h2>
+          <p class="small muted">Changing it needs proof that the account is yours and that the new number is yours. Creators are not told unless you say so, request by request.</p>
+          <div class="btn-row"><button type="button" class="btn" data-change>Change number</button><button type="button" class="link" data-lost>I lost my number</button></div>
+        </section>
+      </div>`;
+  }
+
+  const lost = () => F.dialog('lost', 'Recovering without your number', `<p>Use your passkey or recovery email if you have one. If not, open a support case.</p>
+    <ul class="ticks"><li>Two reviewers check your proof independently.</li><li>There is a waiting period, and your previous contacts are told.</li><li>Without enough proof, access is refused. A screenshot is not proof.</li></ul>
+    <a class="btn btn-gold" href="../phase-8/guide.html?page=contact&topic=recovery">Open a recovery case</a>`);
+
+  const change = () => {
+    const el = F.dialog('change', 'Change your number', '<p>First, confirm it is you with a code to your current number. Then we check the new one.</p><button type="button" class="btn btn-gold" data-start>Send code to current number</button>');
+    const host = el.querySelector('.dlg-body');
+    el.querySelector('[data-start]').addEventListener('click', () => S.otp(host, {
+      phone: user.phone, purpose: 'change your number', onDone: () => {
+        host.innerHTML = '<form class="form" novalidate><label class="field">New mobile number<input name="phone" type="tel" inputmode="numeric" maxlength="10" placeholder="10 digits"></label><p class="msg" role="alert"></p><button type="submit" class="btn btn-gold">Send code to new number</button></form>';
+        host.querySelector('form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const phone = e.target.elements.phone.value.trim();
+          if (!/^\d{10}$/.test(phone)) { host.querySelector('.msg').textContent = 'Enter a 10-digit mobile number.'; return; }
+          S.otp(host, {
+            phone, purpose: 'confirm your new number', onDone: () => {
+              host.innerHTML = `<p>Your account now uses ${S.mask(phone)}. Other devices are signed out.</p>
+                ${S.sharing().length ? `<fieldset class="group"><legend>Share the new number?</legend><p class="small muted">Creators keep the old one unless you choose.</p>
+                  ${S.sharing().map(({ e, list }) => `<label class="check"><input type="checkbox">${F.esc(e.title)}, ${F.plural(list.length, 'creator')}</label>`).join('')}</fieldset>` : ''}
+                <button type="button" class="btn btn-gold" data-close>Done</button><p class="small muted">(Design preview: nothing was changed.)</p>`;
+            },
+          });
+        });
+      },
+    }));
+  };
+
+  main.addEventListener('click', (e) => {
+    if (e.target.closest('[data-lost]')) lost();
+    if (e.target.closest('[data-change]')) change();
+    if (e.target.closest('[data-limited]')) main.querySelector('[data-result]').innerHTML = '<div class="banner" role="status"><p>You can send new requests and save creators. Earlier requests stay hidden until this device is confirmed.</p><a class="btn btn-sm" href="../phase-4/discover.html">Continue</a></div>';
+    if (e.target.closest('[data-remove-device]')) {
+      const el = F.dialog('device', 'Remove this phone?', '<p>It is signed out at once and will need to be confirmed again.</p>', '<button type="button" class="btn btn-quiet" data-close>Keep it</button><button type="button" class="btn btn-gold" data-confirm>Remove phone</button>');
+      el.querySelector('[data-confirm]').addEventListener('click', () => { el.close(); main.querySelector('[data-device]').remove(); F.toast('Phone removed.'); });
+    }
+    const out = e.target.closest('[data-signout]')?.dataset.signout;
+    if (out) {
+      S.signOut();
+      ['fs-p5-draft', 'fs-p5-sent', 'fs-p5-linked', 'fs-p5-synced'].forEach(S.store.drop);
+      location.href = 'signin.html';
+    }
+  });
+  if (F.params.get('open') === 'change') change();
+  if (F.params.get('open') === 'lost') lost();
+})();
+</script>
+</body>
+</html>

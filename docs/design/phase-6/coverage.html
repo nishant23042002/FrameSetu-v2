@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Coverage invitations, FrameSetu design review</title>
+<link rel="stylesheet" href="../phase-4/assets/ui.css">
+<link rel="stylesheet" href="../phase-5/assets/p5.css">
+<link rel="stylesheet" href="assets/p6.css">
+</head>
+<body>
+<main id="main" class="wrap"></main>
+<script src="../phase-4/assets/data.js"></script>
+<script src="../phase-4/assets/ui.js"></script>
+<script src="../phase-5/assets/p5.js"></script>
+<script src="assets/p6.js"></script>
+<script>
+(() => {
+  const F = window.FS;
+  const S = window.FS5;
+  const C = window.FS6;
+  C.boot({ active: 'coverage.html' });
+  const main = document.getElementById('main');
+  if (F.params.get('state') === 'newdevice') { main.innerHTML = C.wall('Coverage invitations'); return; }
+
+  const render = () => {
+    const state = F.params.get('state') || S.store.get('fs-p6-invite', '');
+    const fresh = C.me().fresh;
+    const answered = {
+      accepted: ['Sent for review', 'Pali (Sudhagad) is added to a draft of Wedding Photography. Your page does not change until a reviewer approves it.'],
+      declined: ['You declined', 'Your towns stay as they are. Customers in Pali are not told anything about you.'],
+      optout: ['Invitations are off', 'You will not be asked again unless you turn them back on.'],
+    }[state];
+    main.innerHTML = `
+      <header class="page-head"><h1>Coverage invitations</h1><p>Sometimes customers ask for a service where nobody offers it. You decide whether to travel there.</p></header>
+      <div class="narrow stack" style="gap:30px">
+        ${answered ? `<div class="banner act" role="status"><h2>${answered[0]}</h2><p>${answered[1]}</p>${state === 'accepted' ? '' : '<button type="button" class="btn btn-sm" data-undo>' + (state === 'optout' ? 'Turn invitations back on' : 'Look at it again') + '</button>'}</div>`
+    : fresh ? '<div class="empty"><h2>No invitations yet</h2><p>They appear when enough customers ask for one of your services nearby.</p></div>'
+      : `<form class="offer" novalidate>
+          <h2>Wedding photography in Pali (Sudhagad)</h2>
+          <dl class="spec"><div><dt>Requests, last 90 days</dt><dd>8</dd></div><div><dt>Creators offering it there</dt><dd>None</dd></div><div><dt>Nearest town you serve</dt><dd>Roha</dd></div></dl>
+          <p class="small muted">Only totals are shown, and never a total under five. You do not receive anyone’s name or number.</p>
+          <label class="field">Travel charge for Pali<input name="travel" value="Added to the quote, agreed before booking."></label>
+          <label class="check consent"><input type="checkbox" name="sure">I can take wedding photography bookings in Pali.</label>
+          <p class="msg" role="alert"></p>
+          <div class="btn-row"><button type="submit" class="btn btn-gold">Add Pali and send for review</button><button type="button" class="btn btn-quiet" data-decline>Decline</button></div>
+        </form>`}
+        <section><h2>Earlier</h2>${fresh ? '<p class="muted" style="margin-top:8px">Nothing earlier.</p>' : '<ul class="rows section-gap"><li><span class="name">Event videography in Mahad</span><span class="sub">6 November. You declined. Nothing changed on your page.</span></li></ul>'}</section>
+        ${state === 'optout' ? '' : '<p><button type="button" class="link" data-optout>Stop sending me coverage invitations</button></p>'}
+      </div>`;
+  };
+
+  const set = (value) => { S.store.set('fs-p6-invite', value); if (F.params.get('state')) history.replaceState(null, '', 'coverage.html'); location.reload(); };
+  main.addEventListener('click', (e) => {
+    if (e.target.closest('[data-decline]')) set('declined');
+    else if (e.target.closest('[data-optout]')) set('optout');
+    else if (e.target.closest('[data-undo]')) set('');
+  });
+  main.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!e.target.sure.checked) { e.target.querySelector('.msg').textContent = 'Confirm that you can take bookings there.'; e.target.sure.focus(); return; }
+    C.setNote('change', 'coverage', 'services and coverage');
+    set('accepted');
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

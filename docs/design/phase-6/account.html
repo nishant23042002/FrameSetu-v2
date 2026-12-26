@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Security and devices, FrameSetu design review</title>
+<link rel="stylesheet" href="../phase-4/assets/ui.css">
+<link rel="stylesheet" href="../phase-5/assets/p5.css">
+<link rel="stylesheet" href="assets/p6.css">
+</head>
+<body>
+<main id="main" class="wrap"></main>
+<script src="../phase-4/assets/data.js"></script>
+<script src="../phase-4/assets/ui.js"></script>
+<script src="../phase-5/assets/p5.js"></script>
+<script src="assets/p6.js"></script>
+<script>
+(() => {
+  const F = window.FS;
+  const S = window.FS5;
+  const C = window.FS6;
+  C.boot({ active: 'account.html' });
+  const main = document.getElementById('main');
+  if (F.params.get('state') === 'newdevice') { main.innerHTML = C.wall('Security and devices'); return; }
+  const me = C.me();
+
+  if (F.params.get('state') === 'transfer') {
+    main.innerHTML = `
+      <p style="padding-top:8px"><a class="link" href="account.html">Back to security and devices</a></p>
+      <header class="page-head"><h1>Hand the business to someone else</h1><p>A transfer is reviewed by a person. A phone number alone can never change the owner.</p></header>
+      <div class="narrow stack">
+        <ul class="checklist" data-steps><li><span class="row">You ask, and confirm with your passkey<small>First</small></span></li><li><span class="row">The new owner verifies their own number and second step<small>Then</small></span></li><li><span class="row">A reviewer checks you both and the business<small>Then</small></span></li><li><span class="row">All your devices are signed out<small>Last</small></span></li></ul>
+        <ul class="ticks"><li>The new owner does not see your old customers’ names or numbers until each customer agrees again.</li><li>Paid or free time stays with the business. There is no second free month.</li></ul>
+        <div class="btn-row"><button type="button" class="btn btn-gold" data-start>Confirm with passkey and ask</button><button type="button" class="btn" data-help>Ask a question first</button></div>
+        <div role="status" data-status></div>
+      </div>`;
+    const status = main.querySelector('[data-status]');
+    main.addEventListener('click', (e) => {
+      if (e.target.closest('[data-start]')) {
+        e.target.closest('[data-start]').disabled = true;
+        status.innerHTML = '<div class="banner act"><h2>Transfer request TR-DEMO-4 sent</h2><p>Nothing changes until a reviewer decides. Your page and your sign-in stay as they are.</p><button type="button" class="btn btn-sm" data-cancel-transfer>Cancel the request</button></div>';
+      } else if (e.target.closest('[data-cancel-transfer]')) {
+        main.querySelector('[data-start]').disabled = false;
+        status.innerHTML = '<p>The request is cancelled. Nothing changed.</p>';
+      }
+    });
+    return;
+  }
+
+  const render = () => {
+    const factor = F.params.get('factor') === '1' || S.store.get('fs-p6-factor', false) || !me.fresh;
+    const gone = S.store.get('fs-p6-devices', []);
+    const devices = [
+      ['this', 'This device', me.fresh ? 'Added 26 December' : 'Android phone, last used today'],
+      ...(me.fresh ? [] : [['pc', 'Studio computer', 'Windows, last used 22 December'], ['old', 'Older phone', 'Android phone, last used 4 December']]),
+    ].filter(([id]) => !gone.includes(id));
+    main.innerHTML = `
+      <header class="page-head"><h1>Security and devices</h1><p>Your customers’ names and numbers are only shown on devices that pass both checks.</p></header>
+      <div class="narrow stack" style="gap:34px">
+        <section><h2>Second sign-in step</h2>
+          <ul class="rows section-gap">
+            <li><span class="name">Passkey</span><span class="sub">${factor ? `Added ${me.fresh ? '26' : '1'} December` : 'Not set up. Needed before your page is published.'}</span><span class="end">${factor ? C.tag('On', 'good') : '<a class="btn btn-sm" href="signin.html?state=enrol">Set up</a>'}</span></li>
+            <li><span class="name">Authenticator app</span><span class="sub">A second option in case you lose the passkey device</span><span class="end"><a class="link" href="signin.html?state=enrol">Add</a></span></li>
+          </ul></section>
+        <section><h2>Devices</h2>
+          <ul class="rows section-gap">${devices.map(([id, name, sub]) => `<li><span class="name">${name}</span><span class="sub">${sub}</span><span class="end">${id === 'this' ? C.tag('Current', '') : `<button type="button" class="link" data-remove="${id}" aria-label="Remove ${name}">Remove</button>`}</span></li>`).join('')}</ul>
+          <p class="section-gap"><a class="btn" href="signin.html?state=signedout">Sign out everywhere</a></p></section>
+        <section><h2>Sign-in number and recovery</h2>
+          <dl class="spec section-gap"><div><dt>Sign-in number</dt><dd>+91 ••••• ••210</dd></div><div><dt>Recovery contact</dt><dd>${me.fresh ? 'Not added' : '+91 ••••• ••654, confirmed'}</dd></div></dl>
+          <p><button type="button" class="link" data-change>Change the sign-in number</button></p>
+          <p><a class="link" href="account.html?state=transfer">Hand the business to someone else</a></p></section>
+      </div>`;
+  };
+
+  main.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-remove],[data-change]');
+    if (!t) return;
+    if (t.dataset.remove) { S.store.set('fs-p6-devices', [...S.store.get('fs-p6-devices', []), t.dataset.remove]); render(); F.toast('Removed. That device must pass both checks again.'); return; }
+    const el = F.dialog('number', 'Change the sign-in number', '<p>Confirm with your passkey first. Then we verify the new number with a code.</p><p class="note-box">All your devices are signed out after the change.</p>', '<button type="button" class="btn btn-quiet" data-close>Cancel</button><button type="button" class="btn btn-gold" data-yes>Use passkey</button>');
+    el.querySelector('[data-yes]').addEventListener('click', () => {
+      const body = el.querySelector('.dlg-body');
+      el.querySelector('.dlg-foot').remove();
+      S.otp(body, { phone: '9800000654', purpose: 'confirm your new sign-in number', onDone: () => { el.close(); F.toast('In the live site the number would now change and other devices would be signed out.'); }, onChange: () => el.close() });
+    });
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

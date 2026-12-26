@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Compare quotes, FrameSetu design review</title>
+<link rel="stylesheet" href="../phase-4/assets/ui.css">
+<link rel="stylesheet" href="assets/p5.css">
+</head>
+<body>
+<main id="main" class="wrap"></main>
+<script src="../phase-4/assets/data.js"></script>
+<script src="../phase-4/assets/ui.js"></script>
+<script src="assets/p5.js"></script>
+<script>
+(() => {
+  const F = window.FS;
+  const S = window.FS5;
+  const { esc, inr, service } = F;
+  S.boot({});
+  const e = S.enquiry(F.params.get('ref'));
+  const main = document.getElementById('main');
+
+  const live = e.recipients.filter((r) => S.liveStatus(e.ref, r) !== 'withdrawn');
+  const withQuote = live.filter((r) => r.quote);
+  const without = live.filter((r) => !r.quote);
+  const groups = [...new Set(withQuote.map((r) => r.service))];
+
+  const render = () => {
+    const chosen = S.note('preferred')[e.ref];
+    const group = (code) => {
+      const list = withQuote.filter((r) => r.service === code).map((r) => ({ c: F.creator(r.id), q: S.quotes[r.quote] }));
+      const row = (label, value) => `<div class="cmp-row"><span class="label">${label}</span>${list.map((x) => `<div class="cmp-cell"><span class="who-name">${esc(x.c.name)}</span>${value(x)}</div>`).join('')}</div>`;
+      return `<section class="block" style="padding-top:28px"><h2>${service(code).name}</h2>
+        ${list.length === 1 ? '<p class="small muted" style="margin:6px 0">Only one quote for this service, so there is nothing to set it against.</p>' : ''}
+        <div class="cmp" style="--n:${list.length}">
+          <div class="cmp-row cmp-head"><span class="label"></span>${list.map((x) => `<div><h3>${esc(x.c.name)}</h3></div>`).join('')}</div>
+          ${row('Total', (x) => `<strong style="font-size:20px">${inr(x.q.total)}</strong>`)}
+          ${row('Advance', (x) => inr(x.q.advance))}
+          ${row('Included', (x) => esc(x.q.includes.join(', ')))}
+          ${row('Not included', (x) => `<span class="muted">${esc(x.q.excludes.join(', '))}</span>`)}
+          ${row('Delivery', (x) => esc(x.q.delivery))}
+          ${row('Travel', (x) => esc(x.q.travel))}
+          ${row('Cancellation', (x) => esc(x.q.cancellation))}
+          ${row('Valid until', (x) => x.q.expires)}
+          ${row('Your choice', (x) => `${chosen === x.q.id ? '<span class="status good">Preferred</span><br>' : ''}<a class="link" style="padding:6px 0" href="quote.html?id=${x.q.id}">Open quote</a>`)}
+        </div></section>`;
+    };
+
+    main.innerHTML = `
+      <p style="padding-top:8px"><a class="link" href="enquiry.html?ref=${e.ref}">Back to your request</a></p>
+      <header class="page-head"><h1>Compare quotes</h1><p>${groups.length > 1 ? 'Different services are kept apart. We do not add them into one price, because each business sets its own terms.' : 'Same service, side by side. Read what each one includes before looking at the total.'}</p></header>
+      ${groups.length ? groups.map(group).join('') : '<div class="empty" style="margin:0"><h2>No quotes yet</h2><p>Quotes appear here when creators send them.</p></div>'}
+      ${without.length ? `<section class="block" style="padding-top:32px"><h2>No quote yet</h2><ul class="rows" style="margin-top:14px">${without.map((r) => `<li><a class="name" href="enquiry.html?ref=${e.ref}#r-${r.id}">${esc(F.creator(r.id).name)}</a><span class="sub">${r.status === 'question' ? 'Asked you a question' : 'Waiting for a reply'}</span><span class="end"></span></li>`).join('')}</ul></section>` : ''}
+      <p class="note-box" style="margin-top:28px">Choosing a preferred quote books nothing and pays nothing.</p>`;
+  };
+  render();
+})();
+</script>
+</body>
+</html>

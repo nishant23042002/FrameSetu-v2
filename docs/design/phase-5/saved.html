@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Saved creators, FrameSetu design review</title>
+<link rel="stylesheet" href="../phase-4/assets/ui.css">
+<link rel="stylesheet" href="assets/p5.css">
+</head>
+<body>
+<main id="main" class="wrap"></main>
+<script src="../phase-4/assets/data.js"></script>
+<script src="../phase-4/assets/ui.js"></script>
+<script src="assets/p5.js"></script>
+<script>
+(() => {
+  const F = window.FS;
+  const S = window.FS5;
+  const { esc, range, service } = F;
+  S.boot({});
+  const state = F.params.get('state') || '';
+  const main = document.getElementById('main');
+  const head = '<header class="page-head"><h1>Saved creators</h1><p>Kept in your account, so they follow you to other devices.</p></header>';
+  if (!S.account()) { main.innerHTML = `${head}${S.signInWall('saved.html', 'creators saved to an account')}<p style="margin-top:14px"><a class="link" href="../phase-4/shortlist.html">See the ones saved on this device</a></p>`; return; }
+
+  let synced = state === 'empty' ? [] : S.store.get('fs-p5-synced', ['mira', 'katha']);
+  let picked = [];
+  let asked = S.store.get('fs-p5-import-asked', false);
+  let gone = state === 'unavailable';
+  const save = () => S.store.set('fs-p5-synced', synced);
+
+  const render = () => {
+    const local = F.state().saved.filter((id) => !synced.includes(id) && F.creator(id));
+    const rows = synced.map((id) => {
+      const c = F.creator(id);
+      const o = c.offers[0];
+      return `<li>
+        <input type="checkbox" data-tick="${id}" ${picked.includes(id) ? 'checked' : ''} aria-label="Select ${esc(c.name)}">
+        <div class="shot">${F.shot(c)}</div>
+        <div><h3><a href="../phase-4/creator.html?id=${id}">${esc(c.name)}</a></h3><p class="small muted">Based in ${c.base}</p><p class="small">${service(o.service).name}, ${range(o)} ${o.unit}</p></div>
+        <div class="end"><button type="button" class="link small" data-remove="${id}" aria-label="Remove ${esc(c.name)}">Remove</button></div>
+      </li>`;
+    }).join('');
+    const lost = gone ? '<li><span></span><div class="shot"><span class="ph"><small>Unavailable</small></span></div><div><h3>A saved profile is no longer available</h3><p class="small muted">Its details are hidden.</p></div><div class="end"><button type="button" class="link small" data-remove-gone>Remove</button></div></li>' : '';
+    main.innerHTML = `${head}${S.accountTabs('saved.html')}
+      ${local.length && !asked ? `<div class="banner act" style="margin-bottom:18px"><h2>${F.plural(local.length, 'creator')} saved on this device</h2><p class="small">Add ${local.length === 1 ? 'it' : 'them'} to your account? Nothing is uploaded unless you choose to: ${local.map((id) => esc(F.creator(id).name)).join(', ')}.</p><div class="btn-row"><button type="button" class="btn btn-gold btn-sm" data-import>Add to my account</button><button type="button" class="btn btn-quiet btn-sm" data-later>Not now</button></div></div>` : ''}
+      ${rows || lost ? `<ul class="picks">${rows}${lost}</ul>
+        <div class="pick-bar"><p role="status">${picked.length} of 3 selected</p><div class="btn-row">
+          ${picked.length > 1 ? `<a class="btn" href="../phase-4/compare.html?ids=${picked.join(',')}">Compare</a>` : '<button type="button" class="btn" disabled>Compare</button>'}
+          ${picked.length ? `<a class="btn btn-gold" href="enquire.html?ids=${picked.join(',')}">Ask them for a quote</a>` : '<button type="button" class="btn btn-gold" disabled>Ask them for a quote</button>'}
+        </div></div>`
+        : '<div class="empty" style="margin:0"><h2>Nothing saved yet</h2><p>Press Save on a creator to keep them here.</p><a class="btn btn-gold" href="../phase-4/discover.html">Discover creators</a></div>'}`;
+  };
+
+  main.addEventListener('change', (e) => {
+    const id = e.target.dataset.tick;
+    if (!id) return;
+    if (e.target.checked && picked.length >= 3) { F.toast('You can choose up to three. Untick one first.'); e.target.checked = false; return; }
+    picked = e.target.checked ? [...picked, id] : picked.filter((x) => x !== id);
+    render();
+    main.querySelector(`[data-tick="${id}"]`).focus();
+  });
+  main.addEventListener('click', (e) => {
+    if (e.target.closest('[data-import]')) { synced = [...new Set([...synced, ...F.state().saved.filter((id) => F.creator(id))])]; save(); render(); F.toast('Added to your account.'); }
+    if (e.target.closest('[data-later]')) { asked = true; S.store.set('fs-p5-import-asked', true); render(); }
+    const id = e.target.closest('[data-remove]')?.dataset.remove;
+    if (id) { synced = synced.filter((x) => x !== id); picked = picked.filter((x) => x !== id); save(); render(); F.toast(`Removed ${F.creator(id).name} from your account.`); }
+    if (e.target.closest('[data-remove-gone]')) { gone = false; render(); }
+  });
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Booking, FrameSetu design review</title>
+<link rel="stylesheet" href="../phase-4/assets/ui.css">
+<link rel="stylesheet" href="../phase-5/assets/p5.css">
+<link rel="stylesheet" href="assets/p6.css">
+</head>
+<body>
+<main id="main" class="wrap"></main>
+<script src="../phase-4/assets/data.js"></script>
+<script src="../phase-4/assets/ui.js"></script>
+<script src="../phase-5/assets/p5.js"></script>
+<script src="assets/p6.js"></script>
+<script>
+(() => {
+  const F = window.FS;
+  const C = window.FS6;
+  const { esc, inr } = F;
+  C.boot({ active: 'leads.html' });
+  const main = document.getElementById('main');
+  if (F.params.get('state') === 'newdevice') { main.innerHTML = C.wall('Booking'); return; }
+  const ref = F.params.get('ref') || 'FS-DEMO-1042';
+
+  if (!C.lead(ref) || ['Declined', 'Lost', 'Withdrawn'].includes(C.lead(ref).status)) {
+    main.innerHTML = '<header class="page-head"><h1>No booking to show</h1><p>This lead is closed or not available.</p></header><a class="btn" href="leads.html">Go to your leads</a>';
+    return;
+  }
+
+  let editing = F.params.get('state') === 'correct';
+  const log = (l, text, changes) => C.update(ref, { ...changes, events: [['26 December', text], ...(l.events || [])] });
+
+  const formHtml = (l) => {
+    const b = l.booking;
+    return `<form class="form" novalidate>
+      <div class="errors" role="alert" tabindex="-1" hidden></div>
+      <div class="pair"><label class="field">Agreed event date<input type="date" name="day" id="f-day" value="${new Date(`${l.date} 12:00`).toISOString().slice(0, 10)}"></label>
+        <label class="field">Date you agreed it<input type="date" name="agreed" id="f-agreed" max="2026-12-26" value="2026-12-26"></label></div>
+      <label class="field">Total agreed, ₹<input name="total" id="f-total" inputmode="numeric" value="${b?.total ?? l.quote?.total ?? ''}"></label>
+      <fieldset class="group" id="f-advance"><legend>Advance received</legend>
+        <div class="choices">${[['amount', 'An amount'], ['none', 'Nothing yet'], ['unknown', 'I need to check']].map(([v, label]) => `<label><input type="radio" name="kind" value="${v}" ${(b ? (b.advance === null ? 'unknown' : b.advance === 0 ? 'none' : 'amount') : 'amount') === v ? 'checked' : ''}>${label}</label>`).join('')}</div>
+        <label class="field" data-amount>Amount, ₹<input name="advance" inputmode="numeric" value="${b?.advance || ''}"></label></fieldset>
+      <label class="field">Quote it came from<select name="quote"><option>${l.quote ? `Version ${l.quote.version}, ${inr(l.quote.total)}` : 'Agreed without a quote'}</option>${l.quote ? '<option>Agreed without a quote</option>' : ''}</select></label>
+      <label class="field"><span>Remarks <span class="opt">(optional)</span></span><textarea name="remarks">${esc(b?.remarks || '')}</textarea><small>The customer sees this.</small></label>
+      ${b ? '<label class="field">Why are you correcting it?<textarea name="why" id="f-why"></textarea><small>The customer sees this too.</small></label>' : ''}
+      <div class="btn-row"><button type="submit" class="btn btn-gold">${b ? 'Send the correction' : 'Send to the customer to confirm'}</button>${b ? '<button type="button" class="btn btn-quiet" data-stop>Cancel</button>' : `<a class="btn btn-quiet" href="lead.html?ref=${ref}">Cancel</a>`}</div>
+    </form>`;
+  };
+
+  const ANSWERS = {
+    'Awaiting response': ['', 'Waiting for the customer', 'Silence does not confirm it. It stays as reported until they answer.'],
+    Confirmed: ['good', 'Confirmed by the customer', 'They confirmed the booking, the date and the total. This does not show that any money changed hands.'],
+    Disputed: ['act', 'Disputed by the customer', 'They did not agree with the total. Correct it if it was wrong. If you disagree, support can look at it.'],
+    'Unable to verify': ['', 'Could not be verified', 'The customer could not be reached. It stays as reported.'],
+  };
+
+  const render = () => {
+    const l = C.lead(ref);
+    const b = l.booking;
+    const cancelled = l.status === 'Cancelled';
+    const done = l.status === 'Completed';
+    main.innerHTML = `
+      <p style="padding-top:8px"><a class="link" href="lead.html?ref=${ref}">Back to the lead</a></p>
+      <header class="page-head"><h1>${b ? 'Booking' : 'Report a booking'}</h1><p>${C.title(l)} for ${l.customer}, ${l.date}.</p></header>
+      <div class="flow">
+        <div class="stack" style="gap:30px">
+          ${!b || editing ? `${editing ? '<p class="note-box">A correction makes a new version. The customer is asked to confirm it again.</p>' : ''}${formHtml(l)}` : `
+            <section><h2>What you reported</h2>
+              <dl class="spec section-gap"><div><dt>Event date</dt><dd>${b.day || l.date}</dd></div><div><dt>Total</dt><dd>${inr(b.total)}</dd></div><div><dt>Advance received</dt><dd>${b.advance === null ? 'Not known' : b.advance === 0 ? 'Nothing yet' : inr(b.advance)}</dd></div><div><dt>Reported on</dt><dd>${b.reported}${b.version > 1 ? `, version ${b.version}` : ''}</dd></div>${b.remarks ? `<div><dt>Remarks</dt><dd>${esc(b.remarks)}</dd></div>` : ''}</dl></section>
+            <section><h2>What the customer said</h2>
+              <div class="banner ${ANSWERS[b.customer][0] === 'act' ? 'act' : ''} section-gap">${cancelled ? '<p><strong>Cancelled.</strong> It no longer counts as a current booking. The history is kept.</p>' : `<p>${C.tag(ANSWERS[b.customer][1], ANSWERS[b.customer][0])}</p><p>${ANSWERS[b.customer][2]}</p>`}</div></section>
+            ${done ? `<section><h2>Completion</h2><p style="margin-top:10px">You marked the work as completed on 26 December. Waiting for the customer to confirm. Your mark alone does not prove it, and only a confirmed completion lets them leave a review.</p></section>` : ''}`}
+        </div>
+        <aside class="panel" aria-label="Booking actions">
+          <p>${C.tag(b ? l.status : 'Not reported')}</p>
+          ${b && !cancelled && !editing ? `
+            ${done ? '' : l.eventPassed ? '<button type="button" class="btn btn-gold" data-complete>Mark the work as completed</button>' : `<button type="button" class="btn" disabled aria-describedby="why">Mark the work as completed</button><p class="small muted" id="why">Available after the event on ${l.date}.</p>`}
+            <button type="button" class="btn btn-quiet" data-correct>Correct the details</button>
+            ${done ? '' : '<div><button type="button" class="link" data-cancel>The booking was cancelled</button></div>'}
+            ${b.customer === 'Disputed' ? '<button type="button" class="btn btn-quiet" data-help>Ask support to look</button>' : ''}` : ''}
+          <p class="small muted">FrameSetu takes no share of bookings and handles no booking money. What you report is kept separate from what the customer confirms.</p>
+        </aside>
+      </div>`;
+    const kind = () => main.querySelector('[name=kind]:checked')?.value;
+    const toggle = () => { const el = main.querySelector('[data-amount]'); if (el) el.hidden = kind() !== 'amount'; };
+    main.querySelectorAll('[name=kind]').forEach((r) => r.addEventListener('change', toggle));
+    toggle();
+  };
+
+  main.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-complete],[data-correct],[data-cancel],[data-stop]');
+    if (!t) return;
+    const l = C.lead(ref);
+    if ('correct' in t.dataset) { editing = true; render(); }
+    else if ('stop' in t.dataset) { editing = false; render(); }
+    else if ('complete' in t.dataset) { log(l, 'You marked the work as completed', { status: 'Completed' }); render(); }
+    else {
+      const el = F.dialog('cancel', 'Record a cancellation', `<form class="form" id="cancel-form" novalidate><label class="field">Who cancelled<select name="who"><option value="">Choose</option><option>The customer</option><option>My business</option><option>We both agreed</option></select></label><label class="field">Reason<textarea name="why"></textarea></label><p class="small muted">The customer is told and can disagree. This does not refund any advance.</p><p class="msg" role="alert"></p></form>`,
+        '<button type="button" class="btn btn-quiet" data-close>Keep the booking</button><button type="submit" form="cancel-form" class="btn btn-gold">Record cancellation</button>');
+      el.querySelector('form').addEventListener('submit', (ev) => {
+        ev.preventDefault();
+        const f = ev.target.elements;
+        if (!f.who.value || !f.why.value.trim()) { ev.target.querySelector('.msg').textContent = 'Say who cancelled and why.'; return; }
+        log(C.lead(ref), `Cancellation recorded: ${f.who.value.toLowerCase()} cancelled`, { status: 'Cancelled' });
+        el.close(); render();
+      });
+    }
+  });
+
+  main.addEventListener('submit', (e) => {
+    if (e.target.closest('dialog')) return;
+    e.preventDefault();
+    const f = e.target.elements;
+    const l = C.lead(ref);
+    const total = Number(f.total.value.replace(/\D/g, ''));
+    const kind = e.target.querySelector('[name=kind]:checked').value;
+    const advance = kind === 'unknown' ? null : kind === 'none' ? 0 : Number(f.advance.value.replace(/\D/g, ''));
+    const errors = [
+      !f.day.value && ['f-day', 'Choose the agreed event date'],
+      !(total > 0) && ['f-total', 'Enter the total you agreed'],
+      kind === 'amount' && !(advance > 0) && ['f-advance', 'Enter the advance, or choose another answer'],
+      advance > total && ['f-advance', 'The advance cannot be more than the total'],
+      f.why && !f.why.value.trim() && ['f-why', 'Say why you are correcting it'],
+    ].filter(Boolean);
+    const box = e.target.querySelector('.errors');
+    box.hidden = !errors.length;
+    if (errors.length) { box.innerHTML = `<p>${errors.length === 1 ? 'One thing needs fixing' : `${errors.length} things need fixing`}</p><ul>${errors.map(([id, text]) => `<li><a href="#${id}">${text}</a></li>`).join('')}</ul>`; box.focus(); return; }
+    const day = new Date(`${f.day.value}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+    const version = (l.booking?.version || (l.booking ? 1 : 0)) + 1;
+    log(l, l.booking ? `You sent a corrected booking: ${esc(f.why.value.trim())}` : 'You reported a booking', { status: l.status === 'Completed' ? 'Completed' : 'Booked', booking: { total, advance, day, reported: '26 December', customer: 'Awaiting response', remarks: f.remarks.value.trim(), version } });
+    editing = false;
+    if (F.params.get('state')) history.replaceState(null, '', `booking-report.html?ref=${ref}`);
+    render(); window.scrollTo(0, 0); F.toast('Sent. The customer is asked to confirm.');
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

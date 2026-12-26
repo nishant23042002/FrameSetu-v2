@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Lead, FrameSetu design review</title>
+<link rel="stylesheet" href="../phase-4/assets/ui.css">
+<link rel="stylesheet" href="../phase-5/assets/p5.css">
+<link rel="stylesheet" href="assets/p6.css">
+</head>
+<body>
+<main id="main" class="wrap"></main>
+<script src="../phase-4/assets/data.js"></script>
+<script src="../phase-4/assets/ui.js"></script>
+<script src="../phase-5/assets/p5.js"></script>
+<script src="assets/p6.js"></script>
+<script>
+(() => {
+  const F = window.FS;
+  const C = window.FS6;
+  const { esc, inr } = F;
+  C.boot({ active: 'leads.html' });
+  const main = document.getElementById('main');
+  if (F.params.get('state') === 'newdevice') { main.innerHTML = C.wall('Lead'); return; }
+  const ref = F.params.get('ref') || 'FS-DEMO-1121';
+  const back = '<p style="padding-top:8px"><a class="link" href="leads.html">All leads</a></p>';
+
+  if (!C.lead(ref)) {
+    main.innerHTML = `${back}<div class="empty"><h2>This lead is not available</h2><p>It may belong to another business, or your access to it has ended.</p><a class="btn" href="leads.html">Go to your leads</a></div>`;
+    return;
+  }
+
+  const closed = ['Declined', 'Lost', 'Withdrawn', 'Cancelled'];
+  // the story so far, then anything done in this tab
+  const past = (l) => [
+    ...(l.withdrawn ? [[l.withdrawn, 'The customer stopped sharing their details']] : []),
+    ...(l.reason ? [['12 December', `Marked as lost: ${l.reason}`]] : []),
+    ...(l.booking ? [[l.booking.reported, 'You reported a booking']] : []),
+    ...(l.quote ? [[l.quote.sent, `You sent quote version ${l.quote.version}`]] : []),
+    [l.received.split(',')[0], 'Request received'],
+  ];
+
+  const add = (l, text, extra = {}) => C.update(ref, { ...extra, events: [['26 December', text], ...(l.events || [])] });
+
+  const render = () => {
+    const l = C.lead(ref);
+    const gone = l.status === 'Withdrawn';
+    const over = closed.includes(l.status);
+    const questions = l.questions || [];
+    const notes = l.notes || [];
+    const history = [...(l.events || []), ...past(l)];
+    const sent = F.params.get('sent') === '1';
+
+    main.innerHTML = `${back}
+      <header class="page-head"><h1>${C.title(l)}</h1><p>Received ${l.received}. Reference <span style="white-space:nowrap">${l.ref}</span>.</p></header>
+      ${sent ? `<div class="banner act" role="status" style="margin-bottom:22px"><h2>Quote sent</h2><p>${l.customer} can open it on their private request page. A text message tells them there is something new, without the amount.</p></div>` : ''}
+      ${gone ? `<div class="banner problem" style="margin-bottom:22px"><h2>Stop contacting this customer</h2><p>They stopped sharing their details on ${l.withdrawn}. Their name, number and message are no longer shown, and anything you copied must not be used.</p></div>` : ''}
+      <div class="flow act-first">
+        <aside class="panel" aria-label="Status and actions">
+          <p>${C.tag(l.status)}</p>
+          ${l.reason ? `<p class="small">Reason: ${esc(l.reason)}</p>` : ''}
+          ${over ? '<p class="small muted">This lead is closed. It stays in your records.</p>' : `
+            ${l.booking ? `<a class="btn btn-gold" href="booking-report.html?ref=${l.ref}">Open the booking</a>` : `<a class="btn btn-gold" href="quote-edit.html?ref=${l.ref}">${l.quote ? 'Send a new version' : 'Write a quote'}</a>
+            <a class="btn" href="booking-report.html?ref=${l.ref}">Report a booking</a>`}
+            <button type="button" class="btn btn-quiet" data-call>Call ${l.customer.split(' ')[0]}</button>
+            ${l.status === 'New' ? '<button type="button" class="btn btn-quiet" data-contacted>Mark as contacted</button>' : ''}
+            ${l.booking ? '' : '<div><button type="button" class="link" data-close-lead="Declined">Decline this request</button></div><div><button type="button" class="link" data-close-lead="Lost">Mark as lost</button></div>'}
+            <p class="small muted">A call is not recorded, so mark the lead as contacted yourself.</p>`}
+        </aside>
+        <div class="stack" style="gap:34px">
+          ${gone ? '' : `<section><h2>${l.customer} wrote</h2>
+            <p style="margin-top:12px;max-width:62ch">“${esc(l.message)}”</p>
+            <dl class="spec section-gap"><div><dt>Service</dt><dd>${C.serviceName(l.service)}</dd></div><div><dt>Event date</dt><dd>${l.date}</dd></div><div><dt>Town</dt><dd>${l.town}</dd></div><div><dt>Budget</dt><dd>${l.budget}</dd></div><div><dt>Mobile, verified</dt><dd>+91 ••••• ••${l.ref.slice(-3)}</dd></div></dl>
+            <p class="small muted" style="margin-top:8px">The full number appears in the live site. It is masked in this preview.</p></section>`}
+          ${l.booking && l.status !== 'Lost' ? `<section><h2>Booking</h2><dl class="spec section-gap"><div><dt>Reported total</dt><dd>${inr(l.booking.total)}</dd></div><div><dt>Customer’s answer</dt><dd>${l.booking.customer}</dd></div></dl><p style="margin-top:10px"><a class="link" href="booking-report.html?ref=${l.ref}">Open the booking</a></p></section>` : ''}
+          ${l.quote ? `<section><h2>Your quote</h2><ul class="rows section-gap"><li><span class="name">Version ${l.quote.version}</span><span class="sub">Sent ${l.quote.sent}. Valid until ${l.quote.until}.</span><span class="end"><strong>${inr(l.quote.total)}</strong></span></li></ul></section>` : ''}
+          ${gone ? '' : `<section><h2>Messages</h2>
+            <p class="small muted" style="margin-top:6px">The customer sees these.</p>
+            ${questions.length ? `<ul class="thread">${questions.map((q) => `<li><small>You asked, 26 December</small><span>${esc(q)}</span></li>`).join('')}</ul>` : ''}
+            ${over ? '' : `<form class="form section-gap" data-ask novalidate><label class="field">Ask a question<textarea name="q" placeholder="For example, what time does it start?"></textarea></label><p class="msg" role="alert"></p><button type="submit" class="btn">Send to ${l.customer.split(' ')[0]}</button></form>`}</section>`}
+          <section class="private"><h2 style="font-size:22px">Private notes</h2><p class="small muted">Only your business sees these. Do not copy the customer’s number into them.</p>
+            ${notes.length ? `<ul class="thread">${notes.map((n) => `<li><span>${esc(n)}</span></li>`).join('')}</ul>` : ''}
+            <form class="form" data-note novalidate><label class="field">Add a note or a meeting<textarea name="n"></textarea></label><button type="submit" class="btn btn-quiet">Save note</button></form></section>
+          <section><h2>History</h2><ul class="history section-gap">${history.map(([d, t]) => `<li><time>${d}</time><span>${t}</span></li>`).join('')}</ul></section>
+        </div>
+      </div>`;
+  };
+
+  main.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-call],[data-contacted],[data-close-lead]');
+    if (!t) return;
+    const l = C.lead(ref);
+    if ('call' in t.dataset) { F.toast('Your phone app would open with the customer’s number.'); return; }
+    if ('contacted' in t.dataset) { add(l, 'You marked the customer as contacted', { status: 'Contacted' }); render(); return; }
+    const kind = t.dataset.closeLead;
+    const reasons = kind === 'Declined' ? ['Not free on that date', 'Too far to travel', 'Not a service I can do', 'Something else'] : ['Chose another studio', 'Budget did not match', 'Event cancelled', 'Something else'];
+    const el = F.dialog('close-lead', kind === 'Declined' ? 'Decline this request?' : 'Mark as lost?', `<form class="form" id="close-form" novalidate><label class="field">Reason<select name="reason"><option value="">Choose</option>${reasons.map((r) => `<option>${r}</option>`).join('')}</select></label><p class="small muted">${kind === 'Declined' ? 'The customer sees that you cannot take it. They do not see the reason.' : 'Only you see this. No reply from a customer is not the same as losing them.'}</p><p class="msg" role="alert"></p></form>`,
+      `<button type="button" class="btn btn-quiet" data-close>Keep it open</button><button type="submit" form="close-form" class="btn btn-gold">${kind === 'Declined' ? 'Decline' : 'Mark as lost'}</button>`);
+    el.querySelector('form').addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const reason = ev.target.reason.value;
+      if (!reason) { ev.target.querySelector('.msg').textContent = 'Choose a reason.'; return; }
+      add(C.lead(ref), kind === 'Declined' ? `You declined: ${reason}` : `Marked as lost: ${reason}`, { status: kind });
+      el.close(); render();
+    });
+  });
+
+  main.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const l = C.lead(ref);
+    if (e.target.matches('[data-ask]')) {
+      const text = e.target.q.value.trim();
+      if (!text) { e.target.querySelector('.msg').textContent = 'Write your question first.'; return; }
+      add(l, 'You asked a question', { questions: [...(l.questions || []), text], status: l.status === 'New' || l.status === 'Contacted' ? 'In discussion' : l.status });
+      render(); F.toast('Sent.');
+    } else {
+      const text = e.target.n.value.trim();
+      if (!text) return;
+      C.update(ref, { notes: [...(l.notes || []), text] });
+      render(); F.toast('Note saved.');
+    }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

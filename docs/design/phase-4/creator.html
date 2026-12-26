@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Creator, FrameSetu design review</title>
+<link rel="stylesheet" href="assets/ui.css">
+</head>
+<body class="has-bar">
+<main id="main" class="wrap"></main>
+<script src="assets/data.js"></script>
+<script src="assets/ui.js"></script>
+<script>
+(() => {
+  const F = window.FS;
+  const { D, esc, range, service } = F;
+  F.boot({ active: 'discover' });
+  const c = F.creator(F.params.get('id')) || F.creator('mira');
+  const town = F.params.get('town') || '';
+  const wanted = F.params.get('service');
+  const cats = [...new Set(c.offers.map((o) => service(o.service).category))];
+  let cat = wanted && service(wanted) && cats.includes(service(wanted).category) ? service(wanted).category : cats[0];
+  const reviewState = F.params.get('reviews');
+  document.title = `${c.name}, FrameSetu design review`;
+
+  const canContact = c.call || c.whatsapp;
+  const towns = [...new Set(c.offers.flatMap((o) => o.towns))];
+  const enquiry = (intent) => {
+    const offers = c.offers.filter((o) => service(o.service).category === cat);
+    const selected = offers.find((o) => o.service === wanted) || offers[0];
+    return F.enquiryURL({ creator: c.id, service: selected.service, town, intent });
+  };
+  const askDate = () => enquiry('availability');
+  const contactLabel = [c.call && 'Call', c.whatsapp && 'WhatsApp'].filter(Boolean).join(' or ');
+  const gap = town && wanted && c.offers.some((o) => o.service === wanted && !o.towns.includes(town));
+
+  const panel = () => {
+    const offers = c.offers.filter((o) => service(o.service).category === cat);
+    const packages = c.packages.filter((p) => service(p.service).category === cat);
+    const tiles = F.tilesFor((p) => p.creator === c.id && service(p.service).category === cat).map(({ p, image, i }) => F.workTile(p, image, i)).join('');
+    return `<div class="two">
+      <div>
+        <h2 class="sub-head">Services and estimated ranges</h2>
+        <ul class="rows">${offers.map((o) => `<li><span class="name"><a href="service.html?s=${o.service}">${service(o.service).name}</a></span><span class="sub">Depends on: ${esc(o.factors)} ${o.delivery.includes('Remote') ? 'Online or in' : 'Serves'} ${o.towns.join(', ')}.</span><span class="end"><strong>${range(o)}</strong><br>${o.unit}</span></li>`).join('')}</ul>
+        <p class="note-box" style="margin-top:16px">Estimates set by the creator. Travel and extras are listed separately, and your exact quote is private.</p>
+        <h2 class="sub-head">Packages</h2>
+        ${packages.length ? `<ul class="rows">${packages.map((p) => `<li><span class="name"><a href="package.html?creator=${c.id}&id=${p.id}&town=${encodeURIComponent(town)}" data-keep>${esc(p.title)}</a></span><span class="sub">${p.duration}. Includes ${p.includes[0].toLowerCase()}${p.includes.length > 1 ? ` and ${p.includes.length - 1} more` : ''}.</span><span class="end"><strong>${range(p)}</strong><br>${p.unit}</span></li>`).join('')}</ul>`
+          : `<p class="muted">No packages listed yet. Ask for a quote for your date.</p>`}
+        <h2 class="sub-head">Work</h2>
+        ${tiles ? `<div class="tiles">${tiles}</div>` : `<div class="ph-grid">${[1, 2, 3].map(() => `<div>${F.placeholder(c)}</div>`).join('')}</div><p class="small muted" style="margin-top:10px">This sample profile has no images yet. A live profile needs real work before it is listed.</p>`}
+      </div>
+      <aside class="panel" aria-label="Availability and areas">
+        <h3>Availability</h3>
+        <p>${esc(c.availability)}</p>
+        <p class="small muted">Updated ${c.updated}. This is a note, not a live calendar. A quote or enquiry does not reserve a date.</p>
+        <a class="btn" data-date href="${askDate()}">Check availability</a>
+        <h3 style="margin-top:10px">Where ${c.kind.startsWith('Studio') ? 'they' : 'the artist'} work${c.kind.startsWith('Studio') ? '' : 's'}</h3>
+        <p>Based in ${c.base}. Serves ${towns.join(', ')}.</p>
+        <button type="button" class="link small" data-open="request" data-service="${offers[0].service}">Your town not listed? Request it</button>
+      </aside>
+    </div>`;
+  };
+
+  const reviews = () => {
+    if (reviewState === 'approved') return `<div class="panel"><p class="tag" style="justify-self:start">Layout example, not a real review</p><p>The customer’s own words appear here after moderation.</p><p class="small muted">Customer’s first name, town, service and month. Shown only after a completed FrameSetu enquiry.</p><p class="small muted">The creator’s reply, if any, appears underneath.</p><a class="link small" href="../phase-8/guide.html?page=report&kind=review&creator=${c.id}">Report this review</a></div>`;
+    if (reviewState === 'withdrawn') return `<div class="panel"><p>One review was withdrawn and is no longer shown.</p><p class="small muted">It does not count towards any total.</p></div>`;
+    return `<p class="muted">No reviews yet. A review can be written only after a completed enquiry, and it is moderated before it appears.</p>`;
+  };
+
+  document.getElementById('main').innerHTML = `
+    ${F.crumbs([['Home', '../phase-3/homepage.html'], ['Discover', 'discover.html'], [c.name]])}
+    <div class="profile-top">
+      <div class="cover">${F.shot(c)}</div>
+      <div class="info">
+        <div class="who"><span class="mono" aria-hidden="true">${c.mono}</span><div><h1>${esc(c.name)}</h1><p class="muted">${c.kind} based in ${c.base}</p></div></div>
+        <p class="verify">Not verified. This is a sample profile. <button type="button" class="link" data-open="verify">What verified means</button></p>
+        <p>${esc(c.intro)}</p>
+        ${c.introMr ? `<p lang="mr" class="muted">${c.introMr}</p>` : ''}
+        <p class="small muted">${c.since ? `Working since ${c.since}, as told by the creator. ` : ''}Speaks ${c.languages}.</p>
+        ${gap ? `<p class="note-box">${esc(c.name)} has not listed ${esc(town)} for ${service(wanted).name}. Ask before you plan around them.</p>` : ''}
+        <div class="btn-row wide-only"><a class="btn btn-gold" data-quote href="${enquiry('quote')}">Get a quote</a>${canContact ? `<button type="button" class="btn" data-open="contact" data-id="${c.id}">${contactLabel}</button>` : `<a class="btn" data-date href="${askDate()}">Check availability</a>`}</div>
+        <div class="btn-row">${F.saveButton(c)}${F.pickButton(c)}</div>
+        <p class="small muted" data-compare-note></p>
+        <p class="small muted">A quote request is tracked in FrameSetu. A call or WhatsApp chat happens outside it.</p>
+      </div>
+    </div>
+    <section class="block">
+      ${cats.length > 1 ? `<div class="tabs" role="tablist" aria-label="Services by category">${cats.map((k) => `<button type="button" role="tab" id="tab-${k}" aria-controls="panel" data-tab="${k}">${D.categories[k].name}</button>`).join('')}</div>` : ''}
+      <div id="panel" ${cats.length > 1 ? 'role="tabpanel"' : ''}></div>
+    </section>
+    <section class="block" data-reviews><h2>Reviews</h2>${reviews()}</section>
+    <p style="margin-top:24px"><a class="link small" href="../phase-8/guide.html?page=report&kind=profile&creator=${c.id}">Report this profile</a></p>
+    <div class="action-bar"><a class="btn btn-gold" data-quote href="${enquiry('quote')}">Get a quote</a>${canContact ? `<button type="button" class="btn" data-open="contact" data-id="${c.id}">${contactLabel}</button>` : `<a class="btn" data-date href="${askDate()}">Check availability</a>`}</div>`;
+
+  const show = () => {
+    document.getElementById('panel').innerHTML = panel();
+    const quote = enquiry('quote');
+    const service = new URL(quote, location.href).searchParams.get('service');
+    document.querySelectorAll('[data-quote]').forEach((link) => { link.href = quote; });
+    document.querySelectorAll('[data-date]').forEach((link) => { link.href = askDate(); });
+    document.querySelectorAll('[data-open="contact"]').forEach((button) => {
+      button.dataset.service = service;
+      button.dataset.town = town;
+    });
+    document.querySelectorAll('[data-tab]').forEach((t) => {
+      const on = t.dataset.tab === cat;
+      t.setAttribute('aria-selected', String(on));
+      t.tabIndex = on ? 0 : -1;
+    });
+    if (cats.length > 1) document.getElementById('panel').setAttribute('aria-labelledby', `tab-${cat}`);
+    F.sync();
+  };
+  const compareNote = () => {
+    const n = F.state().picked.length;
+    document.querySelector('[data-compare-note]').innerHTML = n ? `${n} of 3 in your compare list. <a class="link" style="padding:0" href="${n > 1 ? 'compare.html' : 'shortlist.html'}">${n > 1 ? 'Compare them' : 'View list'}</a>` : '';
+  };
+  const tablist = document.querySelector('[role="tablist"]');
+  tablist?.addEventListener('click', (e) => { const t = e.target.closest('[data-tab]'); if (t) { cat = t.dataset.tab; show(); } });
+  tablist?.addEventListener('keydown', (e) => {
+    if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+    cat = cats[(cats.indexOf(cat) + (e.key === 'ArrowRight' ? 1 : -1) + cats.length) % cats.length];
+    show();
+    document.getElementById(`tab-${cat}`).focus();
+  });
+  document.addEventListener('click', (e) => { if (e.target.closest('[data-pick]')) compareNote(); });
+  window.addEventListener('pageshow', compareNote);
+  show();
+  compareNote();
+  if (F.params.get('open') === 'contact') F.dialog && document.querySelector('[data-open="contact"]')?.click();
+  if (F.params.get('open') === 'verify') F.openVerify();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Recovery and privacy, FrameSetu design review</title>
+<link rel="stylesheet" href="../phase-4/assets/ui.css">
+<link rel="stylesheet" href="../phase-5/assets/p5.css">
+<link rel="stylesheet" href="../phase-6/assets/p6.css">
+<link rel="stylesheet" href="assets/p7.css">
+</head>
+<body>
+<main id="main" class="wrap"></main>
+<script src="../phase-4/assets/data.js"></script>
+<script src="../phase-4/assets/ui.js"></script>
+<script src="../phase-5/assets/p5.js"></script>
+<script src="assets/p7.js"></script>
+<script src="assets/data7.js"></script>
+<script>
+(() => {
+  const F = window.FS;
+  const S = window.FS7;
+  const D = window.FS7D;
+  const { esc } = F;
+  const id = D.recoveries[F.params.get('id')] ? F.params.get('id') : '';
+  const item = D.recoveries[id];
+  // privacy and hold cases belong to support; a reviewer gives the second decision on the others
+  const second = !item || item.type === 'Recovery' || item.type === 'Transfer';
+  if (!S.boot({ roles: second ? ['support', 'reviewer'] : ['support'], active: 'recovery.html', as: 'farah', title: 'This case' })) return;
+  const me = S.person();
+  const main = document.getElementById('main');
+
+  if (!item) {
+    const mine = Object.entries(D.recoveries).filter(([, r]) => me.role === 'support' || r.type === 'Recovery' || r.type === 'Transfer');
+    main.innerHTML = `<header class="page-head"><h1>Recovery and privacy</h1><p>${me.role === 'support' ? 'You record the checks. Someone else makes the second decision.' : 'Support has recorded the checks. You give the second, independent decision.'}</p></header>
+      ${S.table(['Case', 'Kind', 'Waiting', 'State'], mine.map(([key, r]) => {
+        const s = D.stateOf(key);
+        return [`<a class="main" href="recovery.html?id=${key}">${r.title}</a><span class="sub">${S.join(r.on, S.ref(key))}</span>`, r.type, r.waiting, S.tag(s.label, s.done ? 'good' : '')];
+      }), 'Recovery and privacy cases')}`;
+    return;
+  }
+
+  // ?state=checked draws the case as it looks once support has finished its part
+  if (F.params.get('state') === 'checked' && !(S.note('recovery')[id] || {}).checked) S.setNote('recovery', id, { checks: { 0: true, 1: true, 2: true }, checked: 'Farah Shaikh', joined: true });
+  const rec = () => S.note('recovery')[id] || {};
+  const save = (changes) => S.setNote('recovery', id, { ...rec(), ...changes });
+  const facts = (rows) => `<dl class="spec section-gap">${rows.map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join('')}</dl>`;
+  const page = (lead, body, panel, title = 'Decision') => `<p style="padding-top:8px"><a class="link" href="recovery.html">Back to recovery and privacy</a></p>
+    <header class="page-head"><h1>${item.title}</h1><p>${lead} ${S.ref(id)}.</p></header>
+    <div class="flow"><div class="stack" style="gap:30px">${body}</div><aside class="panel" aria-label="${title}"><h3>${title}</h3>${panel}</aside></div>`;
+  const done = () => `<p>${S.tag(rec().outcome, 'good')}</p><p class="small">${esc(rec().by)}${rec().reason ? `: ${esc(rec().reason)}` : ''}</p>`;
+
+  const CHECKS = {
+    'RC-DEMO-21': ['Called the studio’s public number and spoke to the owner', 'Matched a business proof already on file', 'Matched the date and reference of the last payment'],
+    'TR-DEMO-4': ['Confirmed the current owner asked for it', 'Matched the new owner’s identity to their own number', 'Matched a business proof for the new owner'],
+  };
+
+  const twoPerson = () => {
+    const r = rec();
+    const transfer = id === 'TR-DEMO-4';
+    const ticked = CHECKS[id].every((_, i) => (r.checks || {})[i]);
+    const locked = !!r.checked || me.role !== 'support';
+    const body = `<section><h2>${transfer ? 'The request' : 'Who is asking'}</h2>${facts(transfer
+      ? [['Asked by', 'The current owner, confirmed with a passkey on 26 December'], ['New owner', r.joined ? 'Verified their own number and second step' : 'Has not verified their number yet'], ['Business', 'Shree Ganesh']]
+      : [['Says they are', 'The owner of Shree Ganesh'], ['Lost', 'Phone and number'], ['Passkey or authenticator', 'Not available'], ['New number', '+91 ••••• ••562, confirmed by a code']])}</section>
+      <section><h2>Checks by support</h2><ul class="checklist section-gap">${CHECKS[id].map((text, i) => `<li><label class="check consent" style="padding:12px 0"><input type="checkbox" data-check="${i}" ${(r.checks || {})[i] ? 'checked' : ''} ${locked ? 'disabled' : ''}><span>${text}</span></label></li>`).join('')}</ul>
+        <p class="note-box section-gap">A screenshot or a phone call alone can never change who owns a business.</p></section>
+      <section><h2>${transfer ? 'When approved' : 'Safeguards'}</h2><ul class="ticks section-gap">${(transfer
+      ? ['Every device is signed out.', 'The new owner does not see past customers’ names or numbers until each agrees again.', 'Paid or free time stays with the business. There is no second free month.']
+      : ['The old number and signed-in devices were told on 25 December. The owner can stop this from any of them.', 'A proposed 48 hour wait ends on 27 December, 15:00 IST. It cannot be approved before that.', 'Approval signs out every device and removes the old passkeys.']).map((t) => `<li>${t}</li>`).join('')}</ul></section>`;
+    const waiting = !transfer && !r.waited;
+    const panel = r.outcome ? done()
+      : `<ul class="checklist"><li class="${r.checked ? 'done' : ''}"><span class="row">Support checks<small>${r.checked || 'Waiting'}</small></span></li><li><span class="row">Second decision<small>Waiting</small></span></li></ul>
+        ${me.role === 'support'
+          ? (r.checked ? '<p>You recorded the checks, so someone else decides.</p>' + `<a class="btn btn-gold" href="recovery.html?id=${id}&as=priya">Preview: continue as Priya Naik</a>`
+            : `<button type="button" class="btn btn-gold" data-recommend ${ticked && (!transfer || r.joined) ? '' : 'disabled'}>Send for a second decision</button><p class="small muted">${transfer && !r.joined ? 'The new owner has to verify their own number first.' : 'All three checks come first.'}</p>
+              ${transfer && !r.joined ? '<p class="note-box">Preview only: <button type="button" class="link" data-join>play the new owner verifying</button></p>' : ''}`)
+          : !r.checked ? '<p>Support has not finished its checks.</p>'
+            : `<button type="button" class="btn btn-gold" data-approve ${waiting ? 'disabled' : ''}>Approve ${transfer ? 'the transfer' : 'recovery'}</button><button type="button" class="btn btn-quiet" data-refuse>Refuse</button>
+              ${waiting ? '<p class="small muted">The wait has not ended.</p><p class="note-box">Preview only: <button type="button" class="link" data-wait>skip to 27 December, 15:00</button></p>' : ''}`}`;
+    return page(transfer ? 'Shree Ganesh, asked 26 December.' : 'Shree Ganesh, opened 25 December.', body, panel);
+  };
+
+  const privacy = () => page('Asked 23 December by a customer who confirmed a fresh code.',
+    `<section><h2>What is being removed</h2><ul class="ticks section-gap"><li>Name, number and message from daily use.</li><li>Pending messages and reminders.</li><li>Every link that opens the request.</li></ul></section>
+     <section><h2>What is kept, and why</h2>${facts([['Count of the request', 'Reporting totals, with nobody identifiable'], ['Security record', 'Restricted archive, proposed one year'], ['Money records', 'None: customers never pay FrameSetu']])}<p class="note-box section-gap">Retention periods are proposals until counsel and the accountant confirm them. Backups are tracked so a restore cannot bring removed details back.</p></section>`,
+    rec().outcome ? done() : '<p>Record completion only when every part above is done.</p><button type="button" class="btn btn-gold" data-complete>Record as completed</button>', 'Completion');
+
+  const hold = () => page('Keeps records that would otherwise be removed.',
+    `<section>${facts([['Held', 'Order, receipts and messages for payment pay_DEMO_6F1'], ['Reason', 'An open complaint about the charge'], ['Owner', 'Rohit Kulkarni, Finance'], ['Review date', '15 January 2027'], ['Release', 'Not decided']])}</section>
+     <section><p class="note-box">A hold always has a reason, an owner and a review date. It does not open the records to anyone new.</p></section>`,
+    rec().outcome ? done() : '<button type="button" class="btn" data-keep-hold>Keep until the next review</button><button type="button" class="btn btn-quiet" data-release>Ask to release it</button>', 'Review');
+
+  const render = () => { main.innerHTML = item.type === 'Privacy' ? privacy() : item.type === 'Legal hold' ? hold() : twoPerson(); };
+  const close = (outcome, reason, text) => { save({ outcome, reason, by: me.name }); S.audit(`${text}: ${id}`); render(); };
+
+  main.addEventListener('change', (e) => {
+    if (e.target.dataset.check === undefined) return;
+    save({ checks: { ...rec().checks, [e.target.dataset.check]: e.target.checked } });
+    const button = main.querySelector('[data-recommend]');
+    if (button) button.disabled = !CHECKS[id].every((_, i) => (rec().checks || {})[i]) || (id === 'TR-DEMO-4' && !rec().joined);
+  });
+  main.addEventListener('click', (e) => {
+    const has = (name) => e.target.closest(`[${name}]`);
+    if (has('data-join')) { save({ joined: true }); render(); }
+    if (has('data-wait')) { save({ waited: true }); render(); }
+    if (has('data-recommend')) { save({ checked: me.name }); S.audit(`Checks recorded, second decision requested: ${id}`); render(); }
+    if (has('data-approve')) S.decide({ title: 'Approve', detail: 'Why the checks satisfy you', confirm: 'Continue',
+      onDone: (_, text) => S.stepUp({ title: 'Confirm the change of access', body: '<p>Every device signed in to this business is signed out at once.</p>', confirm: 'Confirm and approve', onDone: () => close(id === 'TR-DEMO-4' ? 'Transfer approved' : 'Recovery approved', text, 'Approved') }) });
+    if (has('data-refuse')) S.decide({ title: 'Refuse', reasons: ['The checks do not prove ownership', 'The owner objected', 'Signs of fraud'], detail: 'Explanation for the record', confirm: 'Refuse', onDone: (reason, text) => close('Refused', `${reason}. ${text}`, 'Refused') });
+    if (has('data-complete')) S.stepUp({ title: 'Record the deletion as completed?', body: '<p>The customer gets a short confirmation.</p>', confirm: 'Confirm', onDone: () => close('Completed', '', 'Privacy request completed') });
+    if (has('data-keep-hold')) S.decide({ title: 'Keep the hold', detail: 'Why it is still needed', confirm: 'Keep', onDone: (_, text) => close('Kept until 15 January', text, 'Legal hold kept') });
+    if (has('data-release')) S.decide({ title: 'Ask to release', detail: 'Why the records are no longer needed', confirm: 'Send request', onDone: (_, text) => close('Release waiting for a second person', text, 'Legal hold release requested') });
+  });
+  render();
+})();
+</script>
+</body>
+</html>

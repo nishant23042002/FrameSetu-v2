@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Your listing, FrameSetu design review</title>
+<link rel="stylesheet" href="../phase-4/assets/ui.css">
+<link rel="stylesheet" href="../phase-5/assets/p5.css">
+<link rel="stylesheet" href="assets/p6.css">
+</head>
+<body>
+<main id="main" class="wrap"></main>
+<script src="../phase-4/assets/data.js"></script>
+<script src="../phase-4/assets/ui.js"></script>
+<script src="../phase-5/assets/p5.js"></script>
+<script src="assets/p6.js"></script>
+<script>
+(() => {
+  const F = window.FS;
+  const S = window.FS5;
+  const C = window.FS6;
+  C.boot({ active: 'listing.html' });
+  const main = document.getElementById('main');
+  const param = F.params.get('state') || '';
+  if (param === 'newdevice') { main.innerHTML = C.wall('Your listing'); return; }
+
+  const removed = () => S.store.get('fs-p6-removed', []);
+  const work = [
+    ['w1', 'Bride’s entry at a community hall', 'Photography'], ['w2', 'Haldi in the courtyard', 'Photography'],
+    ['w3', 'Mangalashtak, both families', 'Photography'], ['w4', 'First birthday highlights', 'Films & Videography'],
+  ];
+
+  const render = () => {
+    const me = C.me();
+    const paused = param === 'paused' || me.paused;
+    const changes = Object.values(C.note('change'));
+    if (param === 'pending' && !changes.length) changes.push('services and coverage');
+    const gone = removed();
+    const left = work.filter(([id]) => !gone.includes(id));
+    const hasFilm = left.some(([, , c]) => c.startsWith('Films'));
+    const hasPhoto = left.some(([, , c]) => c === 'Photography');
+    const offers = C.biz.offers.filter((o) => !gone.includes(o.service));
+    const range = (o) => `${F.inr(o.min)} to ${F.inr(o.max)} ${o.unit}`;
+
+    main.innerHTML = `
+      <header class="page-head"><h1>Your listing</h1><p>${paused ? 'Paused. Customers cannot find your page.' : 'Live. Customers see the version a reviewer approved on 1 December.'}</p></header>
+      ${changes.length ? `<div class="banner act" role="status" style="margin-bottom:24px"><h2>Waiting for review</h2><p>Changes to ${changes.join(' and ')} were sent. Your page shows the earlier version until a reviewer approves them.</p><button type="button" class="btn btn-sm" data-cancel-changes>Withdraw the changes</button></div>` : ''}
+      ${F.params.get('sent') === '1' && !changes.length ? '<div class="banner" role="status" style="margin-bottom:24px"><p>Saved.</p></div>' : ''}
+      <div class="flow">
+        <div class="stack" style="gap:38px">
+          <section><h2>Edit your page</h2><ul class="rows section-gap">${[
+      [2, 'Business details', 'Name, town, introduction and pictures'], [3, 'Services and coverage', 'What you offer, towns and price ranges'],
+      [4, 'Packages', 'Bundles and their terms'], [5, 'Portfolio and rights', 'Photos, videos and permissions'], [6, 'Contact buttons', 'Call, WhatsApp and message alerts'],
+    ].map(([n, name, sub]) => `<li><a class="name" href="apply.html?step=${n}&edit=1">${name}</a><span class="sub">${sub}</span></li>`).join('')}</ul></section>
+          <section><h2>Services shown now</h2>
+            <ul class="rows section-gap">${offers.map((o) => {
+      const empty = o.service.startsWith('film') ? !hasFilm : !hasPhoto;
+      return `<li><span class="name">${C.serviceName(o.service)}</span><span class="sub">${empty ? 'Hidden until you add a piece of work for it' : `${range(o)}. ${o.towns.join(', ')}`}</span><span class="end"><button type="button" class="link" data-withdraw="${o.service}">Withdraw</button></span></li>`;
+    }).join('') || '<li><span class="sub">No services are shown.</span></li>'}</ul>
+            <p class="small muted" style="margin-top:10px">Withdrawing takes effect at once. Adding a service back needs review.</p></section>
+          <section><h2>Work on your page</h2>
+            <div class="files section-gap">${left.map(([id, title, cat]) => `<article class="file"><div class="thumb">${F.placeholder({ mono: 'SG' })}</div><div><h4>${title}</h4><p class="small muted">${cat}. Permission confirmed.</p><button type="button" class="link" data-remove="${id}" aria-label="Remove ${title}">Remove</button></div></article>`).join('') || '<p class="muted">No work is shown, so your page is hidden until you add some.</p>'}</div></section>
+        </div>
+        <aside class="panel" aria-label="Visibility">
+          <h3>Visibility</h3>
+          <p>${C.tag(paused ? 'Paused' : 'Live', paused ? 'act' : 'good')}</p>
+          ${paused ? '<button type="button" class="btn btn-gold" data-pause="false">Show my page again</button>' : '<button type="button" class="btn" data-pause="true">Pause my page</button>'}
+          <p class="small muted">Pausing hides your page and stops new enquiries. Your month keeps running and still ends on ${me.ends}.</p>
+          ${paused ? '' : '<a class="link" href="../phase-4/creator.html?id=ganesh">See your public page</a>'}
+          <p class="small muted">To close the business listing for good, <button type="button" class="link" data-help>ask support</button>.</p>
+        </aside>
+      </div>`;
+  };
+
+  const confirmRemove = (title, body, yes) => {
+    const el = F.dialog('confirm', title, body, '<button type="button" class="btn btn-quiet" data-close>Keep it</button><button type="button" class="btn btn-gold" data-yes>Remove now</button>');
+    el.querySelector('[data-yes]').addEventListener('click', () => { el.close(); yes(); render(); });
+  };
+
+  main.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-pause],[data-remove],[data-withdraw],[data-cancel-changes]');
+    if (!t) return;
+    const d = t.dataset;
+    if (d.pause) { C.setMe({ ...C.me(), paused: d.pause === 'true' }); if (param === 'paused') history.replaceState(null, '', 'listing.html'); location.reload(); }
+    else if (d.remove) confirmRemove('Remove this work?', '<p>It leaves your page, search and previews straight away. Copies someone already saved cannot be recalled.</p>', () => S.store.set('fs-p6-removed', [...removed(), d.remove]));
+    else if (d.withdraw) confirmRemove(`Withdraw ${C.serviceName(d.withdraw)}?`, '<p>Customers can no longer enquire about it. Leads and bookings you already have are not affected. Adding it back needs review.</p>', () => S.store.set('fs-p6-removed', [...removed(), d.withdraw]));
+    else { S.store.set('fs-p6-change', {}); if (param) history.replaceState(null, '', 'listing.html'); location.reload(); }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

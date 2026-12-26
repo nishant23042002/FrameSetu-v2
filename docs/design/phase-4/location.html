@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Town, FrameSetu design review</title>
+<link rel="stylesheet" href="assets/ui.css">
+</head>
+<body>
+<main id="main" class="wrap"></main>
+<script src="assets/data.js"></script>
+<script src="assets/ui.js"></script>
+<script>
+(() => {
+  const F = window.FS;
+  const { D, esc, plural, search } = F;
+  F.boot({ active: 'discover', tray: true });
+  const town = F.allTowns.includes(F.params.get('town')) ? F.params.get('town') : 'Roha';
+  const inRaigad = D.raigadTowns.includes(town);
+  document.title = `Creators in ${town}, FrameSetu design review`;
+
+  const found = search({ town });
+  const based = found.filter((r) => r.creator.base === town);
+  const travel = found.filter((r) => r.creator.base !== town);
+  const offered = D.services.map((s) => [s, search({ town, service: s.code }).length]).filter(([, n]) => n);
+  const nearby = (D.nearby[town] || []).filter((t) => search({ town: t }).length).map((t) => `<a class="chip" href="location.html?town=${encodeURIComponent(t)}">${t}, ${plural(search({ town: t }).length, 'creator')}</a>`).join('');
+  const place = inRaigad ? `${town}, Raigad district, Maharashtra.` : `${town}, outside Raigad. Creators appear here only when they say they serve it.`;
+  const section = (title, rows) => (rows.length ? `<section class="block"><h2>${title}</h2><ul class="cards three">${rows.map((r) => F.card(r, { town })).join('')}</ul></section>` : '');
+
+  document.getElementById('main').innerHTML = `
+    ${F.crumbs([['Home', '../phase-3/homepage.html'], ['Discover', 'discover.html'], [town]])}
+    <header class="page-head"><h1>Creators in <em>${esc(town)}</em></h1><p>${place}</p></header>
+    ${found.length ? `
+      <section aria-labelledby="offered-title"><h2 id="offered-title">Services you can ask for here</h2>
+        <div class="chips" style="margin-top:16px">${offered.map(([s, n]) => `<a class="chip" href="${F.discoverURL({ service: s.code, town })}">${s.name} (${n})</a>`).join('')}</div>
+        <p style="margin-top:12px"><button type="button" class="link" data-open="request" data-town="${town}">Need something else here? Request it</button></p></section>
+      ${section(`Based in ${town}`, based)}
+      ${section(based.length ? `Also travel to ${town}` : `Travel to ${town}`, travel)}`
+    : `<div class="empty" style="margin-top:0"><h2>No creators serve ${esc(town)} yet</h2><p>Tell us which service you need. We use requests to plan where FrameSetu grows next.</p><button type="button" class="btn btn-gold" data-open="request" data-town="${town}">Request FrameSetu in your area</button></div>`}
+    ${nearby ? `<section class="block"><h2>Nearby towns</h2><div class="chips">${nearby}</div><p class="small muted" style="margin-top:12px">A creator in a nearby town may not travel to ${esc(town)}.</p></section>` : ''}`;
+  F.sync();
+})();
+</script>
+</body>
+</html>

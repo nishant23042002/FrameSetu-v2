@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Billing, FrameSetu design review</title>
+<link rel="stylesheet" href="../phase-4/assets/ui.css">
+<link rel="stylesheet" href="../phase-5/assets/p5.css">
+<link rel="stylesheet" href="assets/p6.css">
+</head>
+<body>
+<main id="main" class="wrap"></main>
+<script src="../phase-4/assets/data.js"></script>
+<script src="../phase-4/assets/ui.js"></script>
+<script src="../phase-5/assets/p5.js"></script>
+<script src="assets/p6.js"></script>
+<script>
+(() => {
+  const F = window.FS;
+  const C = window.FS6;
+  C.boot({ active: 'billing.html' });
+  const main = document.getElementById('main');
+  const param = F.params.get('state') || '';
+  if (param === 'newdevice') { main.innerHTML = C.wall('Billing'); return; }
+
+  const me = C.me();
+  const total = C.money(C.plan.total);
+  // the next period follows on from the free month, unless it has already ended
+  const next = me.fresh
+    ? { from: '26 January 2027, 14:10 IST', to: '26 February 2027, 14:10 IST' }
+    : { from: '1 January 2027, 10:00 IST', to: '1 February 2027, 10:00 IST' };
+  const paid = C.paid() || (['prepaid', 'receipt'].includes(param) ? { ref: 'pay_DEMO_7K2', order: 'order_DEMO_5521', at: '26 December 2026, 15:20 IST', ...next } : null);
+  const state = param || (paid ? (paid.refund ? 'refunding' : 'prepaid') : me.stage === 'live' ? 'trial' : 'none');
+
+  const head = (h, p) => `<header class="page-head"><h1>${h}</h1><p>${p}</p></header>`;
+  const history = '<p><a class="link" href="payments.html">Payments and refunds</a></p>';
+  const coverage = (from, to) => `<dl class="spec"><div><dt>Starts</dt><dd>${from}</dd></div><div><dt>Ends</dt><dd>${to}</dd></div></dl>`;
+
+  const pay = (expired) => `<section class="panel" aria-label="Pay for one month">
+      <h2 style="font-size:24px">${expired ? 'Show your page again' : 'Pay for the next month'}</h2>
+      ${C.breakdown()}
+      ${expired ? '<p>The month starts when your payment is confirmed and runs for one calendar month. Days already missed are not charged.</p>' : coverage(next.from, next.to)}
+      <ul class="ticks"><li>One payment, one month. Nothing renews by itself and no card is saved.</li><li>Not started yet? You can ask for a full refund.</li><li>Once a month starts, a change of mind is not refunded. Billing errors and service failures are reviewed.</li></ul>
+      <a class="btn btn-gold" href="checkout.html${expired ? '?from=expired' : ''}">Pay ${total}</a>
+      <p class="small muted">You pay on Razorpay’s page and come back here. The tax rate is an example until confirmed.</p>
+    </section>`;
+
+  const views = {
+    none: () => `${head('Billing', 'Your free month has not started. It begins when your page goes live.')}<div class="narrow stack"><p>After it, ₹999 a month plus applicable taxes, only when you choose to pay.</p><a class="btn" href="status.html">See your application</a></div>`,
+    trial: () => `${head('Billing', `Free month. ${me.left}.`)}
+      <div class="flow act-first"><aside>${pay(false)}</aside><div class="stack" style="gap:28px">
+        <section><h2>Your free month</h2><dl class="spec section-gap"><div><dt>Started</dt><dd>${me.published}</dd></div><div><dt>Ends</dt><dd>${me.ends}</dd></div></dl></section>
+        <section><h2>If you do not pay</h2><p style="margin-top:10px">Your page is hidden at that exact time and new enquiries stop. There are no extra days. Your leads, bookings and history stay here, and you can renew later.</p></section>
+        <section><h2>Reminders</h2><p style="margin-top:10px">${me.fresh ? 'We remind you 7 days before, 1 day before and when it ends.' : 'Sent 25 December. The next ones are 31 December and 1 January.'} They stop once the next month is paid.</p></section>
+        ${history}</div></div>`,
+    expired: () => `${head('Your page is hidden', 'Your free month ended on 1 January 2027 at 10:00 IST. New enquiries have stopped.')}
+      <div class="flow act-first"><aside>${pay(true)}</aside><div class="stack" style="gap:28px">
+        <section><h2>Still yours</h2><ul class="ticks" style="margin-top:8px"><li>Your dashboard and profile</li><li>Earlier leads, replies and quotes</li><li>Booking updates and history</li></ul></section>${history}</div></div>`,
+    closed: () => `${head('Payment not finished', 'The payment window was closed. That is not a failed payment.')}
+      <div class="narrow stack"><div class="banner act"><h2>Your order is still open</h2><p>Order order_DEMO_5521 for ${total}. Carry on with the same order, so you are not charged twice.</p><div class="btn-row"><a class="btn btn-gold" href="checkout.html">Carry on paying ${total}</a><button type="button" class="btn btn-quiet" data-refresh>Check the status</button></div><p role="status" data-status></p></div>${history}</div>`,
+    checking: () => `${head('Checking payment', 'Your bank says money left, but the payment is not confirmed yet. Do not pay again.')}
+      <div class="narrow stack"><div class="banner act" role="status"><h2>Waiting for confirmation</h2><dl class="spec" style="width:100%"><div><dt>Order</dt><dd>order_DEMO_5521</dd></div><div><dt>Amount</dt><dd>${total}</dd></div><div><dt>Last checked</dt><dd data-time>15:24 IST</dd></div></dl><div class="btn-row"><button type="button" class="btn btn-gold" data-refresh>Check again</button><button type="button" class="btn btn-quiet" data-help>Ask support</button></div><p role="status" data-status></p></div>
+      <p class="note-box">A pending payment does not extend your month. It still ends on ${me.ends} unless the payment is confirmed first.</p>${history}</div>`,
+    failed: () => `${head('Payment failed', 'The bank declined it, so no month was added.')}
+      <div class="narrow stack"><div class="banner problem"><p>If your bank shows money taken, send support the order number order_DEMO_5521 before paying again.</p><div class="btn-row"><a class="btn btn-gold" href="checkout.html">Try again, ${total}</a><button type="button" class="btn btn-quiet" data-help>Ask support</button></div></div>${history}</div>`,
+    mismatch: () => `${head('Payment on hold', 'The amount received does not match the order.')}
+      <div class="narrow stack"><div class="banner problem"><p>Our finance team is checking it. No month has been added yet and you should not pay again. The reference is pay_DEMO_7K9.</p><button type="button" class="btn btn-sm" data-help>Ask support</button></div>${history}</div>`,
+    receipt: () => `${head('Payment received', paid?.started ? 'Your month has started and your page is visible again.' : 'Your next month is paid.')}
+      <div class="narrow stack"><section class="panel" aria-label="Receipt"><h2 style="font-size:24px">Receipt</h2>
+        <dl class="spec money"><div><dt>Paid</dt><dd>${total}</dd></div><div><dt>Payment reference</dt><dd>${paid?.ref}</dd></div><div><dt>Paid on</dt><dd>${paid?.at}</dd></div><div><dt>Covers from</dt><dd>${paid?.from}</dd></div><div><dt>Covers until</dt><dd>${paid?.to}</dd></div><div><dt>Next renewal</dt><dd>By ${paid?.to}</dd></div></dl>
+        <p class="small muted">A tax invoice format is still to be confirmed with our accountant.</p>
+        <div class="btn-row"><button type="button" class="btn" data-demo="The receipt would download as a PDF.">Download receipt</button><button type="button" class="btn btn-quiet" data-help>Ask support</button></div></section>
+        <div class="btn-row"><a class="btn btn-gold" href="dashboard.html">Back to your dashboard</a><a class="btn" href="payments.html">Payments and refunds</a></div></div>`,
+    prepaid: () => `${head('Billing', `Paid until ${paid?.to}.`)}
+      <div class="narrow stack" style="gap:26px">
+        <section><h2>${paid?.started ? 'Your paid month' : 'Coming up'}</h2><p style="margin:8px 0 12px">${paid?.started ? 'It is running now.' : `Your free month runs to ${me.ends}. The month you paid for follows it.`}</p>${coverage(paid?.from, paid?.to)}</section>
+        <div class="banner"><h2>One paid month at a time</h2><p>You can pay for the month after this once it has started.</p><button type="button" class="btn btn-sm" disabled>Pay ${total}</button></div>
+        <p><a class="link" href="billing.html?state=receipt">See the receipt</a></p>${history}</div>`,
+    refunding: () => `${head('Billing', `Free month, until ${me.ends}.`)}
+      <div class="narrow stack"><div class="banner act"><h2>Refund requested</h2><p>For the month from ${paid?.from}. You can pay for a month again once this refund is settled.</p><a class="btn btn-sm" href="payments.html">Follow the refund</a></div>${history}</div>`,
+    suspended: () => `${head('Payments are stopped', 'Your page is suspended, so you cannot pay for a new month.')}
+      <div class="narrow stack"><div class="banner problem"><p>Paying would not lift a suspension. If a payment arrives anyway, we review it for a refund.</p><button type="button" class="btn btn-sm" data-help>Ask support</button></div>${history}</div>`,
+  };
+
+  main.innerHTML = (views[state] || views.trial)();
+  main.querySelector('[data-refresh]')?.addEventListener('click', (e) => {
+    const time = main.querySelector('[data-time]');
+    if (time) time.textContent = '15:26 IST';
+    main.querySelector('[data-status]').textContent = state === 'closed' ? 'No payment has been made on this order.' : 'Still waiting. We keep checking and will tell you.';
+    e.target.blur();
+  });
+})();
+</script>
+</body>
+</html>

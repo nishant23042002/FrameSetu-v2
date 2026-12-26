@@ -1,0 +1,95 @@
+/* Design review only. Creator pieces on top of the approved Phase 4 and Phase 5 styles. */
+
+/* the creator area has its own header: a tag beside the logo, then its own links */
+.creator-head .brand{margin-right:0}
+.creator-tag{margin-right:auto;border:1px solid var(--edge);border-radius:999px;padding:1px 10px;font-size:12px;color:var(--muted);white-space:nowrap}
+.creator-head .help{min-height:44px;padding:0 12px;font-size:13px}
+@media (max-width:419px){.creator-head .help{display:none}}
+@media (min-width:700px){
+  .creator-head{gap:14px}
+  .creator-head .help{font-size:15px;padding:0 18px}
+}
+@media (min-width:700px) and (max-width:999px){
+  .creator-head .brand img{width:150px}
+  .creator-head .nav-full{gap:20px}
+}
+
+/* progress through the application: a count, a bar and, beside the form, every step */
+.progress{display:grid;gap:8px;margin-bottom:4px}
+.progress p{font-size:14px;color:var(--muted)}
+.progress p strong{color:var(--ivory)}
+.bar{display:flex;gap:3px;height:4px}
+.bar span{flex:1;background:var(--rule);border-radius:2px}
+.bar span.on{background:var(--gold)}
+.checklist li{border-top:1px solid var(--rule)}
+.checklist a,.checklist span.row{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:46px;padding:6px 0;font-size:15px}
+.checklist a[aria-current="step"]{color:var(--gold);font-weight:700}
+.checklist small{color:var(--muted);font-weight:400;white-space:nowrap}
+.checklist .done small{color:var(--gold)}
+.saved-note{font-size:13px;color:var(--muted)}
+
+/* a service being offered */
+.offer{border:1px solid var(--rule);border-radius:10px;padding:16px;display:grid;gap:14px;min-width:0}
+.offer h3{font-size:19px}
+/* em widths, so larger text drops to one column by itself */
+.towns{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,9em),1fr));gap:0 12px}
+.towns .check{align-items:center;min-width:0;overflow-wrap:anywhere}
+
+/* portfolio files and their upload state */
+.files{display:grid;gap:12px}
+.file{display:grid;grid-template-columns:72px minmax(0,1fr);gap:6px 14px;border-top:1px solid var(--rule);padding:14px 0 2px}
+.file .thumb{width:72px;height:88px;border-radius:4px;overflow:hidden}
+.file .thumb .ph small{display:none}
+.file .thumb .ph b{font-size:15px}
+.file .thumb .ph::before,.file .thumb .ph::after{width:10px;height:10px}
+.file h4{margin:0;font:400 18px/1.3 var(--serif);color:var(--ivory);overflow-wrap:anywhere}
+.file .full{grid-column:1 / -1;display:grid;gap:8px}
+.meter{height:6px;border-radius:3px;background:var(--rule);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--gold)}
+
+/* quote lines that can be edited */
+.linerow{display:grid;grid-template-columns:minmax(0,1fr) 108px 44px;gap:8px;align-items:end}
+.linerow .field input{padding:0 10px}
+.drop{width:44px;height:48px;border-radius:8px;border:1px solid var(--edge);background:none;font-size:20px}
+.total{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-top:1px solid var(--rule);padding-top:12px;font:400 1.4rem var(--serif);color:var(--ivory)}
+@media (max-width:419px){
+  .linerow{grid-template-columns:minmax(0,1fr) 44px}
+  .linerow .field:first-child{grid-column:1 / -1}
+}
+
+/* small facts, not headline numbers */
+.facts{display:grid;gap:0 32px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));margin:0}
+.facts>div{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--rule);padding:11px 0;font-size:15px}
+.facts dt{color:var(--muted)}
+.facts dd{margin:0;text-align:right;white-space:nowrap}
+@media (max-width:359px){
+  .facts dd,.checklist small{white-space:normal;overflow-wrap:anywhere}
+  .creator-tag{padding-inline:6px}
+  .file .full,.offer{grid-template-columns:minmax(0,1fr)}
+}
+
+.lead-row .name{overflow-wrap:break-word}
+.unread{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--gold);margin-right:8px;vertical-align:middle}
+.thread li{border-top:1px solid var(--rule);padding:12px 0;display:grid;gap:2px}
+.thread small{color:var(--muted)}
+.private{border:1px dashed var(--edge);border-radius:10px;padding:16px;display:grid;gap:12px}
+.money{font-variant-numeric:tabular-nums}
+.hosted{background:var(--ivory);color:var(--ink);border-radius:10px;padding:20px;display:grid;gap:14px}
+.hosted h2,.hosted h3{color:var(--ink)}
+.hosted .btn{color:var(--ink);border-color:var(--ink)}
+.hosted .btn-gold{background:var(--ink);color:var(--ivory)}
+.hosted :focus-visible{outline-color:var(--ink)}
+.stack{display:grid;gap:18px;min-width:0;align-content:start}
+.section-gap{margin-top:30px}
+.rows .sub{overflow-wrap:anywhere}
+
+/* on the narrowest phones the status or price moves under the name */
+@media (max-width:359px){
+  .rows>li{grid-template-columns:minmax(0,1fr)}
+  .rows>li>.end{grid-column:1;grid-row:auto;text-align:left;margin-top:6px}
+}
+
+.preview-cover{aspect-ratio:16/7;border-radius:6px;overflow:hidden}
+
+/* where the thing to do comes first on a phone, it also comes first in the page */
+@media (max-width:899px){.flow.act-first>aside{order:0}}

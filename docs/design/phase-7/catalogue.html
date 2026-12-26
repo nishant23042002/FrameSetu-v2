@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Catalogue and locations, FrameSetu design review</title>
+<link rel="stylesheet" href="../phase-4/assets/ui.css">
+<link rel="stylesheet" href="../phase-5/assets/p5.css">
+<link rel="stylesheet" href="../phase-6/assets/p6.css">
+<link rel="stylesheet" href="assets/p7.css">
+</head>
+<body>
+<main id="main" class="wrap"></main>
+<script src="../phase-4/assets/data.js"></script>
+<script src="../phase-4/assets/ui.js"></script>
+<script src="../phase-5/assets/p5.js"></script>
+<script src="assets/p7.js"></script>
+<script>
+(() => {
+  const F = window.FS;
+  const S = window.FS7;
+  const D = window.FS_DATA;
+  const { esc } = F;
+  if (!S.boot({ roles: ['owner'], active: 'catalogue.html', as: 'anjali', title: 'The catalogue' })) return;
+  const main = document.getElementById('main');
+  const tab = ['places', 'markets'].includes(F.params.get('tab')) ? F.params.get('tab') : 'services';
+
+  const offering = (code) => D.creators.filter((c) => c.offers.some((o) => o.service === code)).map((c) => c.name);
+  const servedIn = (town) => D.creators.filter((c) => c.offers.some((o) => o.towns.includes(town))).map((c) => c.name);
+
+  /* ---------- drafts: nothing changes until it is published ---------- */
+  const SEED = [
+    { id: 'd1', tab: 'services', text: 'Show “Reels & Social Media Videos” as “Reels and Short Videos”', affects: offering('film.reels'), effect: 'Listings show the new name. The service keeps its identity and old links keep working.' },
+    { id: 'd2', tab: 'places', text: 'Accept “Mangav” as a spelling of Mangaon', affects: [], effect: 'A search for Mangav offers Mangaon and asks the person to confirm. No listing changes.' },
+  ];
+  const drafts = () => S.store.get('fs-p7-catalogue', SEED);
+  const keep = (list) => S.store.set('fs-p7-catalogue', list);
+  const addDraft = (entry) => { keep([...drafts(), { id: `d${Date.now()}`, ...entry }]); S.audit(`Drafted a catalogue change: ${entry.text}`); render(); };
+
+  const draftList = () => {
+    const list = drafts();
+    return `<section><h2>Changes not yet published</h2>${list.length ? `<ul class="rows section-gap">${list.map((d) => `<li><span class="name">${esc(d.text)}</span><span class="sub">${d.done ? 'Published 26 December' : d.affects.length ? `${d.affects.length} live ${d.affects.length === 1 ? 'listing is' : 'listings are'} affected` : 'No live listing is affected'}</span><span class="end">${d.done ? S.tag('Published', 'good') : `<button type="button" class="btn btn-sm" data-impact="${d.id}">Preview impact</button>`}</span></li>`).join('')}</ul>` : '<p class="muted" style="margin-top:8px">No drafts.</p>'}</section>`;
+  };
+
+  const services = () => {
+    const groups = Object.entries(D.categories).map(([key, cat]) => `<section><h2>${cat.name}</h2><div class="section-gap">${S.table(['Service', 'Live listings', 'State', ''], D.services.filter((s) => s.category === key && (main.dataset.all === '1' || offering(s.code).length)).map((s) => [
+      `<span class="main">${s.name}</span><span class="sub">${s.code}</span>`, offering(s.code).length, S.tag('Active', 'good'), `<button type="button" class="btn btn-sm" data-change="${s.code}">Draft a change</button>`,
+    ]), `${cat.name} services`)}</div></section>`).join('');
+    return `<p class="small muted" style="margin-bottom:8px">30 services are active. ${main.dataset.all === '1' ? 'All are shown.' : 'Only those with a sample listing are shown.'} <button type="button" class="link" data-all>${main.dataset.all === '1' ? 'Show fewer' : 'Show all 30'}</button></p>
+      <div class="stack" style="gap:34px">${draftList()}${groups}
+      <section><h2>Salon Services</h2><p class="note-box section-gap">Coming Soon. It has a public information page and is closed to applications, search and enquiries. It cannot be switched on here: it first needs its own appointment workflow and service records.</p></section></div>`;
+  };
+
+  const places = () => {
+    const aliases = Object.entries(D.townAliases).reduce((map, [alias, town]) => ({ ...map, [town]: [...(map[town] || []), alias] }), {});
+    const rows = D.raigadTowns.map((town) => {
+      const names = (aliases[town] || []).filter((a) => a !== 'mangav' || drafts().some((d) => d.id === 'd2' && d.done));
+      return [`<span class="main">${town}</span><span class="sub">Raigad</span>`, names.map((n) => esc(n.charAt(0).toUpperCase() + n.slice(1))).join(', ') || 'None', servedIn(town).length, `<button type="button" class="btn btn-sm" data-alias="${town}">Add a spelling</button>`];
+    });
+    return `<div class="stack" style="gap:34px">${draftList()}
+      <section><h2>A place that needs a decision</h2><ul class="rows section-gap"><li><span class="name">“Khed”, typed by two visitors</span><span class="sub">There is more than one. It stays out of public lists until a district is confirmed.</span><span class="end"><button type="button" class="btn btn-sm" data-resolve>Choose the district</button></span></li></ul></section>
+      <section><h2>Towns in the launch district</h2><div class="section-gap">${S.table(['Town', 'Other spellings', 'Live listings', ''], rows, 'Towns and spellings')}</div></section></div>`;
+  };
+
+  const markets = () => `<div class="stack" style="gap:30px">${S.table(['Market', 'Public pages', 'Live listings'], [
+    ['<span class="main">Raigad</span><span class="sub">Launch market</span>', S.tag('Published', 'good'), D.creators.filter((c) => c.offers.some((o) => o.towns.some((t) => D.raigadTowns.includes(t)))).length],
+    ['<span class="main">Mumbai</span><span class="sub">Being looked at alongside Raigad</span>', S.tag('Not public'), servedIn('Mumbai').length],
+  ], 'Markets')}
+    <p class="note-box">A creator may serve places outside a market, and their profile says so. A market page opens only when you publish one. Nothing expands by itself.</p>
+    <div><button type="button" class="btn" data-market>Draft opening Mumbai</button></div>${draftList()}</div>`;
+
+  const render = () => {
+    const y = window.scrollY;
+    main.innerHTML = `<header class="page-head"><h1>Catalogue and places</h1><p>Every change is drafted, checked for what it affects, then published. Nothing is deleted: old names and links stay.</p></header>
+      <nav class="tab-links" aria-label="Catalogue sections">${[['services', 'Services'], ['places', 'Places'], ['markets', 'Markets']].map(([key, label]) => `<a href="catalogue.html${key === 'services' ? '' : `?tab=${key}`}" ${tab === key ? 'aria-current="page"' : ''}>${label}</a>`).join('')}</nav>
+      ${{ services, places, markets }[tab]()}`;
+    window.scrollTo(0, y);
+  };
+
+  const impact = (draft) => {
+    const el = F.dialog('impact', 'What this affects', `<p>${esc(draft.text)}</p><p>${draft.effect}</p>
+      ${draft.affects.length ? `<ul class="ticks">${draft.affects.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : '<p class="note-box">No live listing is affected.</p>'}`,
+    '<button type="button" class="btn btn-quiet" data-discard>Discard</button><button type="button" class="btn btn-gold" data-publish>Publish</button>');
+    el.querySelector('[data-discard]').addEventListener('click', () => { el.close(); keep(drafts().filter((d) => d.id !== draft.id)); S.audit(`Discarded a catalogue change: ${draft.text}`); render(); });
+    el.querySelector('[data-publish]').addEventListener('click', () => { el.close(); S.stepUp({ title: 'Publish this change?', body: '<p>Visitors and creators see it straight away.</p>', confirm: 'Confirm and publish', onDone: () => { keep(drafts().map((d) => (d.id === draft.id ? { ...d, done: true } : d))); S.audit(`Published: ${draft.text}`); render(); } }); });
+  };
+
+  main.addEventListener('click', (e) => {
+    const has = (name) => e.target.closest(`[${name}]`);
+    if (has('data-all')) { main.dataset.all = main.dataset.all === '1' ? '' : '1'; render(); }
+    if (has('data-impact')) impact(drafts().find((d) => d.id === has('data-impact').dataset.impact));
+    const change = has('data-change');
+    if (change) {
+      const service = F.service(change.dataset.change);
+      S.decide({ title: service.name, reasons: ['Close it to new applications', 'Change the name shown', 'Archive it'], detail: 'New name, or why', confirm: 'Save as a draft', onDone: (kind, text) => addDraft({ tab: 'services', text: `${kind}: ${service.name}. ${text}`, affects: offering(service.code), effect: kind === 'Archive it' ? 'Listed offers for it are hidden, with packages that depend on it. Past leads and bookings keep its name.' : kind === 'Close it to new applications' ? 'Nobody new can choose it. Current listings keep showing.' : 'Listings show the new name. Old links keep working.' }) });
+    }
+    const alias = has('data-alias');
+    if (alias) S.decide({ title: `Another spelling of ${alias.dataset.alias}`, detail: 'Spelling, in English or Marathi', confirm: 'Save as a draft', onDone: (_, text) => addDraft({ tab: 'places', text: `Accept “${text}” as a spelling of ${alias.dataset.alias}`, affects: [], effect: 'A search for it offers this town and asks the person to confirm.' }) });
+    if (has('data-resolve')) S.decide({ title: 'Which Khed?', reasons: ['Ratnagiri district', 'Pune district'], detail: 'How you confirmed it', confirm: 'Save as a draft', onDone: (district) => addDraft({ tab: 'places', text: `Add Khed, ${district}`, affects: [], effect: 'It can be chosen as a service area. It opens no market page.' }) });
+    if (has('data-market')) addDraft({ tab: 'markets', text: 'Open a Mumbai market page', affects: D.creators.filter((c) => c.offers.some((o) => o.towns.includes('Mumbai'))).map((c) => c.name), effect: 'A public Mumbai page lists approved businesses that serve it. Coverage is not added to anyone.' });
+  });
+  render();
+})();
+</script>
+</body>
+</html>

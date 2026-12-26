@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Payments and refunds, FrameSetu design review</title>
+<link rel="stylesheet" href="../phase-4/assets/ui.css">
+<link rel="stylesheet" href="../phase-5/assets/p5.css">
+<link rel="stylesheet" href="assets/p6.css">
+</head>
+<body>
+<main id="main" class="wrap"></main>
+<script src="../phase-4/assets/data.js"></script>
+<script src="../phase-4/assets/ui.js"></script>
+<script src="../phase-5/assets/p5.js"></script>
+<script src="assets/p6.js"></script>
+<script>
+(() => {
+  const F = window.FS;
+  const S = window.FS5;
+  const C = window.FS6;
+  const { esc } = F;
+  C.boot({ active: 'billing.html' });
+  const main = document.getElementById('main');
+  const param = F.params.get('state') || '';
+  if (param === 'newdevice') { main.innerHTML = C.wall('Payments and refunds'); return; }
+  const total = C.money(C.plan.total);
+
+  const sample = { ref: 'pay_DEMO_7K2', order: 'order_DEMO_5521', at: '26 December 2026, 15:20 IST', from: '1 January 2027, 10:00 IST', to: '1 February 2027, 10:00 IST' };
+  const stored = C.paid();
+  let payment = stored || (param ? { ...sample } : null);
+  if (payment && param === 'tracking') payment = { ...payment, refund: { state: 2, asked: '26 December' } };
+  if (payment && param === 'refund-failed') payment = { ...payment, refund: { state: 4, asked: '26 December', failed: true } };
+  if (payment && param === 'started') payment = { ...payment, at: '1 November 2026, 09:00 IST', from: '1 December 2026, 10:00 IST', to: '1 January 2027, 10:00 IST', started: true };
+
+  const STAGES = ['Requested', 'Approved by someone other than you', 'Sent to the payment provider', 'Being processed', 'Processed'];
+
+  const tracking = (r) => `<section><h2>Refund of ${total}</h2>
+    <ul class="checklist section-gap">${STAGES.map((name, i) => {
+    const failed = r.failed && i === r.state;
+    return `<li class="${i <= r.state && !failed ? 'done' : ''}"><span class="row">${failed ? 'The refund failed at the provider' : name}<small>${failed ? 'Needs help' : i < r.state ? 'Done' : i === r.state ? 'Now' : ''}</small></span></li>`;
+  }).join('')}</ul>
+    ${r.state >= 2 ? '<dl class="spec section-gap"><div><dt>Provider reference</dt><dd>rfnd_DEMO_2H8</dd></div><div><dt>Goes back to</dt><dd>The method you paid with</dd></div></dl>' : ''}
+    <p class="note-box section-gap">${r.failed ? 'No money has reached you yet. Finance will retry or contact you. Quote the reference above.' : 'Sent to the provider is not the same as money in your account. Bank timing varies, so we do not promise a day.'}</p>
+    <p><button type="button" class="link" data-help>Ask about this refund</button></p></section>`;
+
+  const render = () => {
+    const p = payment;
+    main.innerHTML = `
+      <p style="padding-top:8px"><a class="link" href="billing.html">Back to billing</a></p>
+      <header class="page-head"><h1>Payments and refunds</h1><p>Every payment you have made to FrameSetu. Money customers pay you never appears here.</p></header>
+      <div class="narrow stack" style="gap:32px">
+        ${param === 'duplicate' ? '<div class="banner act" role="status"><h2>You were charged twice</h2><p>The second payment, pay_DEMO_7K4, added no month and is being refunded in full. You do not need to do anything.</p></div>' : ''}
+        ${p ? `<section><h2>Payments</h2><ul class="rows section-gap">
+            <li><span class="name">${total}</span><span class="sub">${p.at}. Covers ${p.from} to ${p.to}. ${p.ref}</span><span class="end">${C.tag(p.refund ? (p.refund.failed ? 'Refund failed' : 'Refund in progress') : 'Paid', p.refund?.failed ? 'act' : 'good')}<br><button type="button" class="link" data-demo="The receipt would download as a PDF.">Receipt</button></span></li>
+            ${param === 'duplicate' ? `<li><span class="name">${total}</span><span class="sub">26 December, 15:21 IST. pay_DEMO_7K4. Second charge, no month added.</span><span class="end">${C.tag('Refund in progress', '')}</span></li>` : ''}</ul></section>`
+    : '<div class="empty"><h2>No payments yet</h2><p>Your first month is free. Receipts and refunds appear here once you pay.</p><a class="btn" href="billing.html">See billing</a></div>'}
+        ${p?.refund ? tracking(p.refund) : ''}
+        ${p && !p.refund && param !== 'duplicate' ? (p.started
+    ? `<section><h2>Something wrong with this month?</h2><p style="margin:10px 0 14px">This month has started, so there is no automatic refund. Tell us if you were billed wrongly or the service did not work, and a person will review it.</p><button type="button" class="btn" data-ask="review">Ask for a review</button></section>`
+    : `<section id="refund"><h2>Ask for a refund</h2>
+          <form class="form section-gap" novalidate>
+            <dl class="spec"><div><dt>Payment</dt><dd>${p.ref}</dd></div><div><dt>Can be refunded</dt><dd>${total}, in full</dd></div><div><dt>What changes</dt><dd>The month from ${p.from} is removed. Your current month is not affected.</dd></div></dl>
+            <label class="field">Reason<select name="reason"><option value="">Choose</option><option>I will not need the month</option><option>I paid twice</option><option>I paid by mistake</option><option>Something else</option></select></label>
+            <label class="field"><span>Anything to add <span class="opt">(optional)</span></span><textarea name="detail"></textarea></label>
+            <div><button type="button" class="btn btn-quiet btn-sm" data-demo="Your phone or computer would ask which file to attach. Never send card or bank details.">Add a screenshot (optional)</button></div>
+            <p class="msg" role="alert"></p>
+            <button type="submit" class="btn btn-gold">Ask for the refund</button>
+          </form></section>`) : ''}
+        ${p ? '<p class="small muted">If you raised a payment with your bank, <button type="button" class="link" data-help>tell us the reference</button> so it is reviewed once, not twice.</p><p class="small muted">You never need to cancel. To stop, simply do not pay for another month.</p>' : ''}
+      </div>`;
+  };
+
+  main.addEventListener('click', (e) => { if (e.target.closest('[data-ask]')) C.help(); });
+  main.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const reason = e.target.reason.value;
+    if (!reason) { e.target.querySelector('.msg').textContent = 'Choose a reason.'; e.target.reason.focus(); return; }
+    payment = { ...payment, refund: { state: 0, asked: '26 December', reason: esc(reason) } };
+    if (stored) S.store.set('fs-p6-paid', payment);
+    render(); window.scrollTo(0, 0); F.toast('Refund requested.');
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
