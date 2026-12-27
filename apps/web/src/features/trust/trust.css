@@ -151,6 +151,17 @@
     transform: translateY(2px) rotate(225deg);
   }
 
+  .trust-guide-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    color: var(--accent-text);
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     @supports selector(::details-content) {
       .trust {

@@ -445,6 +445,7 @@ export function HeaderBar({
     if (kbdRef.current)
       kbdRef.current.dataset.hint = /Mac|iPhone|iPad/.test(navigator.userAgent) ? "⌘K" : "Ctrl K";
     function onKey(event: globalThis.KeyboardEvent) {
+      if (typeof event.key !== "string") return;
       const key = event.key.toLowerCase();
       const typing = (event.target as HTMLElement | null)?.closest?.(
         "input, textarea, select, [contenteditable='true']",

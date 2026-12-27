@@ -1,0 +1,70 @@
+/*
+ * The glow on every button that starts an enquiry. It is deliberately unlike "Join as a Creator" (gold, breathing,
+ * with a sheen across the face): this one is rose, holds still as a halo, and sends a light round the edge.
+ * Add the class "enquiry-glow" to a pill button or link that uses neither ::before nor ::after.
+ */
+@layer components {
+  .enquiry-glow {
+    position: relative;
+  }
+
+  /* A steady rose rim and halo. */
+  .enquiry-glow::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    box-shadow: 0 0 0 1px rgb(232 72 108 / 0.55), 0 3px 18px 1px rgb(232 72 108 / 0.45);
+    pointer-events: none;
+    transition: box-shadow 220ms ease;
+  }
+
+  /* The travelling light: a turning gradient, masked away everywhere but a thin band on the edge. */
+  .enquiry-glow::before {
+    content: "";
+    position: absolute;
+    inset: -3px;
+    z-index: 1;
+    padding: 2.5px;
+    border-radius: inherit;
+    background: conic-gradient(from var(--enquiry-turn), transparent 0 52%, #e8486c 70%, #ff9e8a 82%, #fff1ec 87%, transparent 91%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    pointer-events: none;
+    animation: enquiry-orbit 3s linear infinite;
+  }
+
+  @media (hover: hover) {
+    .enquiry-glow:hover::after {
+      box-shadow: 0 0 0 1.5px rgb(232 72 108 / 0.85), 0 5px 26px 3px rgb(232 72 108 / 0.6);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .enquiry-glow::before {
+      display: none;
+      animation: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .enquiry-glow::before,
+    .enquiry-glow::after {
+      display: none;
+    }
+  }
+}
+
+/* Registered so the angle can be animated. Where that is unsupported, the light simply rests in one place. */
+@property --enquiry-turn {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes enquiry-orbit {
+  to {
+    --enquiry-turn: 360deg;
+  }
+}

@@ -2,54 +2,113 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRef, useState } from "react";
-import { ArrowLeftIcon, ArrowUpRightIcon, BookmarkIcon, ChevronDownIcon, PinIcon } from "../header/icons";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { flushSync } from "react-dom";
+import { routes } from "../header/content";
+import { ArrowLeftIcon, ArrowRightIcon, ArrowUpRightIcon, BookmarkIcon, ChevronDownIcon } from "../header/icons";
+import { ShareSheet } from "../share/ShareSheet";
 import { describe, isSample, priceRange, type Creator, type Service } from "./creators";
-import { portfolioOverview, type Collection } from "./portfolio";
 import { PortfolioViewer } from "./PortfolioViewer";
-import { QuotePreview } from "./QuotePreview";
+import { ProfileCover } from "./ProfileCover";
+import { ProfileFilms } from "./ProfileFilms";
+import { fullWidth, inRows, shapeOf, type ProfileContent } from "./profileContent";
+import { enquiryHref } from "./enquiryHref";
 import { useShortlist } from "./useShortlist";
 import "./creators.css";
 import "./profile.css";
 
 type Props = {
   creator: Creator;
-  collections: readonly Collection[];
+  content: ProfileContent;
   initialService?: string;
   initialStyle?: string;
   backHref: string;
 };
 
-export function CreatorProfile({ creator, collections, initialService, initialStyle, backHref }: Props) {
+/** "All work" shows this many from each collection, however many a creator uploads. */
+const preview = 9;
+
+const day = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
+const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function Price({ service }: { service: Service }) {
+  return (
+    <p className="profile-price">
+      <strong>{priceRange(service)}</strong>
+      <small>{service.unit}, estimated</small>
+    </p>
+  );
+}
+
+/** A creator's portfolio. The layout is the same for everyone; `content` is what they manage themselves. */
+export function CreatorProfile({ creator, content, initialService, initialStyle, backHref }: Props) {
+  const { collections, cover, films, includes, about, portrait, availability } = content;
   const available = collections.filter(({ items }) => items.length > 0);
-  const overview = portfolioOverview(available);
-  const styles = [...new Set(overview.flatMap(({ style }) => style ? [style] : []))];
+  const styles = [...new Set(available.flatMap(({ items }) => items.flatMap(({ style }) => style ? [style] : [])))];
   const [collectionId, setCollectionId] = useState(() =>
     initialService ? available.find(({ service }) => service === initialService)?.id : undefined,
   );
   const [style, setStyle] = useState(() => styles.includes(initialStyle ?? "") ? initialStyle : undefined);
   const [first, setFirst] = useState(0);
-  const [quoteService, setQuoteService] = useState<Service>();
+  // The address being shared, while the share menu is open.
+  const [sharing, setSharing] = useState<string>();
   const viewer = useRef<HTMLDialogElement>(null);
-  const quote = useRef<HTMLDialogElement>(null);
+  const work = useRef<HTMLElement>(null);
+  const top = useRef<HTMLDivElement>(null);
+  const nav = useRef<HTMLElement>(null);
+  const [stuck, setStuck] = useState(false);
+  const [current, setCurrent] = useState<string>();
   const { saved, toggle, error } = useShortlist();
   const stored = saved.includes(creator.slug);
   const sample = isSample(creator);
   const collection = available.find(({ id }) => id === collectionId);
-  const currentItems = collection?.items ?? overview;
-  const visible = style ? currentItems.filter((item) => item.style === style) : currentItems;
-  const pairedDetails = visible.length === 4 && visible.slice(1, 3).every(({ photo }) => photo.width > photo.height);
-  const selectedService = creator.services.find(({ name }) => name === collection?.service);
+  const chapters = (collection ? [collection] : available).flatMap((chapter) => {
+    const matching = style ? chapter.items.filter((item) => item.style === style) : chapter.items;
+    const items = collection ? matching : matching.slice(0, preview);
+    return items.length ? [{ ...chapter, items, total: matching.length }] : [];
+  });
+  const visible = chapters.flatMap(({ items }) => items);
+  const enquire = enquiryHref([creator.slug], creator.services.find(({ name }) => name === collection?.service)?.name);
+  const sections = [["work", "Work"], ...(films.length ? [["films", "Films"]] : []), ["services", "Services"], ["about", "About"]];
 
-  function choose(id?: string) {
+  // The row of section links: it offers Enquire once it has stuck, and marks where the reader has got to.
+  useEffect(() => {
+    const header = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--hdr-h")) || 60;
+    const edge = new IntersectionObserver(([entry]) => {
+      if (entry) setStuck(!entry.isIntersecting && entry.boundingClientRect.top < header + 1);
+    }, { rootMargin: `-${header}px 0px 0px 0px` });
+    const reading = new IntersectionObserver((entries) => {
+      for (const entry of entries) if (entry.isIntersecting) setCurrent(entry.target.id);
+    }, { rootMargin: "-35% 0px -60% 0px" });
+    if (top.current) edge.observe(top.current);
+    nav.current?.parentElement?.querySelectorAll("section[id]").forEach((section) => reading.observe(section));
+    return () => { edge.disconnect(); reading.disconnect(); };
+  }, []);
+
+  // While it is stuck, the main header draws itself as one bar with this row (see profile.css).
+  useEffect(() => {
+    const root = document.documentElement;
+    root.toggleAttribute("data-subnav", stuck);
+    return () => root.removeAttribute("data-subnav");
+  }, [stuck]);
+
+  function show(id?: string) {
     setFirst(0);
     setCollectionId(id);
     setStyle(undefined);
+    // Coming from further down, start the new set from its beginning.
+    const box = work.current?.getBoundingClientRect();
+    if (box && box.top < 0) work.current?.scrollIntoView();
   }
 
-  function openQuote(service?: Service) {
-    setQuoteService(service);
-    quote.current?.showModal();
+  function open(id: string) {
+    flushSync(() => {
+      setFirst(0);
+      setCollectionId(undefined);
+      setStyle(undefined);
+    });
+    document.getElementById(`work-${id}`)?.scrollIntoView({ behavior: calm() ? "auto" : "smooth" });
   }
 
   return (
@@ -57,31 +116,72 @@ export function CreatorProfile({ creator, collections, initialService, initialSt
       <Link className="profile-back" href={backHref} prefetch={false}>
         <ArrowLeftIcon width={17} height={17} /> {backHref === "/creators" ? "All creators" : "Back to results"}
       </Link>
-      <header className="profile-identity">
-        <div>
-          <h1>{creator.name}</h1>
-          <p><PinIcon width={17} height={17} />{creator.craft} in {creator.base}</p>
-        </div>
-        <div className="profile-actions">
-          <button type="button" className="profile-save" aria-label={`Save ${creator.name}`}
-            aria-pressed={stored} onClick={() => toggle(creator.slug)}>
-            <BookmarkIcon width={18} height={18} /><span>{stored ? "Saved" : "Save"}</span>
-          </button>
-          <button className="profile-enquire" type="button" aria-haspopup="dialog" onClick={() => openQuote()}>
-            Enquire <ArrowUpRightIcon width={18} height={18} />
-          </button>
-        </div>
-        {error && <p role="alert">Allow browser storage to save creators on this device.</p>}
-      </header>
 
-      <section className="profile-gallery" aria-label="Portfolio">
+      <ProfileCover
+        creator={creator}
+        intro={content.intro}
+        cover={cover}
+        collections={available}
+        onOpen={open}
+        actions={(
+          <>
+            <Link className="profile-enquire enquiry-glow" href={enquire} prefetch={false}>
+              Enquire <ArrowUpRightIcon width={18} height={18} />
+            </Link>
+            <button type="button" className="profile-save" aria-label={`Save ${creator.name}`}
+              aria-pressed={stored} onClick={() => toggle(creator.slug)}>
+              <BookmarkIcon width={18} height={18} /><span>{stored ? "Saved" : "Save"}</span>
+            </button>
+            <button type="button" className="profile-share" aria-haspopup="dialog"
+              onClick={() => setSharing(`${location.origin}${location.pathname}`)}>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12 15V3m0 0L7.500 7.500M12 3l4.500 4.500M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" />
+              </svg>
+              <span>Share</span>
+            </button>
+          </>
+        )}
+      />
+      {sharing && (
+        <ShareSheet
+          url={sharing}
+          title={`${creator.name} on FrameSetu`}
+          text={`${creator.name}, ${creator.craft.toLowerCase()} in ${creator.base}, on FrameSetu${sample ? " (sample profile)" : ""}`}
+          name={creator.name}
+          about={`${sample ? "Sample · " : ""}${creator.craft} in ${creator.base}`}
+          image={cover[0]?.photo}
+          onClose={() => setSharing(undefined)}
+        />
+      )}
+      {(stored || error) && (
+        <p className="profile-note">
+          {error ? <span role="alert">Allow browser storage to save creators on this device.</span>
+            : <Link href={routes.shortlist} prefetch={false} className="profile-shortlist">View shortlist <ArrowRightIcon width={16} height={16} /></Link>}
+        </p>
+      )}
+
+      <div ref={top} />
+      <nav className="profile-nav" ref={nav} aria-label="On this page" data-stuck={stuck}>
+        <div className="profile-nav-in">
+          {/* Already the page's heading: repeated here only to say whose work is passing. */}
+          <p className="profile-nav-name" aria-hidden="true">{creator.name}</p>
+          <div className="profile-nav-links">
+            {sections.map(([id, label]) => (
+              <a key={id} href={`#${id}`} aria-current={current === id ? "location" : undefined}>{label}</a>
+            ))}
+          </div>
+          <Link href={enquire} prefetch={false} className="profile-nav-enquire enquiry-glow">Enquire</Link>
+        </div>
+      </nav>
+
+      <section id="work" ref={work} className="profile-work" aria-label="Portfolio">
         <div className="portfolio-toolbar">
           <div className="portfolio-collections" role="group" aria-label="Portfolio collections">
-            <button type="button" aria-pressed={!collection && !style} onClick={() => choose()}>
-              All work <small>{overview.length}</small>
+            <button type="button" aria-pressed={!collection && !style} onClick={() => show()}>
+              All work <small>{available.reduce((total, { items }) => total + items.length, 0)}</small>
             </button>
             {available.map(({ id, label, items }) => (
-              <button key={id} type="button" aria-pressed={id === collection?.id} onClick={() => choose(id)}>
+              <button key={id} type="button" aria-pressed={id === collection?.id} onClick={() => show(id)}>
                 {label} <small>{items.length}</small>
               </button>
             ))}
@@ -99,67 +199,139 @@ export function CreatorProfile({ creator, collections, initialService, initialSt
               <ChevronDownIcon width={15} height={15} />
             </label>
           )}
-          {sample && <p className="profile-sample">Sample · Stock photos</p>}
-          <a href="#services">Services &amp; prices <ArrowUpRightIcon width={16} height={16} /></a>
         </div>
         <p role="status" className="sr-only">{visible.length} photos in {collection?.label ?? style ?? "All work"}</p>
-        <div className="portfolio-grid" data-size={visible.length} data-paired-details={pairedDetails}>
-          {visible.map((item, index) => (
-            <button key={item.id} type="button" aria-haspopup="dialog" className="portfolio-image"
-              data-landscape={item.photo.width > item.photo.height}
-              aria-label={`Open photo ${index + 1}, ${item.collection}, ${describe(creator, item.photo)}`}
-              onClick={() => {
-                setFirst(index);
-                viewer.current?.showModal();
-              }}>
-              <span className="portfolio-print">
-                <Image src={item.photo.src} alt={describe(creator, item.photo)} fill unoptimized
-                  loading={index < 3 ? "eager" : "lazy"} style={{ objectPosition: item.photo.position }} />
-              </span>
-              <span className="portfolio-caption">
-                <span>{item.collection}{item.style && <small>{item.style}</small>}</span>
-                <ArrowUpRightIcon width={18} height={18} />
-              </span>
-            </button>
-          ))}
-        </div>
-        {visible.length === 0 && <p>No work published yet.</p>}
+
+        {chapters.map((chapter, order) => {
+          const service = creator.services.find(({ name }) => name === chapter.service);
+          const wide = fullWidth(chapter.items);
+          const before = chapters.slice(0, order).reduce((total, { items }) => total + items.length, 0);
+          let index = 0;
+          return (
+            <article key={chapter.id} id={`work-${chapter.id}`} className="chapter" aria-labelledby={`chapter-${chapter.id}`}>
+              <header>
+                <div>
+                  <h2 id={`chapter-${chapter.id}`}>{chapter.label}</h2>
+                  {chapter.description && <p className="chapter-about">{chapter.description}</p>}
+                  {service && <Price service={service} />}
+                  {service && (
+                    <Link className="chapter-ask" href={enquiryHref([creator.slug], service.name)} prefetch={false}
+                      aria-label={`Ask about this: ${service.name}`}>
+                      Ask about this <ArrowRightIcon width={16} height={16} />
+                    </Link>
+                  )}
+                </div>
+              </header>
+              <div className="chapter-photos">
+                {inRows(chapter.items).map((row) => {
+                  const spare = 2 - row.reduce((total, { photo }) => total + shapeOf(photo), 0);
+                  return (
+                    <div className="chapter-row" key={row[0]!.id}>
+                      {row.map((item) => {
+                        const here = index++;
+                        return (
+                          <button key={item.id} type="button" aria-haspopup="dialog" className="portfolio-image"
+                            data-wide={wide[here]} data-landscape={item.photo.width > item.photo.height}
+                            style={{ "--shape": shapeOf(item.photo) } as CSSProperties}
+                            aria-label={`Open photo ${before + here + 1}, ${item.collection}, ${describe(creator, item.photo)}`}
+                            onClick={() => {
+                              setFirst(before + here);
+                              viewer.current?.showModal();
+                            }}>
+                            <span className="portfolio-print">
+                              <Image src={item.photo.src} alt={describe(creator, item.photo)} fill unoptimized
+                                loading="lazy" style={{ objectPosition: item.photo.position }} />
+                            </span>
+                            {(item.caption || item.style) && (
+                              <span className="portfolio-caption">{item.caption}{item.style && <small>{item.style}</small>}</span>
+                            )}
+                          </button>
+                        );
+                      })}
+                      {/* Holds a short row at the same height as the rest. */}
+                      {spare > 0.2 && <i className="chapter-spare" style={{ flexGrow: spare }} />}
+                    </div>
+                  );
+                })}
+                {chapter.total > chapter.items.length && (
+                  <button type="button" className="chapter-more" onClick={() => show(chapter.id)}>
+                    See all {chapter.total} photos
+                  </button>
+                )}
+              </div>
+            </article>
+          );
+        })}
+        {visible.length === 0 && <p className="profile-empty">No work published yet.</p>}
       </section>
 
-      <section id="services" className="profile-services" aria-labelledby="services-title">
-        <div>
-          <h2 id="services-title">Services <em>&amp; prices</em></h2>
-          <p>Sample estimates for this preview. Confirm travel, extras and the final price with the creator.</p>
-        </div>
-        <div className="profile-rates">
-          {creator.services.map((item) => (
-            <button key={item.name} type="button" aria-haspopup="dialog" onClick={() => openQuote(item)}>
-              <span>{item.name}</span>
-              <span>{priceRange(item)}<small>{item.unit}</small></span>
-              <ArrowUpRightIcon width={18} height={18} />
-            </button>
+      {films.length > 0 && <ProfileFilms creator={creator} films={films} />}
+
+      <section id="services" className="profile-section profile-services" aria-labelledby="services-title">
+        <h2 id="services-title">Services <em>&amp; prices</em></h2>
+        <p>Sample estimates for this preview. Confirm travel, extras and the final price with the creator.</p>
+        <ul>
+          {creator.services.map((service) => (
+            <li key={service.name}>
+              <h3>{service.name}</h3>
+              <Price service={service} />
+              {includes[service.name] && (
+                <ul>{includes[service.name]!.map((line) => <li key={line}>{line}</li>)}</ul>
+              )}
+              <Link href={enquiryHref([creator.slug], service.name)} prefetch={false} aria-label={`Ask about this: ${service.name}`}>
+                Ask about this <ArrowRightIcon width={16} height={16} />
+              </Link>
+            </li>
           ))}
+        </ul>
+      </section>
+
+      <section id="about" className="profile-section profile-about" aria-labelledby="about-title">
+        <div className="about-portrait">
+          {portrait
+            ? <Image src={portrait.src} alt={portrait.alt} fill unoptimized loading="lazy" style={{ objectPosition: portrait.position }} />
+            : <span aria-hidden="true">{creator.name.split(/\s+/).filter((word) => /^\p{L}/u.test(word)).slice(0, 2).map((word) => word[0]).join("")}</span>}
+        </div>
+        <div>
+          <h2 id="about-title">About {creator.name}</h2>
+          {about?.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+          {about && sample && <p className="about-sample">Sample text, written to show the layout.</p>}
+          <dl>
+            <div><dt>Based in</dt><dd>{creator.base}</dd></div>
+            <div><dt>Also travels to</dt><dd>{new Intl.ListFormat("en-IN").format(creator.covers)}</dd></div>
+            {content.since && <div><dt>Working since</dt><dd>{content.since}, as told by the creator</dd></div>}
+            {content.languages && <div><dt>Speaks</dt><dd>{new Intl.ListFormat("en-IN").format(content.languages)}</dd></div>}
+            {content.team && <div><dt>Team</dt><dd>{content.team}</dd></div>}
+          </dl>
         </div>
       </section>
 
-      <section className="profile-details" aria-label="Coverage and availability">
-        <div>
-          <h2>Areas covered</h2>
-          <p>Sample coverage includes {creator.base} and {new Intl.ListFormat("en-IN").format(creator.covers)}.</p>
-        </div>
+      <section className="profile-section profile-good" aria-label="Good to know">
         <div>
           <h2>Availability</h2>
-          <p>No dates or packages listed yet. Confirm availability before making plans.</p>
+          {availability ? (
+            <p>{availability.note} <small>Updated {day.format(new Date(availability.updated))}. Not a live calendar.</small></p>
+          ) : <p>No dates listed yet. Confirm availability before making plans.</p>}
         </div>
         <div>
           <h2>Reviews</h2>
-          <p>No reviews yet. <Link href="/#trust">How verification and reviews work</Link></p>
+          <p>No reviews yet. <Link href={`${routes.trust}#reviews`} prefetch={false}>How verification and reviews work</Link></p>
+        </div>
+        <div>
+          <h2>Something wrong?</h2>
+          <p>Tell us about a photo or detail that should not be here. <Link href={routes.report} prefetch={false}>Report it</Link></p>
         </div>
       </section>
 
+      <section className="profile-close" aria-labelledby="close-title">
+        <div>
+          <h2 id="close-title">Have a date in mind?</h2>
+          <p>Tell {creator.name} about it. Asking does not book or reserve anything.</p>
+        </div>
+        <Link className="enquiry-glow" href={enquire} prefetch={false}>Check your date <ArrowRightIcon width={18} height={18} /></Link>
+      </section>
+
       {visible.length > 0 && <PortfolioViewer ref={viewer} creator={creator} first={first} items={visible} />}
-      <QuotePreview ref={quote} creator={creator} service={quoteService ?? selectedService ?? creator.services[0]}
-        backLabel="Back to profile" chooseService={!quoteService} />
     </main>
   );
 }

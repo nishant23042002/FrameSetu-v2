@@ -7,7 +7,18 @@ export const routes = {
   join: "/creator/application",
   signIn: "/sign-in",
   creators: "/creators",
+  shortlist: "/shortlist",
+  track: "/track",
+  enquire: "/enquire",
+  confirmation: "/enquire/confirmation",
+  compare: "/compare",
   story: "/our-story",
+  trust: "/trust",
+  help: "/help",
+  contact: "/contact",
+  report: "/report",
+  terms: "/terms",
+  privacy: "/privacy",
   /** Until dedicated craft pages exist, the tiles open the filtered creator directory. */
   craftBase: null as string | null,
 };
@@ -20,7 +31,7 @@ export const links = [
   { id: "categories", label: "Creators", href: routes.creators },
   { id: "styles", label: "Styles", href: "/#styles" },
   { id: "locations", label: "Locations", href: "/#locations" },
-  { id: "trust", label: "Trust", href: "/#trust" },
+  { id: "trust", label: "Trust", href: routes.trust },
   { id: "our-story", label: "Our Story", href: routes.story },
 ] as const;
 
@@ -51,7 +62,7 @@ export const copy = {
     categories: "Photography, films and makeup",
     styles: "Pick a look, then find who creates it",
     locations: "Creators town by town across Raigad",
-    trust: "Every creator is checked before going live",
+    trust: "How verification and reviews work",
     "our-story": "Why we built this, and who is behind it",
   } as Record<string, string>,
   discover: "Discover",

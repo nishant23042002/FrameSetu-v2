@@ -20,6 +20,21 @@ const photos = {
   raigadFort: photo("locations/raigad-fort", 1440, 960, "Raigad Fort seen from the air", "56% 50%"),
 };
 
+const { sunset, redBride, emeraldBride, windowMakeup, petalShower, brideInPetals, coupleInPetals, haldiRoses,
+  weddingGuest, confetti, guestsClapping } = photos;
+
+/** Further stock photographs for each sample collection, after the service's own. Never repeated within a studio. */
+export const sampleWork: Record<string, Record<string, readonly Photo[]>> = {
+  "tamarind-lane-studio": { Wedding: [petalShower, brideInPetals, weddingGuest], Engagement: [sunset], Event: [guestsClapping] },
+  "blue-jetty-pictures": { "Pre-wedding": [sunset], Wedding: [haldiRoses, brideInPetals], Event: [guestsClapping, weddingGuest] },
+  "marigold-hour": { Wedding: [haldiRoses, weddingGuest], Event: [confetti], "Pre-wedding": [sunset] },
+  "monsoon-reel": { "Pre-wedding": [coupleInPetals], Wedding: [petalShower, brideInPetals], Event: [guestsClapping] },
+  "long-take-films": { Event: [confetti], Wedding: [brideInPetals, petalShower] },
+  "kesar-and-kohl": { Bridal: [emeraldBride, windowMakeup], Engagement: [sunset], Party: [guestsClapping] },
+  "vermilion-room": { Bridal: [redBride, brideInPetals], Hair: [windowMakeup], Draping: [haldiRoses] },
+  "window-light-beauty": { Bridal: [redBride, emeraldBride], Engagement: [coupleInPetals], Party: [guestsClapping] },
+};
+
 /** Placeholder studios for the preview. Replace each one with a published creator profile. */
 export const samples: readonly Creator[] = [
   {

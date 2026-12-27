@@ -1,9 +1,16 @@
+/*
+ * A creator's portfolio. The same layout holds whatever a creator manages from their studio: any number of
+ * collections and photographs, of any shape, with or without films, words and a portrait.
+ */
 @layer components {
+  /* The same width and edges as the header, so the two line up when they join. */
   .creator-profile {
-    max-width: 1480px;
+    --pad: 20px;
+    --gutter: clamp(8px, 1.1vw, 16px);
+    --subnav-h: 58px;
+    max-width: 1240px;
     margin-inline: auto;
-    padding: 18px clamp(20px, 4vw, 64px) 72px;
-    --gutter: clamp(12px, 1.3vw, 20px);
+    padding: 6px var(--pad) clamp(48px, 6vw, 80px);
   }
 
   .creator-profile button,
@@ -11,151 +18,393 @@
     cursor: pointer;
   }
 
-  .profile-back,
-  .profile-identity p,
-  .profile-actions,
-  .profile-actions button,
-  .portfolio-toolbar,
-  .portfolio-toolbar a,
-  .portfolio-collections,
-  .portfolio-collections button {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
   .profile-back {
+    display: flex;
     width: fit-content;
     min-height: 44px;
-    font-size: 14px;
+    align-items: center;
+    gap: 8px;
     color: var(--muted);
+    font-size: 14px;
     font-weight: 500;
   }
 
-  .profile-identity {
+  /* ---------- cover ---------- */
+  /* One photograph at a time on a phone, swiped through; side by side from tablet width. */
+  .profile-cover {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    margin-inline: calc(-1 * var(--pad));
+  }
+
+  .cover-identity,
+  .cover-frames,
+  .cover-at {
+    grid-area: 1 / 1;
+  }
+
+  .cover-frames {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 14px;
-    margin-block: 6px 28px;
+    height: clamp(420px, 68svh, 600px);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+    background: var(--midnight);
   }
 
-  .profile-identity h1 {
-    font: 550 clamp(40px, 5vw, 72px)/1 var(--font-display);
-    letter-spacing: -0.05em;
-    text-wrap: balance;
-  }
-
-  .profile-identity > div:first-child {
+  .cover-frame {
+    position: relative;
+    /* Grows by one here too, so widening the window never animates the frames open from nothing. */
+    flex: 1 0 100%;
     min-width: 0;
+    overflow: hidden;
+    scroll-snap-align: start;
   }
 
-  .profile-identity p {
-    margin-top: 12px;
-    font-size: 16px;
-    color: var(--muted);
+  .cover-frame img {
+    object-fit: cover;
+    transition: transform 0.8s var(--ease-out);
   }
 
-  .profile-identity p svg {
-    color: var(--accent-text);
+  /* Deep enough at the foot that a name stays readable over any photograph a creator chooses. */
+  .cover-frame::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgb(8 8 10 / 0.9), rgb(8 8 10 / 0.62) 28%, transparent 62%),
+      linear-gradient(to bottom, rgb(8 8 10 / 0.3), transparent 18%);
+    pointer-events: none;
   }
 
-  .profile-identity [role="alert"] {
-    flex-basis: 100%;
+  .cover-hit {
+    display: none;
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+
+  .cover-jump {
+    display: flex;
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    z-index: 2;
+    min-height: 44px;
+    padding-inline: 16px;
+    align-items: center;
+    gap: 9px;
+    border: var(--label-line);
+    border-radius: 999px;
+    background: rgb(14 14 16 / 0.55);
+    color: #fff;
     font-size: 14px;
-    color: var(--danger);
+    font-weight: 600;
+    white-space: nowrap;
   }
 
-  .profile-actions {
-    gap: 10px;
+  .cover-jump span {
+    color: rgb(255 255 255 / 0.72);
+    font-size: 12.5px;
+    font-weight: 400;
   }
 
-  .profile-actions button {
-    min-height: 48px;
+  .cover-jump:focus-visible,
+  .cover-actions > :focus-visible {
+    outline-color: var(--gh-1);
+  }
+
+  /* Swipes pass through the words to the photographs beneath. */
+  .cover-identity {
+    z-index: 2;
+    align-self: end;
+    min-width: 0;
+    padding: 0 var(--pad) 34px;
+    color: #fff;
+    pointer-events: none;
+  }
+
+  .profile-sample {
+    width: fit-content;
+    margin-bottom: 12px;
+    padding: 4px 11px;
+    border: var(--label-line);
+    border-radius: 999px;
+    background: rgb(14 14 16 / 0.6);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .cover-identity h1 {
+    font: 560 clamp(38px, 10.5vw, 56px)/1 var(--font-display);
+    letter-spacing: -0.045em;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+
+  .cover-craft {
+    display: flex;
+    margin-top: 10px;
+    align-items: center;
+    gap: 6px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .cover-craft svg {
+    color: var(--gh-2);
+  }
+
+  .cover-intro {
+    max-width: 46ch;
+    margin-top: 6px;
+    color: rgb(255 255 255 / 0.82);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  .cover-at {
+    display: flex;
+    z-index: 3;
+    align-self: end;
+    justify-self: center;
+    gap: 6px;
+    margin-bottom: 14px;
+    pointer-events: none;
+  }
+
+  .cover-at i {
+    width: 20px;
+    height: 3px;
+    border-radius: 2px;
+    background: rgb(255 255 255 / 0.36);
+    transition: background-color 200ms ease;
+  }
+
+  .cover-at i[data-on="true"] {
+    background: #fff;
+  }
+
+  .cover-actions {
+    display: flex;
+    gap: 8px;
+    padding: 14px var(--pad) 0;
+  }
+
+  .cover-actions > * {
+    display: flex;
+    min-height: 50px;
     padding-inline: 20px;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
     border: 1px solid var(--line);
     border-radius: 999px;
-    font-weight: 550;
+    background: var(--card);
     font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
   }
 
-  .profile-save[aria-pressed="true"] svg {
-    fill: var(--accent-text);
-    color: var(--accent-text);
-  }
-
-  .profile-enquire {
+  .cover-actions > .profile-enquire {
+    flex: 1;
+    border-color: var(--btn-bg);
     background: var(--btn-bg);
     color: var(--btn-fg);
   }
 
+  .profile-save[aria-pressed="true"] svg {
+    fill: var(--gh-2);
+    color: var(--gh-2);
+  }
+
+  .profile-note {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 6px;
+    font-size: 14px;
+  }
+
+  .profile-note [role="alert"] {
+    color: var(--danger);
+  }
+
+  .profile-shortlist {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    gap: 8px;
+    color: var(--accent-text);
+    font-weight: 600;
+  }
+
+  /* ---------- section links ---------- */
+  /*
+   * A quiet row under the cover. Once it sticks, it and the main header are drawn as one bar: the same ground,
+   * no line between them, and the header's reading line running along the foot of both. The ground is painted
+   * as a border image so it reaches the screen's edges without widening the page.
+   */
+  .profile-nav {
+    --nav-ground: var(--surface);
+    position: sticky;
+    top: var(--hdr-h);
+    z-index: 30;
+    height: var(--subnav-h);
+    margin: 10px calc(-1 * var(--pad)) 0;
+    border-image: linear-gradient(to bottom, var(--nav-ground) calc(100% - 1px), var(--hdr-edge) calc(100% - 1px))
+      fill 0 // 0 100vmax;
+  }
+
+  .profile-nav-in {
+    display: flex;
+    height: 100%;
+    padding-inline: 8px 20px;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .profile-nav-name {
+    display: none;
+  }
+
+  .profile-nav-links {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    gap: 2px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .profile-nav a {
+    display: flex;
+    position: relative;
+    flex: none;
+    min-height: 44px;
+    padding-inline: 12px;
+    align-items: center;
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 600;
+    transition: color 180ms ease;
+  }
+
+  .profile-nav a[aria-current] {
+    color: var(--ink);
+  }
+
+  /* The same golden dot the header puts under the page you are on. */
+  .profile-nav-links a::after {
+    content: "";
+    position: absolute;
+    bottom: 4px;
+    left: 50%;
+    width: 5px;
+    height: 5px;
+    margin-left: -2.5px;
+    border-radius: 50%;
+    background: var(--golden-hour);
+    box-shadow: 0 0 10px var(--hdr-glow);
+    transform: scale(0);
+    transition: transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .profile-nav-links a[aria-current]::after {
+    transform: scale(1);
+  }
+
+  .profile-nav a:focus-visible,
+  .portfolio-collections button:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .profile-nav .profile-nav-enquire {
+    padding-inline: 22px;
+    border-radius: 999px;
+    background: var(--btn-bg);
+    color: var(--btn-fg);
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity 200ms ease, visibility 0s 200ms;
+  }
+
+  .profile-nav[data-stuck="true"] .profile-nav-enquire {
+    visibility: visible;
+    opacity: 1;
+    transition: opacity 200ms ease;
+  }
+
+  /* The header's half of the join. An open menu or panel keeps its own look. */
+  html[data-subnav]:not([data-menu-open]) .hdr-bar:not([data-drop]) {
+    box-shadow: none;
+  }
+
+  html[data-subnav]:not([data-menu-open]) .hdr-bar:not([data-drop])::before {
+    background: var(--surface);
+    box-shadow: none;
+    opacity: 1;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    transition: none;
+  }
+
+  html[data-subnav]:not([data-menu-open]) .hdr-bar:not([data-drop]) .hdr-progress {
+    translate: 0 58px; /* --subnav-h, which is set further down the tree */
+  }
+
+  /* ---------- work ---------- */
+  .profile-work {
+    scroll-margin-top: calc(var(--hdr-h) + 58px);
+    padding-top: 18px;
+  }
+
   .portfolio-toolbar {
-    gap: 18px;
-    padding-top: 14px;
-    border-top: 1px solid var(--line);
-    margin-bottom: 18px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
   }
 
   .portfolio-collections {
-    min-width: 0;
-    margin-right: auto;
-    gap: 22px;
+    display: flex;
+    max-width: 100%;
+    gap: 6px;
     overflow-x: auto;
     scrollbar-width: none;
     overscroll-behavior-x: contain;
   }
 
   .portfolio-collections button {
-    position: relative;
+    display: flex;
     flex: none;
-    min-height: 48px;
-    color: var(--muted);
-    font-size: 16px;
-    font-weight: 500;
-    letter-spacing: -0.015em;
+    min-height: 44px;
+    padding-inline: 16px;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--card);
+    font-size: 14px;
+    font-weight: 600;
+    transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
   }
 
   .portfolio-collections small {
+    color: var(--muted);
     font-size: 12px;
     font-variant-numeric: tabular-nums;
-    color: var(--muted);
   }
 
   .portfolio-collections button[aria-pressed="true"] {
-    color: var(--ink);
-    font-weight: 600;
+    border-color: var(--btn-bg);
+    background: var(--btn-bg);
+    color: var(--btn-fg);
   }
 
-  .portfolio-collections button::after {
-    content: "";
-    position: absolute;
-    inset: auto 0 0;
-    height: 2px;
-    background: var(--accent-text);
-    transform-origin: left;
-    transform: scaleX(0);
-    transition: transform 250ms var(--ease-out);
-  }
-
-  .portfolio-collections button[aria-pressed="true"]::after {
-    transform: scaleX(1);
-  }
-
-  .portfolio-collections button:focus-visible {
-    outline-offset: -2px;
-  }
-
-  .portfolio-toolbar a,
-  .portfolio-style select {
-    min-height: 44px;
-    font-size: 14px;
-    font-weight: 500;
-    white-space: nowrap;
-  }
-
-  .portfolio-toolbar a {
-    color: var(--accent-text);
+  .portfolio-collections button[aria-pressed="true"] small {
+    color: inherit;
+    opacity: 0.7;
   }
 
   .portfolio-style {
@@ -163,113 +412,259 @@
   }
 
   .portfolio-style select {
+    min-height: 44px;
+    padding-inline: 18px 38px;
     appearance: none;
-    border-radius: 999px;
     border: 1px solid var(--line);
-    color: var(--ink);
+    border-radius: 999px;
     background: var(--card);
-    padding-inline: 16px 36px;
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 600;
   }
 
   .portfolio-style svg {
     position: absolute;
-    right: 14px;
     top: calc(50% - 7px);
+    right: 14px;
     pointer-events: none;
   }
 
-  .profile-sample {
-    font-size: 14px;
-    color: var(--muted);
+  /* A chapter for each collection: what it is and costs, then its photographs. */
+  .chapter {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    scroll-margin-top: calc(var(--hdr-h) + 66px);
+    padding-top: 30px;
   }
 
-  .portfolio-grid {
+  .chapter + .chapter {
+    margin-top: 30px;
+    border-top: 1px solid var(--line);
+  }
+
+  .chapter > header > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    column-gap: 16px;
+  }
+
+  .chapter h2,
+  .profile-section h2 {
+    font: 560 clamp(28px, 3.2vw, 42px)/1.1 var(--font-display);
+    letter-spacing: -0.04em;
+  }
+
+  .chapter-about {
+    flex-basis: 100%;
+    margin-top: 6px;
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1.55;
+  }
+
+  .profile-price {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 8px;
+  }
+
+  .profile-price strong {
+    font: 600 19px/1.4 var(--font-display);
+    letter-spacing: -0.015em;
+    white-space: nowrap;
+  }
+
+  .profile-price small {
+    color: var(--muted);
+    font-size: 12.5px;
+  }
+
+  .chapter header .profile-price {
+    flex-basis: 100%;
+    margin-top: 4px;
+  }
+
+  .chapter-ask,
+  .profile-services li > a {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    gap: 8px;
+    color: var(--accent-text);
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .chapter-ask svg,
+  .profile-services li > a svg,
+  .profile-close a svg {
+    transition: transform 240ms var(--ease-out);
+  }
+
+  /* Phones: two columns. The first photograph, and any wide one, takes both. */
+  .chapter-photos {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 28px var(--gutter);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--gutter);
+    min-width: 0;
+  }
+
+  .chapter-row {
+    display: contents;
+  }
+
+  .chapter-spare {
+    display: none;
   }
 
   .portfolio-image {
+    display: block;
+    position: relative;
     min-width: 0;
     text-align: left;
-    scroll-margin-top: calc(var(--hdr-h) + 12px);
+    scroll-margin-top: calc(var(--hdr-h) + 66px);
+  }
+
+  .portfolio-image[data-wide="true"] {
+    grid-column: span 2;
   }
 
   .portfolio-print {
     display: block;
-    overflow: hidden;
     position: relative;
     isolation: isolate;
+    overflow: hidden;
+    aspect-ratio: 3 / 4;
+    border-radius: 12px;
     background: var(--surface-2);
-    border-radius: 14px;
+  }
+
+  .portfolio-image[data-wide="true"] .portfolio-print {
     aspect-ratio: 4 / 5;
   }
 
-  .portfolio-image img {
+  .portfolio-image[data-landscape="true"] .portfolio-print {
+    aspect-ratio: 3 / 2;
+  }
+
+  .portfolio-print img {
     object-fit: cover;
-    transition: transform 650ms var(--ease-out);
+    transition: transform 0.7s var(--ease-out);
   }
 
+  /* Titles show under a pointer or focus. On touch the full-screen view carries them. */
   .portfolio-caption {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 6px;
-    padding: 12px 2px 0;
-    color: var(--ink);
-    text-align: left;
-    font-size: 15px;
-    font-weight: 550;
-    line-height: 1.25;
+    display: none;
   }
 
-  .portfolio-caption small {
-    margin-left: 10px;
+  .chapter-more {
+    grid-column: 1 / -1;
+    min-height: 48px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--card);
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .profile-empty {
+    padding-block: 32px;
     color: var(--muted);
-    font-size: 13px;
-    font-weight: 400;
   }
 
-  .portfolio-caption svg {
-    flex: none;
-    align-self: center;
-    color: var(--muted);
-    transition: transform 260ms ease;
+  /* ---------- the other sections ---------- */
+  .profile-section {
+    margin-top: clamp(48px, 7vw, 92px);
+    scroll-margin-top: calc(var(--hdr-h) + 74px);
   }
 
-  .portfolio-grid[data-size="1"],
-  .portfolio-grid[data-size="2"] {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    max-width: 1080px;
-    margin-inline: auto;
+  .profile-section > h2 {
+    margin-bottom: 18px;
   }
 
-  .portfolio-grid[data-size="1"] {
-    display: block;
-    max-width: 540px;
-  }
-
-  .portfolio-grid[data-size="1"] .portfolio-image {
-    width: 100%;
-  }
-
-  .profile-services,
-  .profile-details {
+  .profile-films ul {
     display: grid;
-    gap: clamp(24px, 5vw, 64px);
-    border-top: 1px solid var(--line);
-    margin-top: 52px;
-    padding-top: 36px;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 20px var(--gutter);
   }
 
-  .profile-services {
-    scroll-margin-top: calc(var(--hdr-h) + 18px);
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr);
+  .film-frame {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 16 / 9;
+    border-radius: 16px;
+    background: var(--midnight);
   }
 
-  .profile-services h2 {
-    font: 550 clamp(30px, 3vw, 42px)/1.1 var(--font-display);
-    letter-spacing: -0.04em;
+  .film-frame img {
+    object-fit: cover;
+  }
+
+  .film-frame iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+
+  .film-play {
+    display: grid;
+    position: absolute;
+    inset: 0;
+    width: 68px;
+    height: 68px;
+    margin: auto;
+    place-items: center;
+    border: var(--label-line);
+    border-radius: 50%;
+    background: rgb(14 14 16 / 0.62);
+    color: #fff;
+    transition: transform 240ms var(--ease-out), background-color 200ms ease;
+  }
+
+  .film-missing {
+    position: absolute;
+    bottom: 12px;
+    left: 12px;
+    padding: 5px 12px;
+    border: var(--label-line);
+    border-radius: 999px;
+    background: rgb(14 14 16 / 0.72);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .profile-films h3 {
+    margin-top: 12px;
+    font: 600 18px/1.25 var(--font-display);
+    letter-spacing: -0.02em;
+  }
+
+  .profile-films li > p {
+    margin-top: 2px;
+    color: var(--muted);
+    font-size: 13.5px;
+  }
+
+  .profile-films li > a {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    color: var(--accent-text);
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .profile-services > h2 {
+    margin-bottom: 8px;
   }
 
   .profile-services em {
@@ -277,373 +672,625 @@
     font: italic 400 1.12em/1 var(--font-accent);
   }
 
-  .profile-services p,
-  .profile-details p {
-    margin-top: 12px;
+  .profile-services > p {
+    max-width: 60ch;
     color: var(--muted);
-    line-height: 1.6;
-    font-size: 15px;
+    font-size: 14.5px;
+    line-height: 1.55;
   }
 
-  .profile-rates button {
-    width: 100%;
+  .profile-services > ul {
     display: grid;
-    align-items: center;
-    grid-template-columns: minmax(0, 1fr) auto 20px;
-    gap: 16px;
-    min-height: 76px;
-    text-align: left;
-    font-size: 16px;
-    font-weight: 550;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+    gap: var(--gutter);
+    margin-top: 20px;
   }
 
-  .profile-rates button + button {
+  .profile-services > ul > li {
+    display: flex;
+    flex-direction: column;
+    padding: 22px 22px 12px;
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    background: var(--card);
+  }
+
+  .profile-services h3 {
+    margin-bottom: 8px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .profile-services .profile-price strong {
+    font-size: 25px;
+  }
+
+  .profile-services li ul {
+    margin-top: 16px;
+    padding-top: 6px;
+    border-top: 1px solid var(--line);
+    font-size: 14px;
+  }
+
+  .profile-services li li {
+    display: flex;
+    margin-top: 9px;
+    align-items: baseline;
+    gap: 10px;
+  }
+
+  .profile-services li li::before {
+    content: "";
+    flex: none;
+    width: 10px;
+    height: 2px;
+    translate: 0 -4px;
+    background: var(--gh-2);
+  }
+
+  .profile-services li > a {
+    align-self: flex-start;
+    margin-top: auto;
+    padding-top: 10px;
+  }
+
+  .profile-about {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+  }
+
+  .about-portrait {
+    display: grid;
+    position: relative;
+    overflow: hidden;
+    width: min(200px, 56%);
+    aspect-ratio: 4 / 5;
+    place-items: center;
+    border-radius: 20px;
+    background: var(--surface-2);
+    color: var(--muted);
+    font: 500 56px/1 var(--font-display);
+    letter-spacing: -0.04em;
+  }
+
+  .about-portrait img {
+    object-fit: cover;
+  }
+
+  .profile-about h2 {
+    margin-bottom: 14px;
+    text-wrap: balance;
+  }
+
+  .profile-about > div > p {
+    max-width: 62ch;
+    margin-bottom: 12px;
+    font-size: 16px;
+    line-height: 1.65;
+  }
+
+  .profile-about .about-sample {
+    color: var(--muted);
+    font-size: 12.5px;
+  }
+
+  .profile-about dl {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    column-gap: 24px;
+    margin-top: 18px;
+  }
+
+  .profile-about dl > div {
+    padding-block: 12px;
     border-top: 1px solid var(--line);
   }
 
-  .profile-rates button span:nth-child(2) {
-    text-align: right;
-    white-space: nowrap;
-  }
-
-  .profile-rates small {
-    display: block;
-    font-size: 13px;
-    font-weight: 400;
+  .profile-about dt {
     color: var(--muted);
+    font-size: 12.5px;
   }
 
-  .profile-details {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .profile-about dd {
+    margin-top: 2px;
+    font-size: 15px;
+    font-weight: 550;
+    line-height: 1.45;
   }
 
-  .profile-details h2 {
-    font: 550 21px/1.2 var(--font-display);
-    letter-spacing: -0.025em;
+  .profile-good {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px 32px;
+    padding-top: 28px;
+    border-top: 1px solid var(--line);
   }
 
-  .profile-details a {
-    text-decoration: underline;
-    text-underline-offset: 4px;
+  .profile-good h2 {
+    font-size: 19px;
+    letter-spacing: -0.02em;
+  }
+
+  .profile-good p {
+    margin-top: 6px;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  .profile-good small {
+    display: block;
+    margin-top: 4px;
+    font-size: 12.5px;
+  }
+
+  .profile-good a {
     color: var(--accent-text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 
-  .creator-profile .quote-preview select {
-    margin-block: 6px;
+  .profile-close {
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1); /* keeps the panel's edge on a dark page */
+    display: flex;
+    flex-wrap: wrap;
+    margin-top: clamp(40px, 5vw, 64px);
+    padding: clamp(26px, 5vw, 56px);
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px 32px;
+    border-radius: 26px;
+    background: var(--midnight);
+    color: #fff;
+  }
+
+  .profile-close h2 {
+    font: 560 clamp(28px, 3.6vw, 46px)/1.1 var(--font-display);
+    letter-spacing: -0.04em;
+  }
+
+  .profile-close p {
+    margin-top: 8px;
+    color: rgb(255 255 255 / 0.74);
+    font-size: 15px;
+  }
+
+  .profile-close a {
+    display: inline-flex;
+    min-height: 52px;
+    padding-inline: 26px;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    border-radius: 999px;
+    background: #fff;
+    color: #0e0e10;
+    font-weight: 600;
+  }
+
+  .profile-close a:focus-visible {
+    outline-color: var(--gh-1);
+  }
+
+  /* ---------- full-screen view ---------- */
+  .creator-profile .creator-viewer {
+    width: 100vw;
+    max-width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+    border-radius: 0;
+    background: #0b0b0d;
+    color: #f5f5f3;
+  }
+
+  .creator-profile .creator-viewer-inner {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    height: 100%;
+  }
+
+  .creator-profile .creator-full {
     width: 100%;
-    min-height: 44px;
-    padding-inline: 10px;
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    background: var(--surface);
+    height: 100%;
+    max-height: none;
+    min-height: 0;
+    padding: 64px 0 0;
   }
 
-  @media (min-width: 900px) {
-    .portfolio-grid:has(.portfolio-image:nth-child(4)):not([data-paired-details="true"]) {
-      grid-template-columns: repeat(12, minmax(0, 1fr));
+  .creator-profile .creator-caption {
+    padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
+  }
+
+  .creator-profile .creator-caption span {
+    color: rgb(255 255 255 / 0.68);
+  }
+
+  .creator-profile .creator-viewer button {
+    background: rgb(255 255 255 / 0.13);
+    color: #fff;
+  }
+
+  /* ---------- wider screens ---------- */
+  @media (max-width: 699px) {
+    /* The collection tabs are enough at first. The section links arrive with the scroll, taking no room before. */
+    .profile-nav {
+      margin-bottom: calc(-1 * var(--subnav-h));
+      visibility: hidden;
     }
 
-    .portfolio-grid:has(.portfolio-image:nth-child(4)):not([data-paired-details="true"]) .portfolio-image {
-      grid-column: span 4;
+    .profile-nav[data-stuck="true"] {
+      visibility: visible;
     }
 
-    .portfolio-grid:not([data-paired-details="true"]):has(.portfolio-image:nth-child(3n + 1):last-child) .portfolio-image:nth-last-child(-n + 4) {
-      grid-column: span 3;
+    .cover-actions > .profile-save,
+    .cover-actions > .profile-share {
+      width: 50px;
+      padding: 0;
     }
 
-    .portfolio-grid:has(.portfolio-image:nth-child(4)):has(.portfolio-image:nth-child(3n + 2):last-child) .portfolio-image:nth-last-child(-n + 2) {
-      grid-column: span 6;
+    /* Icons only, with their names still read out. */
+    .profile-save span,
+    .profile-share span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+
+  /* Four section links and Enquire have to sit side by side on the narrowest phone. */
+  @media (max-width: 560px) {
+    .profile-nav-in {
+      padding-inline: 12px 20px;
+      gap: 6px;
     }
 
-    /* A pair of landscape details fits between two tall portraits without cropping the details. */
-    .portfolio-grid[data-paired-details="true"] {
-      grid-template-columns: 1fr 1fr 1fr;
-      row-gap: var(--gutter);
+    .profile-nav-links {
+      gap: 0;
     }
 
-    .portfolio-grid[data-paired-details="true"] .portfolio-image {
-      grid-column: span 1;
+    .profile-nav a {
+      min-width: 44px;
+      justify-content: center;
+      padding-inline: clamp(6px, 2.2vw, 12px);
+      font-size: clamp(12.5px, 3.5vw, 14px);
     }
 
-    .portfolio-grid[data-paired-details="true"] .portfolio-image:is(:first-child, :last-child) {
-      grid-row: span 2;
+    .profile-nav .profile-nav-enquire {
+      padding-inline: clamp(12px, 4vw, 20px);
+    }
+  }
+
+  @media (min-width: 561px) {
+    .creator-profile {
+      --pad: 24px;
+    }
+
+    .profile-nav-in {
+      padding-inline: 12px 24px;
+    }
+  }
+
+  @media (min-width: 1100px) {
+    .creator-profile {
+      --pad: 40px;
+    }
+
+    /* The header's own three parts: whose page, then the links under the logo, then the action. */
+    .profile-nav-in {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      column-gap: 24px;
+      padding-inline: 40px;
+    }
+
+    .profile-nav-name {
+      display: block;
+      font: 600 16px/1.2 var(--font-display);
+      letter-spacing: -0.02em;
+      visibility: hidden;
+      opacity: 0;
+      transition: opacity 200ms ease;
+    }
+
+    .profile-nav[data-stuck="true"] .profile-nav-name {
+      visibility: visible;
+      opacity: 1;
+    }
+
+    .profile-nav .profile-nav-enquire {
+      justify-self: end;
+    }
+  }
+
+  @media (min-width: 1920px) {
+    .creator-profile {
+      max-width: 1440px;
+    }
+  }
+
+  @media (min-width: 700px) {
+    .profile-cover {
+      margin-inline: 0;
+    }
+
+    .cover-frames {
+      height: clamp(460px, calc(100svh - var(--hdr-h) - 120px), 720px);
+      gap: 3px;
+      overflow: hidden;
+      border-radius: 24px;
+    }
+
+    .cover-frame {
+      flex: 1 1 0;
+      transition: flex-grow 0.55s var(--ease-out);
+    }
+
+    .cover-identity {
+      max-width: 760px;
+      padding: 0 32px 32px;
+    }
+
+    .cover-identity h1 {
+      font-size: clamp(52px, 6.2vw, 88px);
+    }
+
+    .cover-craft {
+      font-size: 17px;
+    }
+
+    .cover-intro {
+      font-size: 16px;
+    }
+
+    .cover-at {
+      display: none;
+    }
+
+    .cover-actions {
+      padding-inline: 0;
+    }
+
+    .cover-actions > .profile-enquire {
+      flex: none;
+      min-width: 190px;
+    }
+
+    .portfolio-print,
+    .portfolio-image[data-wide="true"] .portfolio-print,
+    .portfolio-image[data-landscape="true"] .portfolio-print {
+      aspect-ratio: var(--shape);
+      border-radius: 16px;
+    }
+
+    /* Rows that fill the width exactly, each photograph keeping its own shape. */
+    .chapter-photos {
       display: flex;
       flex-direction: column;
     }
 
-    .portfolio-grid[data-paired-details="true"] .portfolio-image:last-child {
-      grid-column: 3;
-      grid-row: 1 / 3;
+    .chapter-row {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--gutter);
     }
 
-    .portfolio-grid[data-paired-details="true"] .portfolio-image:is(:first-child, :last-child) .portfolio-print {
-      flex: 1;
+    .portfolio-image {
+      flex: var(--shape) 1 0;
+    }
+
+    .chapter-spare {
+      display: block;
+      flex-basis: 0;
+    }
+
+    .chapter-more {
+      align-self: center;
+      padding-inline: 28px;
+    }
+
+    .profile-films ul:not([data-count="1"]) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .profile-films ul[data-count="1"] {
+      max-width: 960px;
+    }
+
+    .profile-about {
+      grid-template-columns: minmax(0, 280px) minmax(0, 1fr);
+      gap: 40px;
+      align-items: start;
+    }
+
+    .about-portrait {
       width: 100%;
-      aspect-ratio: auto;
     }
 
-    .portfolio-grid[data-size="4"] .portfolio-image[data-landscape="true"] .portfolio-print {
-      aspect-ratio: 1.5;
+    .profile-good {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 900px) {
+    /* The actions move onto the cover, facing the name. */
+    .cover-actions {
+      grid-area: 1 / 1;
+      z-index: 3;
+      align-self: end;
+      justify-self: end;
+      padding: 0 28px 32px;
+    }
+
+    .cover-identity {
+      max-width: calc(100% - 410px);
+    }
+
+    .cover-actions > * {
+      border: var(--label-line);
+      background: rgb(14 14 16 / 0.55);
+      color: #fff;
+    }
+
+    .cover-actions > .profile-enquire {
+      order: 3;
+      min-width: 150px;
+      border-color: #fff;
+      background: #fff;
+      color: #0e0e10;
+    }
+
+    .profile-films ul:not([data-count="1"], [data-count="2"]) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .profile-films ul:not([data-count="1"], [data-count="2"]) li:first-child {
+      grid-column: span 2;
+      grid-row: span 2;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    /* The collection's name and price stay in view while its photographs pass. */
+    .chapter {
+      grid-template-columns: 240px minmax(0, 1fr);
+      gap: 32px;
+    }
+
+    .chapter > header > div {
+      display: block;
+      position: sticky;
+      top: calc(var(--hdr-h) + 84px);
+    }
+
+    .chapter header .profile-price {
+      margin-top: 14px;
+    }
+
+    .chapter-ask {
+      margin-top: 6px;
     }
   }
 
   @media (hover: hover) and (pointer: fine) {
-    .portfolio-image:is(:hover, :focus-visible) .portfolio-caption svg {
-      transform: translate(2px, -2px);
-      color: var(--accent-text);
+    /* With a mouse the whole photograph leads to its collection. A finger swipes it, so only the label does. */
+    .cover-hit {
+      display: block;
     }
 
+    .cover-frame:hover {
+      flex-grow: 1.45;
+    }
+
+    .cover-frame:hover img,
     .portfolio-image:hover img {
-      transform: scale(1.035);
-    }
-
-    .profile-back:hover,
-    .profile-save:hover,
-    .portfolio-collections button:hover,
-    .profile-rates button:hover {
-      color: var(--accent-text);
-    }
-  }
-
-  @media (max-width: 899px) {
-    .portfolio-toolbar {
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 14px;
-    }
-
-    .portfolio-collections {
-      width: 100%;
-    }
-
-    .portfolio-toolbar a {
-      margin-left: auto;
-    }
-
-    .portfolio-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .portfolio-grid .portfolio-image:first-child:nth-last-child(odd) {
-      grid-column: span 2;
-    }
-
-    .portfolio-grid .portfolio-image:first-child:nth-last-child(odd) .portfolio-print {
-      aspect-ratio: 1.2;
-    }
-
-    .profile-services {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 14px;
-    }
-  }
-
-  @media (max-width: 660px) {
-    .creator-profile {
-      padding: 6px 16px 52px;
-      --gutter: 9px;
-    }
-
-    .profile-identity {
-      margin-block: 6px 18px;
-    }
-
-    .profile-identity > div:first-child {
-      flex: 1;
-    }
-
-    .profile-identity .profile-actions {
-      gap: 6px;
-    }
-
-    .profile-identity h1 {
-      font-size: clamp(28px, 8vw, 42px);
-    }
-
-    .profile-identity p {
-      font-size: 14px;
-      margin-top: 8px;
-    }
-
-    .profile-actions button {
-      min-height: 44px;
-      padding-inline: 14px;
-      font-size: 14px;
-    }
-
-    .portfolio-toolbar {
-      padding-top: 4px;
-      gap: 4px;
-    }
-
-    .portfolio-collections {
-      margin-inline: -16px;
-      width: calc(100% + 32px);
-      padding-inline: 16px;
-      gap: 18px;
-    }
-
-    .portfolio-collections button {
-      font-size: 14px;
-      gap: 5px;
-    }
-
-    .profile-sample,
-    .portfolio-style select,
-    .portfolio-toolbar a {
-      font-size: 13px;
-    }
-
-    .portfolio-print {
-      border-radius: 10px;
-      aspect-ratio: 3 / 4;
+      transform: scale(1.04);
     }
 
     .portfolio-caption {
-      padding: 8px 1px 0;
-      font-size: 13px;
+      display: flex;
+      position: absolute;
+      inset: auto 0 0;
+      z-index: 1;
+      padding: 44px 16px 14px;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      border-radius: 0 0 16px 16px;
+      background: linear-gradient(to top, rgb(8 8 10 / 0.82), transparent);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      opacity: 0;
+      transition: opacity 220ms ease;
     }
 
     .portfolio-caption small {
-      margin-left: 6px;
+      margin-left: auto;
       font-size: 12px;
+      font-weight: 400;
     }
 
-    .portfolio-caption svg {
-      width: 15px;
+    .portfolio-image:hover .portfolio-caption,
+    .portfolio-image:focus-visible .portfolio-caption {
+      opacity: 1;
     }
 
-    .profile-services,
-    .profile-details {
-      margin-top: 30px;
-      padding-top: 24px;
+    .profile-nav a:hover {
+      color: var(--ink);
     }
 
-    .profile-details {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 20px;
+    .profile-nav .profile-nav-enquire:hover {
+      color: var(--btn-fg);
     }
 
-    .profile-details p,
-    .profile-services p {
-      margin-top: 6px;
-      font-size: 14px;
+    .portfolio-collections button:not([aria-pressed="true"]):hover,
+    .chapter-more:hover {
+      border-color: var(--ink);
     }
 
-    .profile-rates button {
-      font-size: 14px;
-      gap: 10px;
+    .profile-services > ul > li {
+      transition: border-color 220ms ease, box-shadow 220ms ease;
     }
 
-    .profile-rates small {
-      font-size: 12px;
+    .profile-services > ul > li:hover {
+      border-color: var(--field-border);
+      box-shadow: var(--shadow-lift);
+    }
+
+    .chapter-ask:hover svg,
+    .profile-services li > a:hover svg,
+    .profile-close a:hover svg {
+      transform: translateX(3px);
+    }
+
+    .film-play:hover {
+      background: rgb(14 14 16 / 0.85);
+      transform: scale(1.08);
+    }
+
+    .creator-profile .creator-viewer button:hover {
+      background: rgb(255 255 255 / 0.24);
+    }
+  }
+
+  @media (min-width: 900px) {
+    /* Step buttons at the sides, out of the photograph's way. */
+    .creator-profile .creator-full {
+      padding-inline: 80px;
     }
 
     .creator-profile .creator-caption {
-      padding: 12px;
-    }
-
-    .creator-profile .creator-caption strong {
-      font-size: 17px;
-    }
-
-    .creator-profile .creator-caption span {
-      font-size: 13px;
-    }
-  }
-
-  @media (max-width: 420px) {
-    .profile-identity {
-      gap: 10px;
-    }
-
-    .profile-actions button {
-      padding-inline: 12px;
-      font-size: 13px;
-    }
-
-    .profile-save {
-      width: 44px;
       justify-content: center;
-      gap: 0;
+      text-align: center;
     }
 
-    .profile-save span {
-      display: none;
+    .creator-profile .creator-caption > div {
+      margin-inline: auto;
     }
 
-    .profile-identity p {
-      font-size: 13px;
+    .creator-profile .creator-caption button {
+      position: absolute;
+      top: calc(50% - 26px);
+      width: 52px;
+      height: 52px;
+      left: 20px;
     }
 
-    .profile-identity p svg {
-      display: none;
-    }
-
-    .portfolio-collections {
-      gap: 14px;
-    }
-
-    .portfolio-collections button {
-      font-size: 13px;
-    }
-
-    .portfolio-collections small {
-      font-size: 11px;
-    }
-
-    .portfolio-caption small {
-      margin-left: 6px;
-    }
-  }
-
-  @media (max-width: 359px) {
-    .profile-identity {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-    }
-
-    .profile-identity > div:first-child {
-      display: contents;
-    }
-
-    .profile-identity p {
-      grid-column: 1 / -1;
-      grid-row: 2;
-      margin-top: 0;
-    }
-
-    .profile-identity h1 {
-      font-size: 25px;
-    }
-
-    .profile-actions {
-      grid-column: 2;
-      grid-row: 1;
-    }
-
-    .profile-identity [role="alert"] {
-      grid-row: auto;
-    }
-
-    .portfolio-collections {
-      gap: 8px;
-    }
-
-    .portfolio-collections button {
-      gap: 3px;
-    }
-
-    .portfolio-caption small {
-      display: block;
-      margin: 3px 0 0;
+    .creator-profile .creator-caption button:last-of-type {
+      right: 20px;
+      left: auto;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
     .creator-profile *,
     .creator-profile *::after {
-      transition: none;
+      transition: none !important;
     }
   }
 }

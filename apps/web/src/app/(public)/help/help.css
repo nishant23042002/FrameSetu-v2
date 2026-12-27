@@ -1,0 +1,200 @@
+@layer components {
+  .help-contact {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: fit-content;
+    margin: 32px auto 0;
+    padding: 14px 24px;
+    border-radius: 999px;
+    background: var(--btn-bg);
+    color: var(--btn-fg);
+    font-weight: 550;
+  }
+
+  .help-page {
+    max-width: 1160px;
+    margin: auto;
+    padding: clamp(36px, 5vw, 72px) clamp(18px, 5vw, 60px) 96px;
+  }
+
+  .help-page h1 {
+    font: 550 clamp(42px, 7vw, 88px)/1.05 var(--font-display);
+    letter-spacing: -0.05em;
+    text-align: center;
+  }
+
+  .help-page em {
+    font: italic 400 1.1em/1 var(--font-accent);
+    color: var(--accent-text);
+  }
+
+  .help-page p {
+    color: var(--muted);
+    line-height: 1.65;
+  }
+
+  .help-page > p {
+    max-width: 54ch;
+    text-align: center;
+    margin: 18px auto 0;
+    text-wrap: balance;
+  }
+
+  .help-questions {
+    display: grid;
+    grid-template-columns: minmax(230px, 1fr) minmax(0, 2.3fr);
+    gap: clamp(28px, 6vw, 82px);
+    margin-top: clamp(32px, 5vw, 68px);
+  }
+
+  .help-tools {
+    position: sticky;
+    top: calc(var(--hdr-h) + 24px);
+    align-self: start;
+  }
+
+  .help-tools label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-inline: 16px;
+    border-radius: 999px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow-card);
+  }
+
+  .help-tools input {
+    width: 100%;
+    min-width: 0;
+    height: 50px;
+    outline: none;
+  }
+
+  .help-tools label:focus-within {
+    border-color: var(--accent-text);
+  }
+
+  .help-tools div {
+    display: grid;
+    gap: 6px;
+    margin-block: 18px;
+  }
+
+  .help-page button {
+    cursor: pointer;
+    min-height: 44px;
+    font-weight: 500;
+    text-align: left;
+    padding-inline: 16px;
+    border-radius: 12px;
+    transition: background 180ms ease;
+  }
+
+  .help-page button:hover {
+    background: var(--surface-2);
+  }
+
+  .help-page button[aria-pressed="true"] {
+    background: var(--btn-bg);
+    color: var(--btn-fg);
+  }
+
+  .help-tools p {
+    font-size: 14px;
+  }
+
+  .help-results {
+    border-top: 1px solid var(--line);
+    min-height: 45vh;
+  }
+
+  .help-results details {
+    border-bottom: 1px solid var(--line);
+  }
+
+  .help-results summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    cursor: pointer;
+    padding-block: 22px;
+    font: 550 clamp(18px, 1.6vw, 22px)/1.35 var(--font-display);
+    letter-spacing: -0.025em;
+    scroll-margin-block: calc(var(--hdr-h) + 18px) 92px;
+  }
+
+  .help-results summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .help-results svg {
+    flex: none;
+    transition: transform 220ms ease;
+  }
+
+  .help-results details[open] svg {
+    color: var(--accent-text);
+  }
+
+  .help-results details[open] summary svg {
+    transform: rotate(180deg);
+  }
+
+  .help-results div {
+    padding-block: 0 24px;
+  }
+
+  .help-results > div {
+    padding-top: 26px;
+  }
+
+  .help-results a,
+  .help-results button,
+  .help-results summary:hover {
+    color: var(--accent-text);
+  }
+
+  .help-results a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    gap: 8px;
+    font-weight: 500;
+  }
+
+  @media (max-width: 760px) {
+    .help-questions {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+    }
+
+    .help-tools {
+      position: static;
+    }
+
+    .help-tools div {
+      display: flex;
+      margin-block: 12px;
+    }
+
+    .help-tools button {
+      flex: 1;
+      text-align: center;
+      padding-inline: 4px;
+      font-size: 13px;
+    }
+
+    .help-results p {
+      font-size: 15px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .help-page * {
+      transition: none;
+    }
+  }
+}

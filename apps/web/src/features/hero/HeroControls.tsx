@@ -76,7 +76,7 @@ export function HeroGallery({ initial, children }: { initial: Frame[]; children:
     if (craft) {
       if (current.craft === craft) return;
       const choice = queue.findIndex((frame, index) =>
-        index > position && frame.craft === craft && frame !== queue[position - 1],
+        index > position && frame.craft === craft && frame.src !== queue[position - 1]?.src,
       );
       if (choice < 0) return;
       // Move the selected craft forward, keeping the rest of the round in order.
@@ -165,6 +165,7 @@ export function HeroGallery({ initial, children }: { initial: Frame[]; children:
             // Adjacent rounds can share a photo. Keep one rendered copy so the
             // active frame retains its identity during the transition.
             if (slot !== 0 && frame.src === current.src) return null;
+            if (slot === 2 && frame.src === next.src) return null;
             if (slot === -1 && (frame.src === next.src || frame.src === queue[position + 2]?.src)) return null;
             return (
               <div className="hero-photo" data-slot={slot} key={frame.src} aria-hidden={slot !== 0}>

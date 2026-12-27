@@ -200,7 +200,7 @@ test("Inspiration brings work into focus and returns focus after viewing a photo
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test("the creator lens changes service and creator, opens the portfolio and previews a quote", async ({ page, isMobile }) => {
+test("the creator lens changes service and creator, opens the portfolio and opens an enquiry", async ({ page, isMobile }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("/#creators");
@@ -213,15 +213,11 @@ test("the creator lens changes service and creator, opens the portfolio and prev
   await expect(price).toContainText("₹8,000–₹18,000");
   await expect(photo).toHaveAccessibleName(/twirling.*Bharat Thakre/);
 
-  const open = section.getByRole("button", { name: "View portfolio" });
-  await open.click();
-  const viewer = page.getByRole("dialog", { name: "Bharat Thakre’s portfolio" });
-  await expect(viewer).toContainText("Photo 2 of 6");
-  await page.keyboard.press("ArrowLeft");
-  await viewer.getByRole("button", { name: "Previous photo" }).click();
-  await expect(viewer).toContainText("Photo 6 of 6");
-  await page.keyboard.press("Escape");
-  await expect(open).toBeFocused();
+  // The portfolio is the creator's own page, opened at the service chosen on the ring.
+  await section.getByRole("link", { name: "View portfolio" }).click();
+  await expect(page).toHaveURL(/\/creators\/bharat-thakre\?service=Pre-wedding/);
+  await expect(page.getByRole("main").getByRole("button", { name: "Pre-wedding 3", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await page.goBack();
 
   await section.getByRole("button", { name: "Jay Satve", exact: true }).click();
   await expect(section.getByRole("heading", { name: "Jay Satve" })).toBeVisible();
@@ -230,14 +226,15 @@ test("the creator lens changes service and creator, opens the portfolio and prev
   await expect(price).toContainText("₹5,000–₹14,000");
   await expect(photo).toHaveAccessibleName(/by Jay Satve/);
 
-  const ask = section.getByRole("button", { name: "Get a quote" });
+  const ask = section.getByRole("link", { name: "Get a quote" });
   await ask.click();
-  const quote = page.getByRole("dialog", { name: "Ask for a quote" });
-  await expect(quote).toContainText("Jay Satve, Panvel");
-  await expect(quote).toContainText("Portrait Photography");
-  await expect(quote).toContainText("nothing has been sent");
-  await quote.getByRole("button", { name: "Back to creators" }).click();
-  await expect(ask).toBeFocused();
+  await expect(page).toHaveURL(/\/enquire\?/);
+  const quote = page.getByRole("main");
+  await expect(quote).toContainText("Jay Satve");
+  await expect(quote.getByRole("radio", { name: /^Portrait Photography/ })).toBeChecked();
+  await expect(quote).toContainText("Nothing will be sent");
+  await page.goBack();
+  await expect(ask).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
@@ -266,11 +263,11 @@ test("homepage search opens creators with shareable filters and a device shortli
   await save.click();
   await page.reload();
   await expect(save).toHaveAttribute("aria-pressed", "true");
-  await main.getByRole("button", { name: "Saved (1)" }).click();
-  await expect(names).toHaveText(["Kesar & Kohl"]);
-  await save.click();
+  await main.getByRole("link", { name: "Saved (1)" }).click();
+  await expect(page).toHaveURL(/\/shortlist$/);
+  await main.getByRole("button", { name: "Remove Kesar & Kohl" }).click();
   await expect(main.getByText("No saved creators yet")).toBeVisible();
-  await main.getByRole("button", { name: "Browse all creators" }).click();
+  await page.goBack();
   await expect(names).toHaveCount(2);
   if (isMobile) await main.getByRole("button", { name: /^Filter/ }).click();
   await main.getByRole("button", { name: "Up to ₹10,000", exact: true }).click();
@@ -331,7 +328,7 @@ test("all creators: choices filter the gallery, and every card leads to that cre
   await jetty.getByRole("link", { name: "View portfolio of Blue Jetty Pictures" }).click();
   await expect(page.getByRole("heading", { name: "Blue Jetty Pictures" })).toBeVisible();
   await expect(page.getByText("Sample · Stock photos")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Wedding 1", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Wedding 3", exact: true })).toHaveAttribute("aria-pressed", "true");
   await page.goBack();
   await expect(names).toHaveCount(3);
 
@@ -368,12 +365,13 @@ test("creator profiles keep search context and connect photos, services and quot
   await expect(photo).toBeFocused();
   await profile.getByRole("button", { name: "Portrait 2" }).click();
   await expect(profile.locator(".portfolio-image")).toHaveCount(2);
-  await profile.getByRole("button", { name: "Enquire" }).click();
-  const quote = page.getByRole("dialog", { name: "Ask for a quote" });
-  await expect(quote.getByRole("combobox")).toHaveValue("Portrait Photography");
-  await expect(quote).toContainText("Portrait Photography");
+  // Enquire is at the top of the page and again in the row of section links once that has stuck.
+  await profile.getByRole("link", { name: "Enquire" }).first().click();
+  await expect(page).toHaveURL(/\/enquire\?/);
+  const quote = page.getByRole("main");
+  await expect(quote.getByRole("radio", { name: /^Portrait Photography/ })).toBeChecked();
   await expect(quote).toContainText("₹3,500–₹9,000 per session");
-  await quote.getByRole("button", { name: "Back to profile" }).click();
+  await page.goBack();
   await profile.getByRole("button", { name: "Save Bharat Thakre" }).click();
   await page.reload();
   await expect(profile.getByRole("button", { name: "Save Bharat Thakre" })).toHaveAttribute("aria-pressed", "true");
@@ -381,6 +379,53 @@ test("creator profiles keep search context and connect photos, services and quot
   await profile.getByRole("link", { name: "Back to results" }).click();
   await expect(page).toHaveURL(/\/creators\?town=Alibag&style=Candid$/);
   await expect(page.locator(".creator-card")).toHaveCount(2);
+});
+
+test("creator portfolios open on their work, and leave out what a creator has not added", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/creators/bharat-thakre");
+  const main = page.getByRole("main");
+
+  // The cover is the contents: each photograph leads to the collection it comes from.
+  await expect(main.locator(".cover-frame")).toHaveCount(3);
+  await main.getByRole("button", { name: "See Wedding: 4 photos" }).click();
+  await expect(main.getByRole("heading", { level: 2, name: "Wedding", exact: true })).toBeInViewport();
+  await expect(main.locator(".chapter")).toHaveCount(3);
+  await expect(main.getByRole("heading", { name: "Films", exact: true })).toHaveCount(0);
+  await expect(main).not.toContainText("Sample text");
+
+  await page.goto("/creators/monsoon-reel");
+  await expect(main.getByRole("heading", { name: "Films", exact: true })).toBeVisible();
+  await expect(main.getByText("Video not added yet")).toHaveCount(3);
+  await expect(main.locator("iframe")).toHaveCount(0);
+  await expect(main).toContainText("Sample · Stock photos");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("a creator's profile can be shared to other apps, and the link carries a preview", async ({ page, request }) => {
+  await page.goto("/creators/monsoon-reel");
+  const trigger = page.getByRole("main").getByRole("button", { name: "Share" });
+  await trigger.click();
+
+  const sheet = page.getByRole("dialog", { name: "Share this profile" });
+  await expect(sheet).toContainText("Sample · Filmmaker in Panvel");
+  const address = `${new URL(page.url()).origin}/creators/monsoon-reel`;
+  const message = `Monsoon Reel, filmmaker in Panvel, on FrameSetu (sample profile)\n${address}`;
+  await expect(sheet.getByRole("link", { name: "WhatsApp" })).toHaveAttribute("href", `https://wa.me/?text=${encodeURIComponent(message)}`);
+  for (const app of ["Facebook", "X", "Telegram", "Email"]) await expect(sheet.getByRole("link", { name: app })).toBeVisible();
+  await expect(sheet.getByRole("textbox", { name: "Link to this profile" })).toHaveValue(address);
+  expect(await sheet.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+
+  await page.keyboard.press("Escape");
+  await expect(sheet).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+
+  const picture = await page.locator('meta[property="og:image"]').getAttribute("content");
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", "Monsoon Reel, filmmaker in Panvel");
+  // The address names the public site; the file is asked of the server under test.
+  const file = await request.get(new URL(picture!).pathname);
+  expect(file.headers()["content-type"]).toBe("image/jpeg");
+  expect((await file.body()).length).toBeLessThan(300_000);
 });
 
 test("the creator lens closes over the old photo, turns by its ring and swipes to the next creator", async ({ page, isMobile }) => {
@@ -519,12 +564,21 @@ test("Locations previews an unlisted town without sending a request", async ({ p
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test("Trust links open the enquiry guide and visitors can explore verification", async ({ page, isMobile }) => {
+test("Trust links open the guide and visitors can explore verification", async ({ page, isMobile }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   const footer = page.getByRole("navigation", { name: "Footer" });
   if (isMobile) await footer.getByRole("button", { name: "FrameSetu", exact: true }).tap();
   await footer.getByRole("link", { name: "Trust", exact: true }).click();
+  await expect(page).toHaveURL(/\/trust$/);
+  const main = page.getByRole("main");
+  await expect(main.getByRole("heading", { name: "Trust & verification" })).toBeVisible();
+  await main.getByRole("link", { name: "Before you pay" }).click();
+  await expect(page).toHaveURL(/\/trust#booking$/);
+  const firstCheck = main.getByRole("checkbox").first();
+  await firstCheck.check();
+  await expect(firstCheck).toBeChecked();
+  await main.getByRole("link", { name: "Before you enquire" }).click();
   await expect(page).toHaveURL(/#trust$/);
   const guide = page.getByRole("region", { name: "Before you enquire" });
   await expect(guide.getByText("No account needed")).toBeInViewport();
@@ -538,30 +592,59 @@ test("Trust links open the enquiry guide and visitors can explore verification",
   await guide.getByText("How verification works", { exact: true }).click();
   await expect(guide.getByText(/two independent approvals/)).toBeVisible();
   await expect(guide.getByText(/doesn’t guarantee/)).toBeVisible();
+  await guide.getByRole("link", { name: "Read the trust guide" }).click();
+  await expect(page).toHaveURL(/\/trust$/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
     await page.evaluate(() => innerWidth),
   );
 });
 
-test("creator invitation shows the offer and opens a preview without registering", async ({ page, isMobile }) => {
+test("creator invitation shows the offer and leads to the join page without registering", async ({ page, isMobile }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("/#join");
   const invitation = page.getByRole("region", { name: /Your work deserves/ });
   await expect(invitation.getByText(/One free month/)).toContainText("₹999/month");
   await expect(invitation.getByText(/automatic debits/)).toBeVisible();
-  const join = invitation.getByRole("button", { name: "Join as a Creator" });
+  const join = invitation.getByRole("link", { name: "Join as a Creator" });
   await join.scrollIntoViewIfNeeded();
   if (isMobile) await join.tap();
   else await join.press("Enter");
-  const preview = page.getByRole("dialog", { name: "Join as a Creator" });
-  await expect(preview.getByText(/Applications are still in preview/)).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(preview).toBeHidden();
-  await expect(join).toBeFocused();
-  await join.click();
-  await preview.getByRole("link", { name: "Explore creator profiles" }).click();
+  await expect(page).toHaveURL(/\/creator\/application$/);
+  const main = page.getByRole("main");
+  await expect(main.getByRole("heading", { level: 1, name: "Join as a Creator" })).toBeVisible();
+  await expect(main).toContainText("Applications aren’t open yet");
+  await expect(main).toContainText("₹999/month");
+  // Nothing is collected until applications open.
+  await expect(main.locator("input, textarea, select, form")).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await main.getByRole("link", { name: "Explore creator profiles" }).click();
   await expect(page).toHaveURL(/\/creators$/);
+});
+
+test("every doorway in the header and footer opens a page", async ({ page, request, isMobile }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const hrefs = await page.locator("header a[href^='/'], footer a[href^='/']").evaluateAll((links) =>
+    [...new Set(links.map((link) => new URL((link as HTMLAnchorElement).href).pathname))]);
+  expect(hrefs.length).toBeGreaterThan(8);
+  for (const path of hrefs) expect((await request.get(path)).status(), path).toBe(200);
+
+  // Clicked, not only fetched: a link can point at a real page and still be caught on the way there.
+  const footer = page.getByRole("contentinfo");
+  for (const [group, name, path] of [
+    ["For customers", "Sign in", "/sign-in"],
+    ["For customers", "My enquiries", "/sign-in"],
+    ["FrameSetu", "Join as a Creator", "/creator/application"],
+    ["FrameSetu", "Creator sign-in", "/creator/sign-in"],
+  ] as const) {
+    await page.goto("/help");
+    if (isMobile) await footer.getByRole("button", { name: group }).tap();
+    await footer.getByRole("link", { name, exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`${path}$`));
+    await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.locator("dialog[open]")).toHaveCount(0);
+  }
 });
 
 test("Our Story opens from navigation, search and footer and changes the vision photograph", async ({ page, isMobile }) => {
@@ -576,8 +659,16 @@ test("Our Story opens from navigation, search and footer and changes the vision 
   await expect(story.getByRole("heading", { name: "Our Story" })).toBeVisible();
   const founders = story.getByRole("region", { name: "The Founders" });
   await expect(founders.getByRole("article")).toHaveCount(3);
-  await expect(founders.getByRole("article", { name: "Nishant Sapkal" })).toContainText("Co-Founder & CTO");
+  await expect(founders.getByRole("article", { name: "Nishant Sapkal" })).toContainText("CTO");
+  await expect(founders.getByRole("article", { name: "Nishant Sapkal" })).not.toContainText("Co-Founder");
   await expect(founders.getByRole("article", { name: "Nishant Sapkal" }).locator("img")).toHaveCount(0);
+  for (const [name, handle] of [["Vijay More", "i_viijaymore"], ["Bharat Thakre", "bharat_thakre_"], ["Nishant Sapkal", "nishant.sapkal"]] as const) {
+    const link = founders.getByRole("article", { name }).getByRole("link", { name: "on Instagram" });
+    await expect(link).toHaveAttribute("href", `https://www.instagram.com/${handle}/`);
+    await expect(link).toHaveAttribute("target", "_blank");
+  }
+  await expect(page.getByRole("contentinfo").getByRole("link", { name: "Built by Nishant Sapkal" }))
+    .toHaveAttribute("href", "https://www.instagram.com/nishant.sapkal/");
   for (const name of ["Bharat Thakre", "Vijay More"]) {
     const founder = founders.getByRole("article", { name });
     await expect(founder.getByRole("heading", { name })).toBeVisible();
@@ -607,7 +698,7 @@ test("Our Story opens from navigation, search and footer and changes the vision 
   await expect(story.getByRole("heading", { name: "Our Story" })).toBeVisible();
 });
 
-test("footer: preview notice and Instagram link", async ({ page, isMobile }) => {
+test("footer: links and the Instagram button", async ({ page, isMobile }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("/");
@@ -641,10 +732,7 @@ test("footer: preview notice and Instagram link", async ({ page, isMobile }) => 
     await footer.getByRole("button", { name: "For customers" }).tap();
     await expect(saved).toBeVisible();
   }
-  await saved.click();
-  await expect(page.getByRole("dialog", { name: "Saved creators" })).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(saved).toBeFocused();
+  await expect(saved).toHaveAttribute("href", "/shortlist");
   if (isMobile) {
     await footer.getByRole("button", { name: "Support and policies" }).tap();
     await expect(saved).toBeVisible();
@@ -652,15 +740,139 @@ test("footer: preview notice and Instagram link", async ({ page, isMobile }) => 
     await expect(saved).toBeHidden();
   }
   const support = footer.getByRole("group", { name: "Support and policies" });
-  for (const label of ["Help & support", "Report a problem", "Privacy policy", "Terms of use"]) {
-    const action = support.getByRole("button", { name: label });
-    await action.focus();
-    await page.keyboard.press("Enter");
-    const notice = page.getByRole("dialog", { name: label });
-    await expect(notice).toBeVisible();
-    await notice.getByRole("button", { name: "Close" }).click();
-    await expect(action).toBeFocused();
-  }
+  await expect(support.getByRole("link", { name: "Privacy policy" })).toHaveAttribute("href", "/privacy");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await support.getByRole("link", { name: "Help & support" }).click();
+  await expect(page).toHaveURL(/\/help$/);
+  const help = page.getByRole("main");
+  await help.getByRole("button", { name: "Creators" }).click();
+  await help.getByRole("searchbox").fill("refund");
+  await expect(help.getByRole("status")).toHaveText("1 answer");
+  await help.getByText("How do I renew or request a refund?").click();
+  await expect(help.getByText(/Renew manually/)).toBeVisible();
+  await help.getByRole("searchbox").fill("xyz");
+  await help.getByRole("button", { name: "Clear filters" }).click();
+  await expect(help.getByRole("status")).toHaveText("7 answers");
+});
+
+test("contact support previews a guest case and preserves the draft", async ({ page, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 320, height: 660 });
+  await page.goto("/help");
+  await page.getByRole("link", { name: "Contact support" }).click();
+  await expect(page).toHaveURL(/\/contact$/);
+  await page.waitForLoadState("networkidle");
+  const main = page.getByRole("main");
+  await main.getByRole("combobox").selectOption("Privacy request");
+  await main.getByRole("combobox", { name: "Privacy request", exact: true }).selectOption("Correct my information");
+  await main.locator("textarea").fill("Sample case");
+  const phone = main.locator("input[type=tel]");
+  await phone.fill("123");
+  await main.getByRole("button", { name: "Preview support case" }).click();
+  await expect(phone).toBeFocused();
+  await phone.fill("0000000000");
+  await main.getByRole("button", { name: "Preview support case" }).click();
+  await expect(page.getByRole("dialog")).toContainText("Nothing was sent");
+  await page.keyboard.press("Escape");
+  await expect(main.locator("textarea")).toHaveValue("Sample case");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("footer opens terms and guest reporting validates evidence locally", async ({ page, isMobile }) => {
+  await page.goto("/");
+  const footer = page.getByRole("contentinfo");
+  if (isMobile) await footer.getByRole("button", { name: "Support and policies" }).click();
+  await footer.getByRole("link", { name: "Terms of Use" }).click();
+  await expect(page).toHaveURL(/\/terms$/);
+  const main = page.getByRole("main");
+  await main.getByRole("link", { name: "Expiry and refunds" }).click();
+  await expect(page).toHaveURL(/#refunds$/);
+  await main.getByRole("link", { name: "Ask for an appeal" }).click();
+  await expect(main.getByRole("combobox")).toHaveValue("Appeal a decision");
+  if (isMobile) await footer.getByRole("button", { name: "Support and policies" }).click();
+  await footer.getByRole("link", { name: "Report a problem" }).click();
+  await expect(page).toHaveURL(/\/report$/);
+  await page.waitForLoadState("networkidle");
+  await main.locator("input").first().fill("Sample profile");
+  await main.getByRole("combobox").selectOption("Safety");
+  await expect(main.getByRole("status")).toBeVisible();
+  await main.locator("input[type=file]").setInputFiles({ name: "sample.txt", mimeType: "text/plain", buffer: Buffer.from("sample") });
+  await expect(main.getByRole("alert")).toBeVisible();
+  await main.getByRole("button", { name: "Remove file" }).click();
+  await main.getByRole("checkbox").check();
+  await expect(main.locator("input[type=tel]")).toBeVisible();
+  await main.getByRole("checkbox").uncheck();
+  await main.getByRole("button", { name: "Preview report" }).click();
+  await expect(page.getByRole("dialog")).toContainText("Nothing was sent");
+});
+
+test("privacy policy links to device saves and the privacy request preview", async ({ page, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 320, height: 660 });
+  await page.goto("/");
+  const footer = page.getByRole("contentinfo");
+  if (isMobile) await footer.getByRole("button", { name: "Support and policies" }).click();
+  await footer.getByRole("link", { name: "Privacy policy" }).click();
+  await expect(page).toHaveURL(/\/privacy$/);
+  const main = page.getByRole("main");
+  await main.getByRole("link", { name: "Cookies and device storage" }).click();
+  await expect(page).toHaveURL(/#storage$/);
+  await expect(main.getByRole("link", { name: "View saved creators" })).toHaveAttribute("href", "/shortlist");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await main.getByRole("link", { name: "Preview a privacy request" }).click();
+  await expect(main.getByRole("combobox").first()).toHaveValue("Privacy request");
+  await expect(main.getByRole("combobox", { name: "Privacy request", exact: true })).toBeVisible();
+});
+
+test("shortlist keeps legacy bookmarks and limits selections independently", async ({ page, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 320, height: 660 });
+  await page.goto("/shortlist");
+  await page.evaluate(() => localStorage.setItem("framesetu:shortlist", JSON.stringify([
+    "bharat-thakre", "jay-satve", "monsoon-reel", "blue-jetty-pictures", "withdrawn",
+  ])));
+  await page.reload();
+  const main = page.getByRole("main");
+  const picks = main.getByRole("button", { name: /^Select / });
+  await expect(picks).toHaveCount(4);
+  for (let index = 0; index < 3; index++) await picks.nth(index).click();
+  await expect(picks.last()).toBeDisabled();
+  await page.reload();
+  await expect(main.getByRole("status")).toHaveText("3 of 3 selected");
+  await main.getByRole("button", { name: "Remove Bharat Thakre" }).click();
+  await expect(picks.last()).toBeEnabled();
+  await main.getByRole("button", { name: "Remove unavailable profile" }).click();
+  await main.getByRole("button", { name: "Clear selection" }).click();
+  await expect(main.getByRole("status")).toHaveText("0 of 3 selected");
+  await expect(picks).toHaveCount(3);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("compare creators switches matching work and keeps bookmarks on removal", async ({ page, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 320, height: 660 });
+  await page.goto("/shortlist");
+  await page.evaluate(() => localStorage.setItem("framesetu:shortlist", JSON.stringify([
+    "bharat-thakre", "jay-satve", "kesar-and-kohl",
+  ])));
+  await page.reload();
+  const main = page.getByRole("main");
+  await main.getByRole("button", { name: "Select Bharat Thakre" }).click();
+  await main.getByRole("button", { name: "Select Jay Satve" }).click();
+  await main.getByRole("link", { name: "Compare selected" }).click();
+  await expect(page).toHaveURL(/\/compare$/);
+  await main.getByRole("button", { name: "Pre-wedding Photography" }).click();
+  await expect(main.getByRole("status")).toContainText("per session");
+  await main.getByRole("button", { name: "View work by Bharat Thakre" }).click();
+  await expect(page.getByRole("dialog")).toContainText("Pre-wedding");
+  await page.keyboard.press("Escape");
+  await main.getByRole("link", { name: "Ask for quote" }).first().click();
+  await expect(page).toHaveURL(/\/enquire\?/);
+  await expect(main).toContainText("₹8,000–₹18,000");
+  await page.goBack();
+  await main.getByRole("button", { name: "Remove Jay Satve from comparison" }).click();
+  await main.getByRole("link", { name: "Go to saved creators" }).click();
+  await expect(main.getByRole("button", { name: "Select Jay Satve" })).toHaveAttribute("aria-pressed", "false");
+  await main.getByRole("button", { name: "Select Kesar & Kohl" }).click();
+  await main.getByRole("link", { name: "Compare selected" }).click();
+  await expect(main.getByText("No service in common")).toBeVisible();
+  await expect(main.locator(".compare-estimate strong")).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
@@ -674,4 +886,127 @@ test("private pages fail closed and unimplemented endpoints reject requests", as
     expect(response.headers()["cache-control"]).toContain("no-store");
     expect((await response.json()).error.code).toBe("NOT_IMPLEMENTED");
   }
+});
+
+test("enquiry reviews and edits a mixed shortlist without sending details", async ({ page }) => {
+  await page.goto("/enquire?creator=bharat-thakre&creator=kesar-and-kohl");
+  const main = page.getByRole("main");
+  await expect(main.getByRole("group", { name: "Kesar & Kohl" })).toBeVisible();
+  await main.getByRole("radio", { name: /^Portrait Photography/ }).first().check();
+  await main.getByLabel("Event type").fill("Portrait shoot");
+  await main.getByLabel("Town").fill("Roha");
+  await main.getByLabel("Dates are flexible").check();
+  await main.getByLabel("Full name").fill("Test Customer");
+  await main.getByLabel("Mobile number").fill("9000000000");
+  await main.getByLabel("I agree", { exact: false }).check();
+  await main.getByRole("button", { name: "Review enquiry" }).click();
+  await expect(main.getByRole("heading", { name: /Review your/ })).toBeVisible();
+  await expect(main).toContainText("Portrait Photography");
+  await expect(main).toContainText("Nothing will be sent");
+  await expect(page).not.toHaveURL(/9000000000/);
+  await main.getByRole("button", { name: "Edit enquiry" }).click();
+  await expect(main.getByLabel("Town")).toHaveValue("Roha");
+  await main.getByRole("button", { name: "Remove Kesar & Kohl" }).click();
+  await expect(main.getByLabel("I agree", { exact: false })).not.toBeChecked();
+});
+
+test("quick enquiry keeps the selected service and returns focus to the filtered card", async ({ page, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 320, height: 610 });
+  await page.goto("/creators?town=Alibag");
+  const card = page.locator('[data-slug="bharat-thakre"]');
+  await card.getByRole("button", { name: "Show the portrait photo" }).click();
+  const trigger = card.getByRole("button", { name: "Quick enquiry with Bharat Thakre" });
+  await trigger.click();
+  const modal = page.getByRole("dialog", { name: "Quick enquiry with Bharat Thakre" });
+  await expect(modal.getByRole("radio", { name: /^Portrait Photography/ })).toBeChecked();
+  await expect(modal.getByLabel("Town")).toHaveValue("Alibag");
+  await modal.getByLabel("Event type").fill("Portrait");
+  await modal.getByLabel("Dates are flexible").check();
+  await modal.getByLabel("Full name").fill("Test Guest");
+  await modal.getByLabel("Mobile number").fill("9000000000");
+  await modal.getByLabel("I agree").check();
+  await modal.getByRole("button", { name: "Review enquiry" }).click();
+  await modal.getByRole("button", { name: "Preview confirmation" }).click();
+  await expect(modal).toContainText("Nothing was sent");
+  await expect(modal).toContainText("Portrait Photography");
+  await modal.getByRole("button", { name: "Back to results" }).click();
+  await expect(trigger).toBeFocused();
+  await expect(page).toHaveURL(/creators\?town=Alibag$/);
+  await trigger.click();
+  await expect(modal.getByLabel("Mobile number")).toHaveValue("");
+  await page.keyboard.press("Escape");
+  await expect(modal).toHaveCount(0);
+});
+
+test("the enquiry slip follows what is typed, and the button stays in reach", async ({ page, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/enquire?creator=bharat-thakre");
+  const main = page.getByRole("main");
+  const slip = main.getByRole("complementary", { name: "Your enquiry so far" });
+  await expect(main.getByRole("heading", { level: 1 })).toHaveText("Ask Bharat Thakre about your date.");
+  await expect(main.getByText("0 of 4 added")).toBeVisible();
+  await expect(main.getByRole("button", { name: "Review enquiry" })).toBeInViewport();
+
+  await main.getByRole("radio", { name: /^Pre-wedding Photography/ }).check();
+  await expect(slip).toContainText("₹8,000–₹18,000");
+  await expect(slip.getByRole("img")).toHaveAccessibleName(/twirling/);
+
+  await main.getByRole("button", { name: "Engagement" }).click();
+  await expect(main.getByLabel("Event type")).toHaveValue("Engagement");
+  await main.getByRole("button", { name: "Pen", exact: true }).click();
+  await expect(main.getByText("Bharat Thakre has listed Pen.")).toBeVisible();
+  await main.getByLabel("Town").fill("Karjat");
+  await expect(main.getByText(/hasn’t listed Karjat\. You can still ask\./)).toBeVisible();
+  await main.getByLabel("Dates are flexible").check();
+  await main.getByLabel("Full name").fill("Test Guest");
+  await main.getByLabel("Mobile number").fill("9000000000");
+  await expect(main.getByText("Ready to review")).toBeVisible();
+  await expect(main.locator(".slip-corner[data-on]")).toHaveCount(4);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("confirmation shows the reviewed recipients without persisting contact information", async ({ page }) => {
+  await page.goto("/enquire?creator=jay-satve&creator=bharat-thakre");
+  const main = page.getByRole("main");
+  await main.getByLabel("Event type").fill("Wedding");
+  await main.getByLabel("Town").fill("Roha");
+  await main.getByLabel("Dates are flexible").check();
+  await main.getByLabel("Full name").fill("Test Guest");
+  await main.getByLabel("Mobile number").fill("9000000000");
+  await main.getByLabel("I agree").check();
+  await main.getByRole("button", { name: "Review enquiry" }).click();
+  await main.getByRole("button", { name: "Preview confirmation" }).click();
+  await expect(page).toHaveURL(/enquire\/confirmation$/);
+  await expect(main).toContainText("Bharat Thakre");
+  await expect(main).toContainText("Jay Satve");
+  await expect(main).not.toContainText("9000000000");
+  await page.reload();
+  await expect(main).toContainText("Preview unavailable");
+});
+
+test("footer opens guest tracking and the demo code reveals no private data", async ({ page, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/help");
+  const footer = page.getByRole("navigation", { name: "Footer" });
+  if (isMobile) await footer.getByRole("button", { name: "For customers" }).click();
+  await footer.getByRole("link", { name: "Track enquiry" }).click();
+  await expect(page).toHaveURL(/\/track$/);
+  const main = page.getByRole("main");
+  await main.getByRole("button", { name: "Use sample details" }).click();
+  await main.getByRole("button", { name: "Preview verification" }).click();
+  const code = main.getByLabel("Six-digit code");
+  await code.fill("000000");
+  await main.getByRole("button", { name: "Check demo code" }).click();
+  await expect(main.getByRole("alert")).toBeVisible();
+  await main.getByRole("button", { name: "Change details" }).click();
+  await expect(main.getByLabel("Enquiry reference")).toHaveValue("FS-DEMO-1042");
+  await main.getByRole("button", { name: "Preview verification" }).click();
+  await code.fill("482916");
+  await main.getByRole("button", { name: "Check demo code" }).click();
+  await expect(main.getByRole("heading", { name: "Preview complete" })).toBeVisible();
+  await expect(page).toHaveURL(/\/track$/);
+  await main.getByRole("button", { name: "Start again" }).click();
+  await expect(main.getByLabel("Mobile number")).toHaveValue("");
+  await expect(main.getByRole("link", { name: /Contact support/ })).toHaveAttribute("href", "/contact");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

@@ -25,6 +25,7 @@ const founders = [
     bio: "Driving photographer relationships, creator onboarding and photography industry partnerships.",
     portrait: "/media/story/bharat-thakre.webp",
     alt: "Bharat Thakre holding a camera",
+    instagram: "bharat_thakre_",
   },
   {
     id: "vijay-more",
@@ -33,12 +34,14 @@ const founders = [
     bio: "Leading the vision, business strategy, brand development and overall growth of FRAMESETU.",
     portrait: "/media/story/vijay-more.webp",
     alt: "Black and white portrait of Vijay More",
+    instagram: "i_viijaymore",
   },
   {
     id: "nishant-sapkal",
     name: "Nishant Sapkal",
-    role: "Co-Founder & CTO",
+    role: "CTO",
     bio: "Leading technology, platform development and digital innovation at FRAMESETU.",
+    instagram: "nishant.sapkal",
   },
 ];
 
@@ -57,7 +60,7 @@ export default function OurStory() {
             </div>
             <section className="story-founders" aria-labelledby="founders-title">
               <h2 id="founders-title" className="sr-only">The Founders</h2>
-              {founders.map(({ id, name, role, focus, bio, portrait, alt }) => (
+              {founders.map(({ id, name, role, focus, bio, portrait, alt, instagram }) => (
                 <article key={id} id={id} aria-labelledby={`${id}-name`} tabIndex={-1}>
                   {portrait && (
                     <div className="founder-portrait">
@@ -71,6 +74,15 @@ export default function OurStory() {
                       {focus && <span>{focus}</span>}
                     </div>
                     <p>{bio}</p>
+                    <a className="founder-instagram" href={`https://www.instagram.com/${instagram}/`} target="_blank" rel="noopener noreferrer"
+                      aria-label={`@${instagram}, ${name} on Instagram (opens in a new tab)`}>
+                      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+                        <rect x="3" y="3" width="18" height="18" rx="5.5" />
+                        <circle cx="12" cy="12" r="4.2" />
+                        <circle cx="17.1" cy="6.9" r="1.2" fill="currentColor" stroke="none" />
+                      </svg>
+                      @{instagram}
+                    </a>
                   </div>
                 </article>
               ))}

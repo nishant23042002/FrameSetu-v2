@@ -9,6 +9,7 @@ import type { HeaderLink } from "./HeaderBar";
 import { ArrowRightIcon } from "./icons";
 import { CRAFT_ICONS } from "./nav-icons";
 import { ThemeToggle } from "./ThemeToggle";
+import { JoinGlow } from "./JoinGlow";
 
 /** "Every moment deserves its *frame.*": the asterisk-marked word is set in the accent serif italic. */
 function Accent({ text }: { text: string }) {
@@ -133,6 +134,7 @@ export function MenuSheet({
               className="hdr-sheet-cta"
               onClick={onNavigate}
             >
+              <JoinGlow />
               <span>{copy.join}</span>
               <span className="arr" aria-hidden="true">
                 <ArrowRightIcon width={18} height={18} strokeWidth={1.7} />

@@ -7,8 +7,7 @@ import { ArrowLeftIcon, ArrowRightIcon } from "../header/icons";
 import { creators, describe, featured, isSample, priceRange } from "./creators";
 import { LensBarrel, LensHint, LensIris } from "./LensParts";
 import { calm, LensPrice } from "./LensPrice";
-import { PortfolioViewer } from "./PortfolioViewer";
-import { QuotePreview } from "./QuotePreview";
+import { enquiryHref } from "./enquiryHref";
 import { ready } from "./ready";
 import "./creators.css";
 
@@ -60,8 +59,6 @@ export function CreatorLens() {
   const strip = useRef<HTMLDivElement>(null);
   const turn = useRef<Turn | null>(null);
   const press = useRef<{ x: number; y: number; pulling: boolean } | null>(null);
-  const portfolio = useRef<HTMLDialogElement>(null);
-  const quote = useRef<HTMLDialogElement>(null);
 
   useEffect(() => () => {
     latest.current += 1;
@@ -341,8 +338,8 @@ export function CreatorLens() {
               <LensPrice price={service.price} />
             </div>
             <div className="lens-actions">
-              <button type="button" aria-haspopup="dialog" onClick={() => portfolio.current?.showModal()}>View portfolio</button>
-              <button type="button" aria-haspopup="dialog" onClick={() => quote.current?.showModal()}>Get a quote</button>
+              <Link className="lens-view" href={`/creators/${creator.slug}?service=${encodeURIComponent(service.name)}`} prefetch={false}>View portfolio</Link>
+              <Link className="lens-quote enquiry-glow" href={enquiryHref([creator.slug], service.name)}>Get a quote</Link>
             </div>
           </div>
           <div className="lens-picker">
@@ -374,8 +371,6 @@ export function CreatorLens() {
         </div>
       </div>
       <p className="lens-note">Sample details. Prices are estimates, enquiries are free.</p>
-      <PortfolioViewer key={creator.name} ref={portfolio} creator={creator} first={at} />
-      <QuotePreview ref={quote} creator={creator} service={service} />
     </section>
   );
 }

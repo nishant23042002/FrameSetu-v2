@@ -147,6 +147,25 @@
     color: var(--accent-text);
   }
 
+  .founder-instagram {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    margin-top: 4px;
+    color: var(--muted);
+    font-size: 14px;
+    overflow-wrap: anywhere;
+    transition: color 180ms ease;
+  }
+
+  .founder-instagram svg { flex: none; }
+  .founder-instagram:focus-visible { color: var(--accent-text); }
+
+  @media (hover: hover) {
+    .founder-instagram:hover { color: var(--accent-text); }
+  }
+
   .founder-role {
     line-height: 1.5;
     font-size: clamp(15px, 1.2vw, 17px);

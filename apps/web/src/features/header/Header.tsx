@@ -6,6 +6,7 @@ import { ArrowRightIcon, ChevronDownIcon, SearchIcon } from "./icons";
 import { FrameContent } from "./FrameContent";
 import { resolveMenuArtwork } from "./menu-artwork";
 import { Wordmark } from "./Wordmark";
+import { JoinGlow } from "./JoinGlow";
 
 /** "Find your *look*": the asterisk-marked word is set in the accent serif italic. */
 function Accent({ text }: { text: string }) {
@@ -82,6 +83,7 @@ export function Header() {
         <span className="lbl">{copy.signIn}</span>
       </Link>
       <Link href={routes.join} prefetch={false} className="hdr-cta">
+        <JoinGlow />
         <span className="lbl">{copy.join}</span>
         <span className="arr" aria-hidden="true">
           <ArrowRightIcon width={16} height={16} strokeWidth={1.7} />

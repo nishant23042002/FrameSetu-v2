@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { copy, DISCOVER_IDS, links, routes } from "../header/content";
 import { ArrowUpRightIcon } from "../header/icons";
 
@@ -14,9 +14,10 @@ const groups = [
   {
     title: "For customers",
     items: [
-      { label: "Saved creators", href: "/account/saved" },
-      { label: "Track enquiry", href: "/track" },
-      { label: "My enquiries", href: "/account/enquiries" },
+      { label: "Saved creators", href: routes.shortlist },
+      { label: "Track enquiry", href: routes.track },
+      // The account page is private and stays closed until sign-in exists, so this leads to sign-in.
+      { label: "My enquiries", href: "/sign-in" },
       { label: copy.signIn, href: routes.signIn },
     ],
   },
@@ -29,9 +30,6 @@ const groups = [
     ],
   },
 ];
-
-const availableSections = new Set(["/#feed", "/#styles", "/#locations", "/#trust", routes.creators, routes.story]);
-const support = ["Help & support", "Report a problem", "Privacy policy", "Terms of use"];
 
 function FooterGroup({ title, defaultOpen = false, children }: { title: string; defaultOpen?: boolean; children: ReactNode }) {
   const id = useId();
@@ -53,14 +51,6 @@ function FooterGroup({ title, defaultOpen = false, children }: { title: string; 
 }
 
 export function FooterNavigation({ year }: { year: number }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [destination, setDestination] = useState("");
-
-  function openPreview(label: string) {
-    setDestination(label);
-    dialog.current?.showModal();
-  }
-
   return (
     <>
       <nav aria-label="Footer" className="footer-nav">
@@ -68,17 +58,9 @@ export function FooterNavigation({ year }: { year: number }) {
           <FooterGroup key={title} title={title} defaultOpen={defaultOpen}>
             <ul>
               {items.map(({ href, label }) => (
-                <li key={href}>
-                  <Link
-                    href={href}
-                    prefetch={false}
-                    aria-haspopup={availableSections.has(href) ? undefined : "dialog"}
-                    onNavigate={(event) => {
-                      if (availableSections.has(href)) return;
-                      event.preventDefault();
-                      openPreview(label);
-                    }}
-                  >
+                // Keyed by label: "My enquiries" and "Sign in" lead to the same page for now.
+                <li key={label}>
+                  <Link href={href} prefetch={false}>
                     <span>{label}</span>
                     <ArrowUpRightIcon width={16} height={16} />
                   </Link>
@@ -89,24 +71,24 @@ export function FooterNavigation({ year }: { year: number }) {
         ))}
       </nav>
       <div className="footer-base">
-        <small>© {year} FrameSetu</small>
+        <div className="footer-legal">
+          <small>© {year} FrameSetu</small>
+          <a className="footer-credit" href="https://www.instagram.com/nishant.sapkal/" target="_blank" rel="noopener noreferrer"
+            aria-label="Built by Nishant Sapkal, Instagram (opens in a new tab)">
+            Built by Nishant Sapkal
+          </a>
+        </div>
         <div className="footer-support">
           <FooterGroup title="Support and policies">
             <div className="footer-support-links" role="group" aria-label="Support and policies">
-              {support.map((label) => (
-                <button key={label} type="button" aria-haspopup="dialog" onClick={() => openPreview(label)}>
-                  <span>{label}</span>
-                </button>
-              ))}
+              <Link href={routes.help}><span>Help &amp; support</span></Link>
+              <Link href={routes.report}><span>Report a problem</span></Link>
+              <Link href={routes.privacy}><span>Privacy policy</span></Link>
+              <Link href={routes.terms}><span>Terms of Use</span></Link>
             </div>
           </FooterGroup>
         </div>
       </div>
-      <dialog ref={dialog} className="footer-dialog" aria-labelledby="footer-destination" aria-describedby="footer-status">
-        <h2 id="footer-destination">{destination}</h2>
-        <p id="footer-status">This destination is unavailable in the local preview.</p>
-        <form method="dialog"><button>Close</button></form>
-      </dialog>
     </>
   );
 }

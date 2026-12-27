@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { creators } from "../../../../features/creators/creators";
+import { creators, isSample } from "../../../../features/creators/creators";
 import { CreatorProfile } from "../../../../features/creators/CreatorProfile";
 import { matchingService, readChoices } from "../../../../features/creators/directory";
-import { previewCollections } from "../../../../features/creators/portfolio";
+import { previewContent } from "../../../../features/creators/profileContent";
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -22,11 +22,21 @@ async function findCreator({ params }: Props) {
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
-  const { name, craft, base, slug } = await findCreator(props);
+  const creator = await findCreator(props);
+  const { name, craft, base, slug } = creator;
+  const description = `Browse ${name}’s portfolio, services and estimated prices. ${craft} based in ${base}.`;
+  // What an app shows under a shared link. The picture is made by `pnpm share:cards`.
+  const preview = {
+    title: `${name}, ${craft.toLowerCase()} in ${base}`,
+    description: isSample(creator) ? `Sample profile with stock photos. ${description}` : description,
+    images: [{ url: `/media/share/${slug}.jpg`, width: 1200, height: 630, alt: `${name} on FrameSetu` }],
+  };
   return {
     title: `${name} | FrameSetu`,
-    description: `Browse ${name}’s portfolio, services and estimated prices. ${craft} based in ${base}.`,
+    description,
     alternates: { canonical: `/creators/${slug}` },
+    openGraph: { ...preview, type: "profile", siteName: "FrameSetu", url: `/creators/${slug}` },
+    twitter: { ...preview, card: "summary_large_image" },
   };
 }
 
@@ -42,7 +52,7 @@ export default async function CreatorPage(props: Props) {
     <CreatorProfile
       key={creator.slug}
       creator={creator}
-      collections={previewCollections(creator)}
+      content={previewContent(creator)}
       initialService={service?.name}
       initialStyle={filters.style}
       backHref={query.size ? `/creators?${query}` : "/creators"}

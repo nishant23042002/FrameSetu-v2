@@ -404,7 +404,9 @@
     margin-top: 22px;
   }
 
-  .lens-actions button {
+  .lens-actions a {
+    display: grid;
+    place-items: center;
     flex: 1 1 auto;
     min-height: 50px;
     padding-inline: 12px;
@@ -415,13 +417,13 @@
     transition: background-color 0.25s, color 0.25s, transform 0.25s;
   }
 
-  .lens-actions button:last-child {
+  .lens-actions .lens-quote {
     border-color: transparent;
     background: var(--lens-ink);
     color: #0e0e10;
   }
 
-  .lens-actions button:active {
+  .lens-actions a:active {
     transform: scale(0.98);
   }
 
@@ -624,79 +626,14 @@
     z-index: 1;
   }
 
-  .quote-preview {
-    position: fixed;
-    width: min(92vw, 430px);
-    max-height: 90dvh;
-    margin: auto;
-    border-radius: 22px;
-    background: var(--card);
-    color: var(--ink);
-    overscroll-behavior: contain;
-  }
-
-  .quote-preview::backdrop {
-    background: color-mix(in srgb, var(--midnight) 72%, transparent);
-  }
-
-  html:has(.quote-preview[open]) {
-    overflow: hidden;
-  }
-
-  .quote-preview > div {
-    padding: 28px 24px 24px;
-  }
-
-  .quote-preview h3 {
-    padding-right: 44px;
-    font: 550 clamp(23px, 2.2vw, 31px)/1.15 var(--font-display);
-    letter-spacing: -0.035em;
-  }
-
-  .quote-preview dl {
-    margin-block: 22px;
-    padding-block: 16px;
-    border-block: 1px solid var(--line);
-  }
-
-  .quote-preview dt,
-  .quote-preview p {
-    color: var(--muted);
-    font-size: 13px;
-    line-height: 1.5;
-  }
-
-  .quote-preview dd + dt {
-    margin-top: 16px;
-  }
-
-  .quote-preview .creator-close {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    background: var(--surface-2);
-  }
-
-  .quote-done {
-    width: 100%;
-    min-height: 50px;
-    margin-top: 16px;
-    border-radius: 999px;
-    background: var(--btn-bg);
-    color: var(--btn-fg);
-    font-weight: 500;
-  }
-
   @media (hover: hover) and (pointer: fine) {
     .lens-services button:hover {
       color: var(--lens-ink);
     }
-    .lens-actions button:last-child:hover {
+    .lens-actions a:hover {
       transform: translateY(-2px);
     }
-    .lens-actions button:first-child:hover,
+    .lens-actions .lens-view:hover,
     .lens-step:hover {
       background: var(--lens-ink);
       color: #0e0e10;
@@ -845,7 +782,7 @@
     .lens-actions {
       margin-top: 18px;
     }
-    .lens-actions button {
+    .lens-actions a {
       flex: 1 1 0;
       min-height: 48px;
     }

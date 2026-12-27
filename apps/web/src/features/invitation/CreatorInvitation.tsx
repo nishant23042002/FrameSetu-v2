@@ -1,6 +1,9 @@
 import Image from "next/image";
+import Link from "next/link";
+import { copy, routes } from "../header/content";
+import { ArrowRightIcon } from "../header/icons";
+import { JoinGlow } from "../header/JoinGlow";
 import { works } from "../inspiration/works";
-import { JoinPreview } from "./JoinPreview";
 import "./invitation.css";
 
 const prints = works.filter(({ src }) =>
@@ -21,7 +24,11 @@ export function CreatorInvitation() {
           <p>One free month, then <strong>₹999/month</strong></p>
           <p>Per business, plus applicable taxes</p>
         </div>
-        <JoinPreview />
+        <Link className="invite-action" href={routes.join} prefetch={false}>
+          <JoinGlow />
+          {copy.join}
+          <span className="arr"><ArrowRightIcon /></span>
+        </Link>
       </div>
       <figure className="invite-portfolio">
         <div className="invite-prints">

@@ -1,0 +1,92 @@
+/*
+ * "Join as a Creator" is the one action that asks to be noticed. Only opacity and transform move, so it costs next
+ * to nothing, and it holds still for people who have asked for less motion.
+ */
+@layer components {
+  :has(> .join-glow) {
+    position: relative;
+  }
+
+  .join-glow,
+  .join-glow > span {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+
+  .join-glow::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: 0 0 0 1.5px var(--gh-2), 0 0 20px 3px rgb(209 174 124 / 0.75);
+    animation: join-breathe 2.8s ease-in-out infinite;
+  }
+
+  /* Keeps the sheen inside the pill. */
+  .join-glow > span {
+    overflow: hidden;
+  }
+
+  .join-glow > span::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    width: 40%;
+    background: linear-gradient(100deg, transparent 15%, rgb(224 187 130 / 0.58) 50%, transparent 85%);
+    transform: translateX(-110%);
+    animation: join-sweep 4.2s ease-in-out infinite;
+  }
+
+  /* The button is light in the dark theme, so the sheen is a deeper gold there. */
+  [data-theme="dark"] .join-glow > span::before {
+    background: linear-gradient(100deg, transparent 10%, rgb(181 139 88 / 0.42) 50%, transparent 90%);
+  }
+
+  /* The header button has its own turning ring under the pointer. Make way for it. */
+  @media (hover: hover) and (pointer: fine) {
+    .hdr-cta:hover .join-glow::before {
+      opacity: 0;
+      animation: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .join-glow::before {
+      animation: none;
+      opacity: 0.8;
+    }
+    .join-glow > span {
+      display: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .join-glow {
+      display: none;
+    }
+  }
+}
+
+@keyframes join-breathe {
+  0%,
+  100% {
+    opacity: 0.4;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* One pass, then a rest. */
+@keyframes join-sweep {
+  0% {
+    transform: translateX(-110%);
+  }
+  40%,
+  100% {
+    transform: translateX(260%);
+  }
+}

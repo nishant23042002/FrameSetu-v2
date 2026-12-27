@@ -1,0 +1,33 @@
+@layer components {
+  .terms-page .guide-opening p {
+    margin: 0;
+  }
+
+  .terms-page section:target h2 {
+    color: var(--accent-text);
+  }
+
+  .terms-page nav a {
+    transition: background 180ms ease;
+  }
+
+  .terms-page nav svg {
+    flex: none;
+  }
+
+  @media (max-width: 760px) {
+    .terms-page .guide-opening {
+      gap: 16px;
+    }
+
+    .terms-page nav a:last-child {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .terms-page nav a {
+      transition: none;
+    }
+  }
+}

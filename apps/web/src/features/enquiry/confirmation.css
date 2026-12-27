@@ -1,0 +1,93 @@
+@layer components {
+  .confirmation {
+    max-width: 570px;
+    margin: clamp(20px, 5vh, 60px) auto 0;
+    text-align: center;
+  }
+
+  .confirmation .enquiry-track {
+    max-width: 340px;
+    margin: 0 auto 28px;
+    text-align: left;
+  }
+
+  .confirmation-mark {
+    display: grid;
+    place-items: center;
+    margin: 0 auto 20px;
+    width: 58px;
+    height: 58px;
+    color: var(--accent-text);
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: var(--card);
+    box-shadow: 0 0 0 7px var(--surface-2);
+  }
+
+  .confirmation-ticket {
+    margin-block: 28px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    padding: clamp(18px, 4vw, 30px);
+    text-align: left;
+  }
+
+  .confirmation-ticket h2 {
+    font-size: 21px;
+    margin-bottom: 6px;
+  }
+
+  .confirmation-ticket ul {
+    padding-block: 18px;
+    margin-block: 20px;
+    border-block: 1px dashed var(--field-border);
+    display: grid;
+    gap: 18px;
+  }
+
+  .confirmation-ticket li {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .confirmation-ticket img {
+    object-fit: cover;
+    border-radius: 12px;
+    flex-shrink: 0;
+  }
+
+  .confirmation-ticket h3 {
+    font-weight: 600;
+    letter-spacing: -.02em;
+  }
+
+  .confirmation-actions, .review-actions {
+    display: grid;
+    gap: 8px;
+  }
+
+  .confirmation-actions .enquiry-primary, .review-actions .enquiry-primary {
+    margin-top: 0;
+  }
+
+  .confirmation-actions a:last-child, .review-actions button:last-child {
+    min-height: 46px;
+    display: grid;
+    place-items: center;
+    color: var(--accent-text);
+    font-size: 15px;
+    font-weight: 550;
+  }
+
+  .review-actions { margin-top: 24px; }
+  .review-actions button:last-child:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .confirmation-ticket { animation: ticket-in .35s ease-out; }
+    @keyframes ticket-in {
+      from { opacity: 0; transform: translateY(10px); }
+    }
+  }
+}

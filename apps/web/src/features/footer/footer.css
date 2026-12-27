@@ -70,7 +70,7 @@
     letter-spacing: -0.015em;
   }
 
-  .footer-nav a, .footer-support-links button {
+  .footer-nav a, .footer-support-links :is(a, button) {
     display: flex;
     align-items: center;
     width: fit-content;
@@ -80,11 +80,11 @@
     transition: color 180ms ease;
   }
 
-  .footer-nav a span, .footer-support-links button span {
+  .footer-nav a span, .footer-support-links :is(a, button) span {
     position: relative;
   }
 
-  .footer-nav a span::after, .footer-support-links button span::after {
+  .footer-nav a span::after, .footer-support-links :is(a, button) span::after {
     content: "";
     position: absolute;
     inset: auto 0 -3px;
@@ -102,11 +102,11 @@
     transition: opacity 180ms ease, transform 220ms ease;
   }
 
-  .footer-nav a:focus-visible, .footer-support-links button:focus-visible {
+  .footer-nav a:focus-visible, .footer-support-links :is(a, button):focus-visible {
     color: var(--accent-text);
   }
 
-  .footer-nav a:focus-visible span::after, .footer-support-links button:focus-visible span::after {
+  .footer-nav a:focus-visible span::after, .footer-support-links :is(a, button):focus-visible span::after {
     transform: scaleX(1);
   }
 
@@ -130,6 +130,31 @@
     font-size: 13px;
   }
 
+  .footer-legal {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 16px;
+  }
+
+  /* A quiet signature: faint until it is pointed at or focused. */
+  .footer-credit {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--muted);
+    font-size: 11.5px;
+    letter-spacing: 0.03em;
+    opacity: 0.75;
+    border-radius: 4px;
+    transition: opacity 180ms ease, color 180ms ease;
+  }
+
+  .footer-credit:focus-visible {
+    color: var(--accent-text);
+    opacity: 1;
+  }
+
   .footer-support-links {
     display: flex;
     flex-wrap: wrap;
@@ -137,55 +162,25 @@
     font-size: 14px;
   }
 
-  .footer-support-links button {
-    cursor: pointer;
-  }
-
-  .footer-dialog {
-    width: min(90vw, 390px);
-    margin: auto;
-    padding: 28px;
-    border-radius: 20px;
-    background: var(--card);
-    color: var(--ink);
-    box-shadow: var(--shadow-panel);
-  }
-
-  .footer-dialog::backdrop {
-    background: var(--hdr-scrim);
-    backdrop-filter: blur(6px);
-  }
-
-  .footer-dialog h2 {
-    font: 600 24px/1.2 var(--font-display);
-    letter-spacing: -0.025em;
-    margin-bottom: 10px;
-  }
-
-  .footer-dialog p {
-    color: var(--muted);
-  }
-
-  .footer-dialog button {
-    margin-top: 24px;
-    padding-inline: 22px;
-    min-height: 44px;
-    border-radius: 24px;
-    background: var(--btn-bg);
-    color: var(--btn-fg);
+  .footer-support-links :is(a, button) {
     cursor: pointer;
   }
 
   @media (hover: hover) and (pointer: fine) {
+    .footer-credit:hover {
+      color: var(--accent-text);
+      opacity: 1;
+    }
+
     .footer-brand a:hover .footer-wordmark {
       transform: scale(1.025);
     }
 
-    .footer-nav a:hover, .footer-support-links button:hover {
+    .footer-nav a:hover, .footer-support-links :is(a, button):hover {
       color: var(--accent-text);
     }
 
-    .footer-nav a:hover span::after, .footer-support-links button:hover span::after {
+    .footer-nav a:hover span::after, .footer-support-links :is(a, button):hover span::after {
       transform: scaleX(1);
     }
 
@@ -324,7 +319,7 @@
       padding: 0 4px 12px;
     }
 
-    .footer-nav a, .footer-support-links button {
+    .footer-nav a, .footer-support-links :is(a, button) {
       width: 100%;
       font-size: 15px;
     }

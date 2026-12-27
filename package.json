@@ -15,6 +15,7 @@
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "share:cards": "node scripts/make-share-cards.mjs",
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",
     "db:check": "node --experimental-strip-types tests/integration/local-postgres.ts",

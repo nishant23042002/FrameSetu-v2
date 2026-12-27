@@ -1,6 +1,7 @@
 import { works } from "../inspiration/works";
 import type { Creator, Photo } from "./creators";
 import { styleFor } from "./directory";
+import { sampleWork } from "./samples";
 
 export type PortfolioItem = {
   id: string;
@@ -14,6 +15,8 @@ export type Collection = {
   id: string;
   label: string;
   service?: string;
+  /** The creator's own words about this set of work. */
+  description?: string;
   items: readonly PortfolioItem[];
 };
 
@@ -36,7 +39,7 @@ export function previewCollections(creator: Creator): Collection[] {
   const library = [...(creator.more ?? []), ...works.filter((work) => work.creator === creator.name)];
   const extras = extraWork[creator.slug];
   return creator.services.map((service) => {
-    const photos = [service.photo];
+    const photos = [service.photo, ...(sampleWork[creator.slug]?.[service.short] ?? [])];
     for (const name of extras?.[service.short] ?? []) {
       const photo = library.find(({ src }) => src.endsWith(`/${name}.webp`));
       if (photo) photos.push(photo);

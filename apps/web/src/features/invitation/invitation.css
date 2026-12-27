@@ -52,8 +52,7 @@
     letter-spacing: normal;
   }
 
-  .invite-action,
-  .invite-preview a {
+  .invite-action {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -67,7 +66,7 @@
     cursor: pointer;
   }
 
-  .invite-action span {
+  .invite-action .arr {
     display: grid;
     place-items: center;
     width: 38px;
@@ -134,74 +133,9 @@
     font-size: 16px;
   }
 
-  .invite-preview {
-    margin: auto;
-    text-align: left;
-    width: min(480px, calc(100% - 32px));
-    max-height: 90dvh;
-    overscroll-behavior: contain;
-    border: 1px solid var(--line);
-    border-radius: 24px;
-    background: var(--card);
-    color: var(--ink);
-  }
-
-  .invite-preview::backdrop {
-    background: rgb(0 0 0 / 0.45);
-  }
-
-  body:has(.invite-preview[open]) {
-    overflow: hidden;
-  }
-
-  .invite-preview > div {
-    padding: clamp(20px, 5vw, 32px);
-  }
-
-  .invite-preview button {
-    display: grid;
-    place-items: center;
-    position: absolute;
-    inset: 12px 12px auto auto;
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    background: var(--surface-2);
-    cursor: pointer;
-  }
-
-  .invite-preview h3 {
-    margin: 4px 38px 16px 0;
-    font: 550 clamp(20px, 6vw, 28px)/1.15 var(--font-display);
-    letter-spacing: -0.035em;
-  }
-
-  .invite-preview p,
-  .invite-preview ol {
-    color: var(--muted);
-    font-size: 15px;
-    line-height: 1.55;
-  }
-
-  .invite-preview ol {
-    margin: 16px 0 24px;
-    padding-left: 20px;
-    list-style: decimal;
-  }
-
-  .invite-preview li + li {
-    margin-top: 10px;
-  }
-
-  .invite-preview a {
-    padding: 12px 18px;
-    gap: 10px;
-  }
-
   @media (hover: hover) and (prefers-reduced-motion: no-preference) {
     .invite-prints img,
-    .invite-action svg,
-    .invite-preview a svg {
+    .invite-action svg {
       transition: transform 360ms var(--ease-out);
     }
 
@@ -213,8 +147,7 @@
       transform: translateX(5%) rotate(12deg);
     }
 
-    .invite-action:hover svg,
-    .invite-preview a:hover svg {
+    .invite-action:hover svg {
       transform: translateX(3px);
     }
   }

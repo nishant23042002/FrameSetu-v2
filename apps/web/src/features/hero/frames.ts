@@ -88,8 +88,9 @@ export function shuffledRound(previous: readonly Frame[] = []): Frame[] {
   const pool: Frame[] = [...frames];
   const result: Frame[] = [];
   while (pool.length) {
-    const recent = [...previous.slice(-2), ...result].slice(-2);
-    const candidates = pool.filter((frame) => !recent.includes(frame));
+    const recent = result.length < 2 ? previous.slice(-2) : [];
+    // Frames passed from the server can be distinct objects for the same photo.
+    const candidates = pool.filter((frame) => !recent.some((item) => item.src === frame.src));
     const pick = candidates[Math.floor(Math.random() * candidates.length)]!;
     result.push(pick);
     pool.splice(pool.indexOf(pick), 1);

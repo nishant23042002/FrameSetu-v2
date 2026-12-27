@@ -6,9 +6,12 @@ import { THEME_COLOR, THEME_SCRIPT } from "../features/header/theme";
 import { InstagramFloat } from "../features/social/InstagramFloat";
 import { AppearanceSwitcher } from "../features/appearance/AppearanceSwitcher";
 import { typeVariables } from "../features/appearance/type-fonts";
+import { readEnvironment } from "../server/environment";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  // Turns the relative addresses in page previews and canonical links into full ones.
+  metadataBase: new URL(readEnvironment(process.env).publicOrigin),
   title: "FrameSetu",
   icons: {
     icon: [

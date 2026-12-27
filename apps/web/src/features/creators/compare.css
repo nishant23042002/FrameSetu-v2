@@ -1,0 +1,315 @@
+@layer components {
+  .compare-page {
+    max-width: 1240px;
+    min-height: 72svh;
+    margin-inline: auto;
+    padding: 20px clamp(16px, 4vw, 52px) 94px;
+    --gap: clamp(14px, 2.4vw, 34px);
+  }
+
+  .compare-page h1 {
+    font: 550 clamp(38px, 5vw, 68px)/1.05 var(--font-display);
+    letter-spacing: -0.045em;
+    margin-block: 12px 28px;
+  }
+
+  .compare-page em {
+    color: var(--accent-text);
+    font: italic 400 1.1em/1 var(--font-accent);
+  }
+
+  .compare-page p {
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1.55;
+  }
+
+  .compare-page button,
+  .compare-page summary {
+    cursor: pointer;
+  }
+
+  .compare-back,
+  .compare-edit {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--accent-text);
+  }
+
+  .compare-services {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .compare-services button,
+  .compare-empty a {
+    min-height: 46px;
+    padding-inline: 18px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    font-size: 14px;
+    font-weight: 550;
+  }
+
+  .compare-services button[aria-pressed="true"],
+  .compare-empty a {
+    color: var(--btn-fg);
+    background: var(--btn-bg);
+  }
+
+  .compare-page .compare-note {
+    margin-top: 14px;
+    font-size: 14px;
+  }
+
+  .compare-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--gap);
+    margin-block: 24px;
+  }
+
+  .compare-grid[data-count="3"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .compare-column {
+    min-width: 0;
+    display: grid;
+    grid-row: span 5;
+    grid-template-rows: subgrid;
+    row-gap: 6px;
+  }
+
+  .compare-photo {
+    position: relative;
+    aspect-ratio: 1.25;
+    border-radius: 18px;
+    overflow: hidden;
+    background: var(--surface-2);
+    margin-bottom: 12px;
+  }
+
+  .compare-photo button:first-child {
+    position: absolute;
+    inset: 0;
+  }
+
+  .compare-photo img {
+    object-fit: cover;
+    transition: transform 420ms ease;
+  }
+
+  .compare-photo button:first-child:hover img {
+    transform: scale(1.04);
+  }
+
+  .compare-photo span,
+  .compare-remove {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--label-bg);
+    color: white;
+    border-radius: 999px;
+    border: var(--label-line);
+  }
+
+  .compare-photo span {
+    bottom: 14px;
+    left: 14px;
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+
+  .compare-remove {
+    top: 12px;
+    right: 12px;
+    width: 44px;
+    height: 44px;
+    justify-content: center;
+  }
+
+  .compare-photo button:focus-visible {
+    outline: 2px solid white;
+    outline-offset: -4px;
+  }
+
+  .compare-page h2 {
+    font: 550 clamp(22px, 2.4vw, 32px)/1.15 var(--font-display);
+    letter-spacing: -0.035em;
+  }
+
+  .compare-estimate,
+  .compare-coverage {
+    margin-top: 12px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+  }
+
+  .compare-estimate strong {
+    font: 550 clamp(20px, 2vw, 28px)/1.3 var(--font-display);
+    letter-spacing: -0.025em;
+  }
+
+  .compare-estimate a {
+    display: inline-flex;
+    align-items: center;
+    color: var(--accent-text);
+    min-height: 44px;
+    font-size: 14px;
+    font-weight: 550;
+  }
+
+  .compare-coverage h3 {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 550;
+    margin-bottom: 6px;
+  }
+
+  .compare-coverage svg {
+    color: var(--accent-text);
+  }
+
+  .compare-other {
+    margin-block: 32px 16px;
+    border-block: 1px solid var(--line);
+  }
+
+  .compare-other summary {
+    padding-block: 18px;
+    font-weight: 550;
+  }
+
+  .compare-other section {
+    padding-block: 16px;
+  }
+
+  .compare-other h3 {
+    font-size: 18px;
+    font-weight: 550;
+  }
+
+  .compare-other a {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding-block: 12px;
+    font-size: 15px;
+    color: var(--muted);
+  }
+
+  .compare-other a span:last-child {
+    text-align: right;
+  }
+
+  .compare-page a:hover,
+  .compare-estimate a:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  .compare-empty {
+    text-align: center;
+    padding-block: 62px;
+  }
+
+  .compare-empty p,
+  .compare-mixed p {
+    margin-top: 10px;
+  }
+
+  .compare-empty a {
+    display: inline-flex;
+    align-items: center;
+    margin-top: 20px;
+  }
+
+  .compare-pairs {
+    display: none;
+  }
+
+  @media (max-width: 720px) {
+    .compare-pairs {
+      display: block;
+      width: 100%;
+      min-height: 46px;
+      margin-top: 18px;
+      font-size: 14px;
+      font-weight: 500;
+      padding-inline: 12px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      color: var(--ink);
+    }
+
+    .compare-grid[data-count="3"] {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .compare-grid[data-count="3"][data-hidden="0"] article:first-child,
+    .compare-grid[data-count="3"][data-hidden="1"] article:nth-child(2),
+    .compare-grid[data-count="3"][data-hidden="2"] article:last-child {
+      display: none;
+    }
+
+    .compare-services {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      padding-block: 4px;
+      scrollbar-width: none;
+    }
+
+    .compare-services button {
+      flex: none;
+    }
+
+    .compare-photo {
+      aspect-ratio: 3 / 4;
+      border-radius: 12px;
+    }
+
+    .compare-photo span {
+      left: 6px;
+      bottom: 8px;
+      font-size: 11px;
+      padding: 6px;
+    }
+
+    .compare-remove {
+      top: 6px;
+      right: 6px;
+    }
+
+    .compare-column h2,
+    .compare-estimate strong {
+      font-size: 18px;
+    }
+
+    .compare-column p,
+    .compare-estimate a,
+    .compare-other a {
+      font-size: 13px;
+    }
+
+    .compare-services button {
+      font-size: 13px;
+      padding-inline: 12px;
+    }
+
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .compare-photo img {
+      transition: none;
+    }
+  }
+}

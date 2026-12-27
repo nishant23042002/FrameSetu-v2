@@ -1,0 +1,84 @@
+@layer components {
+  html:has(.quick-enquiry[open]) {
+    overflow: hidden;
+  }
+
+  .quick-enquiry {
+    width: min(1040px, 94vw);
+    max-width: none;
+    max-height: 90dvh;
+    margin: auto;
+    border-radius: 26px;
+    background: var(--surface);
+    color: var(--ink);
+    overscroll-behavior: contain;
+    scroll-padding-block: 76px 24px;
+    overflow-y: auto;
+  }
+
+  .quick-enquiry::backdrop {
+    background: rgb(5 6 10 / 55%);
+    backdrop-filter: blur(6px);
+  }
+
+  .quick-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding: 8px clamp(16px, 3vw, 36px);
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 550;
+  }
+
+  .quick-header button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--surface-2);
+    color: var(--ink);
+  }
+
+  .quick-enquiry .enquiry-page {
+    min-height: 0;
+    padding: 16px clamp(16px, 3vw, 36px) max(32px, env(safe-area-inset-bottom));
+  }
+
+  .quick-enquiry .enquiry-page h1 {
+    font-size: clamp(28px, 4cqi, 42px);
+    scroll-margin: 0;
+  }
+
+  /* The dialog scrolls, not the page: the slip clears its header and the dock meets its foot. */
+  .quick-enquiry .enquiry-side { top: 76px; }
+  .quick-enquiry .enquiry-track { margin-left: 0; }
+  .quick-enquiry .enquiry-review { margin-inline: auto; }
+
+  @media (max-width: 956px) {
+    .quick-enquiry { scroll-padding-block-end: 116px; }
+    .quick-enquiry .enquiry-page:has(.enquiry-form:not([hidden])) { padding-bottom: 0; }
+  }
+
+  @media (max-width: 700px) {
+    .quick-enquiry {
+      width: 100%;
+      max-height: 94dvh;
+      margin: auto 0 0;
+      border-radius: 22px 22px 0 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .quick-enquiry[open] { animation: quick-in .28s ease-out; }
+    @keyframes quick-in {
+      from { opacity: 0; transform: translateY(16px); }
+    }
+  }
+}

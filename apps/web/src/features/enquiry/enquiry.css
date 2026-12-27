@@ -1,0 +1,511 @@
+@layer components {
+  .enquiry-page {
+    --enquiry-pad: clamp(16px, 4vw, 40px);
+    container-type: inline-size;
+    max-width: 1180px;
+    margin-inline: auto;
+    padding: 12px var(--enquiry-pad) 72px;
+    min-height: 72svh;
+    overflow-wrap: break-word;
+  }
+
+  .enquiry-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 20px;
+  }
+
+  .enquiry-back, .enquiry-actions a {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 44px;
+    font-size: 14px;
+    font-weight: 550;
+    color: var(--accent-text);
+  }
+
+  /* The three steps: a line each, filled as far as you have come. */
+  .enquiry-track {
+    display: flex;
+    flex: 0 1 340px;
+    gap: 6px;
+    margin-left: auto;
+  }
+
+  .enquiry-track li {
+    flex: 1;
+    padding-top: 7px;
+    border-top: 3px solid var(--line);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .enquiry-track li[data-done] { border-color: var(--gh-2); }
+  .enquiry-track li[aria-current] { border-color: var(--ink); color: var(--ink); font-weight: 600; }
+
+  .enquiry-page h1 {
+    margin-block: 14px 12px;
+    font: 550 clamp(30px, 5.6cqi, 52px)/1.08 var(--font-display);
+    letter-spacing: -.045em;
+    text-wrap: balance;
+    scroll-margin-top: 110px;
+    outline: none;
+  }
+
+  .enquiry-page em {
+    font: italic 400 1.1em/1 var(--font-accent);
+    color: var(--accent-text);
+  }
+
+  .enquiry-note {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: fit-content;
+    padding: 9px 15px;
+    border-radius: 16px;
+    background: var(--surface-2);
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .enquiry-note::before {
+    content: "";
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--gh-2);
+  }
+
+  /* One column: the photo leads, the questions follow and the button stays in reach at the foot of the screen. */
+  .enquiry-form:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 20px;
+  }
+
+  .enquiry-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  .enquiry-steps section[aria-label="Selected creators"] {
+    display: grid;
+    gap: 14px;
+  }
+
+  .enquiry-side { display: contents; }
+  .enquiry-slip { order: -1; }
+
+  .enquiry-block {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 16px;
+    min-width: 0;
+    padding: clamp(16px, 3cqi, 28px);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    background: var(--card);
+  }
+
+  .enquiry-page h2 {
+    font: 550 21px/1.2 var(--font-display);
+    letter-spacing: -.03em;
+  }
+
+  .recipient-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .recipient-head img { flex: none; object-fit: cover; border-radius: 10px; }
+  .recipient-head p { flex: 1; min-width: 0; }
+  .recipient-head strong { display: block; font: 600 17px/1.3 var(--font-display); }
+  .recipient-head span { color: var(--muted); font-size: 13px; }
+  .recipient-head button {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--surface-2);
+    color: var(--ink);
+  }
+
+  .service-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr));
+    gap: 10px;
+  }
+
+  .service-options label {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: start;
+    gap: 4px 10px;
+    padding: 15px 14px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    cursor: pointer;
+    transition: border-color .2s, background .2s, box-shadow .2s;
+  }
+
+  .service-options input {
+    width: 18px;
+    height: 18px;
+    margin-top: 1px;
+    accent-color: var(--accent-text);
+  }
+
+  .service-options strong { font-size: 14px; font-weight: 600; line-height: 1.4; }
+  .service-options span { grid-column: 2; color: var(--muted); font-size: 13px; line-height: 1.45; }
+  .service-options label:has(:checked) {
+    border-color: var(--ink);
+    background: var(--surface-2);
+    box-shadow: inset 0 0 0 1px var(--ink);
+  }
+
+  .enquiry-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 16px;
+  }
+
+  .enquiry-grid > * { min-width: 0; }
+  .enquiry-grid .wide { grid-column: 1 / -1; }
+
+  .enquiry-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .enquiry-chips button {
+    min-height: 44px;
+    padding-inline: 16px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--ink);
+    font-size: 14px;
+    transition: border-color .2s, background .2s, color .2s;
+  }
+
+  .enquiry-chips button[aria-pressed="true"] {
+    border-color: var(--btn-bg);
+    background: var(--btn-bg);
+    color: var(--btn-fg);
+  }
+
+  .town-note {
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .town-note:empty { display: none; }
+
+  .enquiry-page label, .enquiry-page summary {
+    min-width: 0;
+    font-size: 14px;
+    font-weight: 550;
+  }
+
+  .enquiry-page small {
+    margin-left: 4px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 400;
+  }
+
+  .enquiry-form :is(input:not([type=checkbox], [type=radio]), textarea) {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    min-height: 50px;
+    margin-top: 7px;
+    padding: 10px 13px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 16px;
+    font-weight: 400;
+    scroll-margin-block: calc(var(--hdr-h) + 40px) 120px;
+    transition: border-color .2s;
+  }
+
+  .enquiry-page textarea { resize: vertical; }
+  .enquiry-page input::placeholder, .enquiry-page textarea::placeholder { color: var(--muted); }
+
+  .enquiry-phone {
+    display: flex;
+    align-items: stretch;
+    margin-top: 7px;
+  }
+
+  .enquiry-phone > span {
+    display: grid;
+    place-items: center;
+    padding-inline: 13px;
+    border: 1px solid var(--line);
+    border-right: 0;
+    border-radius: 12px 0 0 12px;
+    background: var(--surface-2);
+    color: var(--muted);
+    font-weight: 500;
+  }
+
+  .enquiry-form .enquiry-phone input { margin-top: 0; border-radius: 0 12px 12px 0; }
+
+  .enquiry-check {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    cursor: pointer;
+  }
+
+  .enquiry-check input {
+    flex: none;
+    width: 19px;
+    height: 19px;
+    accent-color: var(--accent-text);
+  }
+
+  .enquiry-page .consent { font-weight: 400; line-height: 1.55; }
+
+  .enquiry-page details { border-top: 1px solid var(--line); }
+  .enquiry-page summary { padding-top: 16px; min-height: 44px; cursor: pointer; }
+  .enquiry-page summary::marker { color: var(--accent-text); }
+  .enquiry-page details .enquiry-grid { margin-top: 12px; }
+  .enquiry-page button, .enquiry-page a { cursor: pointer; }
+
+  /* The slip */
+  .enquiry-slip {
+    position: relative;
+    padding: 10px;
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    background: var(--card);
+    box-shadow: var(--shadow-card);
+  }
+
+  .slip-photo {
+    position: relative;
+    height: clamp(180px, 52cqi, 260px);
+    border-radius: 16px;
+    overflow: hidden;
+    background: var(--surface-2);
+  }
+
+  .slip-photo img { object-fit: cover; }
+  .slip-photo p {
+    position: absolute;
+    inset: auto 0 0;
+    padding: 40px 16px 14px;
+    background: linear-gradient(transparent, rgb(0 0 0 / .78));
+    color: #fff;
+  }
+
+  .slip-photo strong { display: block; font: 600 21px/1.25 var(--font-display); letter-spacing: -.02em; }
+  .slip-photo span { display: flex; align-items: center; gap: 5px; margin-top: 3px; font-size: 13px; }
+
+  .slip-price { padding: 14px 8px 8px; color: var(--muted); font-size: 13px; }
+  .slip-price span { display: block; margin-bottom: 2px; }
+  .slip-price strong { margin-right: 6px; color: var(--ink); font: 600 25px/1.2 var(--font-display); letter-spacing: -.03em; }
+
+  .slip-people { display: grid; gap: 12px; padding: 8px; }
+  .slip-people li { display: flex; align-items: center; gap: 13px; }
+  .slip-people img { flex: none; object-fit: cover; border-radius: 10px; }
+  .slip-people p { min-width: 0; line-height: 1.4; }
+  .slip-people strong { display: block; font-size: 15px; font-weight: 600; }
+  .slip-people span { display: block; color: var(--muted); font-size: 12px; }
+
+  .slip-checks { display: none; }
+
+  /* Viewfinder brackets around the slip: faint while empty, gold and drawn in once that answer is given. */
+  .slip-corner {
+    position: absolute;
+    width: 32px;
+    height: 32px;
+    border: 0 solid var(--gh-2);
+    opacity: .35;
+    pointer-events: none;
+    transition: translate .45s var(--ease-out), opacity .3s;
+  }
+
+  .slip-corner:nth-of-type(1) { top: -7px; left: -7px; border-width: 2px 0 0 2px; border-radius: 30px 0 0; translate: -3px -3px; }
+  .slip-corner:nth-of-type(2) { top: -7px; right: -7px; border-width: 2px 2px 0 0; border-radius: 0 30px 0 0; translate: 3px -3px; }
+  .slip-corner:nth-of-type(3) { right: -7px; bottom: -7px; border-width: 0 2px 2px 0; border-radius: 0 0 30px; translate: 3px 3px; }
+  .slip-corner:nth-of-type(4) { bottom: -7px; left: -7px; border-width: 0 0 2px 2px; border-radius: 0 0 0 30px; translate: -3px 3px; }
+  .slip-corner:nth-of-type(n)[data-on] { opacity: 1; translate: 0 0; }
+
+  /* The dock: fixed to the foot of the screen while the form is in view. */
+  .enquiry-dock {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2px 14px;
+    margin-inline: calc(-1 * var(--enquiry-pad));
+    padding: 10px var(--enquiry-pad) max(10px, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: color-mix(in srgb, var(--card) 92%, transparent);
+    backdrop-filter: blur(14px);
+  }
+
+  .dock-price { flex: 1 1 140px; line-height: 1.3; }
+  .dock-price strong { display: block; font: 600 17px/1.3 var(--font-display); }
+  .dock-price span { color: var(--muted); font-size: 12px; }
+  .dock-progress { flex-basis: 100%; color: var(--muted); font-size: 12px; text-align: center; }
+
+  .enquiry-primary {
+    display: flex;
+    flex: 1 1 180px;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-height: 52px;
+    padding-inline: 22px;
+    border-radius: 999px;
+    background: var(--btn-bg);
+    color: var(--btn-fg);
+    font-weight: 600;
+    transition: transform .2s, opacity .2s;
+  }
+
+  /* Review */
+  .enquiry-review { margin-top: 22px; }
+  .enquiry-review > p { color: var(--muted); font-size: 14px; line-height: 1.55; }
+
+  .review-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+    align-items: start;
+    gap: 14px;
+    margin-block: 16px;
+  }
+
+  .review-cards article {
+    min-width: 0;
+    padding: clamp(16px, 3cqi, 24px);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    background: var(--card);
+  }
+
+  .review-cards h2 { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .review-cards img { flex: none; object-fit: cover; border-radius: 9px; }
+  .review-cards dl div { padding-block: 10px; border-top: 1px solid var(--line); }
+  .review-cards dt { color: var(--muted); font-size: 12px; }
+  .review-cards dd { margin-top: 2px; font-size: 15px; line-height: 1.45; white-space: pre-wrap; }
+  .enquiry-review .review-actions { max-width: 420px; }
+
+  /* Nobody chosen, or a choice that cannot be shown */
+  .enquiry-empty { max-width: 560px; margin: 40px auto; padding: clamp(24px, 6cqi, 44px); border: 1px solid var(--line); border-radius: 26px; background: var(--card); }
+  .enquiry-empty p { color: var(--muted); line-height: 1.6; }
+  .enquiry-actions { display: flex; flex-wrap: wrap; gap: 24px; margin-top: 16px; }
+
+  @container (min-width: 880px) {
+    .enquiry-form:not([hidden]) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(320px, 390px);
+      align-items: start;
+      gap: 32px;
+      margin-top: 26px;
+    }
+
+    .enquiry-side {
+      position: sticky;
+      top: calc(var(--hdr-h) + 16px);
+      display: grid;
+      gap: 14px;
+    }
+
+    .enquiry-slip { order: 0; }
+    .slip-photo { height: clamp(150px, 30vh, 300px); }
+
+    .slip-checks { display: block; padding: 4px 8px 6px; }
+    .slip-checks > div {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      min-height: 38px;
+      border-top: 1px solid var(--line);
+      font-size: 13px;
+    }
+
+    .slip-checks dt { display: flex; flex: none; align-items: center; gap: 9px; }
+    .slip-checks dd { min-width: 0; padding-block: 6px; text-align: right; color: var(--muted); }
+    .slip-checks i {
+      display: grid;
+      place-items: center;
+      width: 17px;
+      height: 17px;
+      border: 1px solid var(--field-border);
+      border-radius: 50%;
+      color: transparent;
+      transition: background .25s, border-color .25s;
+    }
+
+    .slip-checks [data-on] i { border-color: var(--gh-2); background: var(--gh-2); color: #17120a; }
+    .slip-checks [data-on] dd { color: var(--ink); font-weight: 550; }
+
+    .enquiry-dock {
+      position: static;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: none;
+      backdrop-filter: none;
+    }
+
+    .dock-price { display: none; }
+    .enquiry-primary { flex-basis: 100%; }
+    .enquiry-review .enquiry-primary { flex-basis: auto; }
+  }
+
+  @container (max-width: 520px) {
+    .enquiry-grid { grid-template-columns: minmax(0, 1fr); }
+    .enquiry-track { flex-basis: 100%; }
+  }
+
+  @media (hover: hover) {
+    .enquiry-primary:hover { opacity: .92; transform: translateY(-2px); }
+    .service-options label:hover, .enquiry-chips button:hover { border-color: var(--field-border); }
+    .enquiry-form :is(input, textarea):hover { border-color: var(--field-border); }
+    .enquiry-back:hover, .enquiry-actions a:hover { text-decoration: underline; text-underline-offset: 4px; }
+  }
+
+  /* On narrower screens the dock takes the foot of the screen, so the floating buttons make way. */
+  @media (max-width: 956px) {
+    main.enquiry-page:has(.enquiry-form:not([hidden])) { padding-bottom: 0; }
+    html:has(main .enquiry-form:not([hidden])) :is(.insta-float, .appearance-trigger) { display: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .enquiry-page * { transition: none; }
+    .enquiry-primary:hover { transform: none; }
+  }
+}

@@ -1,4 +1,6 @@
 import Image from "next/image";
+import Link from "next/link";
+import { routes } from "../header/content";
 import { ArrowUpRightIcon, CheckCircleIcon, ShieldCheckIcon, UserIcon } from "../header/icons";
 import "./trust.css";
 
@@ -71,6 +73,9 @@ export function BeforeYouEnquire() {
                 <details className="trust-verification">
                   <summary>How verification works</summary>
                   <p>{topic.more}</p>
+                  <Link href={routes.trust} className="trust-guide-link">
+                    Read the trust guide <ArrowUpRightIcon width={16} height={16} />
+                  </Link>
                 </details>
               )}
             </div>

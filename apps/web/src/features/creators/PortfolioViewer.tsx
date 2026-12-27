@@ -6,6 +6,7 @@ import { ArrowLeftIcon, ArrowRightIcon, CloseIcon } from "../header/icons";
 import { describe, isSample, portfolioPhotos, type Creator } from "./creators";
 import { styleFor } from "./directory";
 import type { PortfolioItem } from "./portfolio";
+import { ready } from "./ready";
 
 type Props = {
   ref: RefObject<HTMLDialogElement | null>;
@@ -28,7 +29,10 @@ export function PortfolioViewer({ ref, creator, first, items }: Props) {
   const style = item?.style ?? styleFor(current.src);
 
   function step(direction: number) {
-    setBrowsed((index + direction + photos.length) % photos.length);
+    const at = (index + direction + photos.length) % photos.length;
+    setBrowsed(at);
+    // Whoever is browsing will likely carry on the same way.
+    void ready(photos[(at + direction + photos.length) % photos.length]!.src);
   }
 
   return (

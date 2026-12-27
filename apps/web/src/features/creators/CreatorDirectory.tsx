@@ -5,13 +5,16 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { ArrowRightIcon, BookmarkIcon, ChevronDownIcon, CloseIcon, SearchIcon } from "../header/icons";
 import { useSearch } from "../header/SearchProvider";
+import { routes } from "../header/content";
+import { QuickEnquiry } from "../enquiry/QuickEnquiry";
 import { CreatorCard } from "./CreatorCard";
-import { crafts, creators, isSample, type Craft } from "./creators";
+import { crafts, creators, isSample, type Craft, type Creator } from "./creators";
 import { countFor, craftNames, findCreators, matchingService, readChoices, servicesOf, styles, towns, type Filters, type Sort } from "./directory";
 import { useShortlist } from "./useShortlist";
 import { calm } from "./LensPrice";
 import "./creators.css";
 import "./directory.css";
+import { JoinGlow } from "../header/JoinGlow";
 
 const plural = { Photographer: "photographers", Filmmaker: "filmmakers", "Makeup artist": "makeup artists" } as const;
 
@@ -44,17 +47,19 @@ function Choices({ options, value, onPick, className }: {
   );
 }
 
-/** One part of the wide filter bar: what is chosen now, and a panel to change it. */
-function Menu({ name, label, value, open, onToggle, children }: {
+/** One choice on a wide screen: what is picked now, and a panel to change it. */
+function Menu({ name, label, value, set, open, onToggle, children }: {
   name: MenuName;
   label: string;
   value: string;
+  /** Something other than the usual is picked, so it stands out. */
+  set?: boolean;
   open: boolean;
   onToggle: () => void;
   children: ReactNode;
 }) {
   return (
-    <div className="directory-menu" data-menu={name} data-open={open}>
+    <div className="directory-menu" data-menu={name} data-open={open} data-set={set}>
       <button type="button" aria-expanded={open} onClick={onToggle}>
         <small>{label}</small>
         <span>{value}<ChevronDownIcon width={14} height={14} strokeWidth={2.2} /></span>
@@ -80,6 +85,7 @@ export function CreatorDirectory({ joinHref }: { joinHref: string }) {
   const total = (choices: Filters) => countFor(choices, source);
   const samples = found.filter(isSample).length;
   const order = found.map(({ slug }) => slug).join();
+  const [quick, setQuick] = useState<{ creator: Creator; service: string }>();
   const [menu, setMenu] = useState<MenuName | null>(null);
 
   const list = useRef<HTMLUListElement>(null);
@@ -226,28 +232,25 @@ export function CreatorDirectory({ joinHref }: { joinHref: string }) {
             <SearchIcon /><span>{query || "Search styles, services or towns"}</span>
             <ArrowRightIcon width={18} height={18} />
           </button>
-          <button type="button" className="directory-saved" aria-pressed={savedOnly} title="Saved on this device"
-            onClick={() => change({ saved: savedOnly ? undefined : "1" })}>
-            <BookmarkIcon width={18} height={18} /> Saved{saved.length > 0 && ` (${saved.length})`}
-          </button>
+          <Link href={routes.shortlist} className="directory-saved" title="Saved on this device">
+            <BookmarkIcon width={18} height={18} />
+            <span>Saved{saved.length > 0 && ` (${saved.length})`}</span>
+            {saved.length > 0 && <b aria-hidden="true">{saved.length}</b>}
+          </Link>
         </div>
       </header>
       {error && <p role="alert">Saved creators are unavailable. Allow browser storage to save profiles on this device.</p>}
 
       <div className="directory-bar" role="group" aria-label="Choose who to show">
         <Choices className="directory-crafts" options={craftOptions} value={craft} onPick={pickCraft} />
-        <Menu name="town" label="Where" value={town ?? "Any town"} open={menu === "town"} onToggle={toggle("town")}>
+        <Menu name="town" label="Where" value={town ?? "Any town"} set={Boolean(town)} open={menu === "town"} onToggle={toggle("town")}>
           <Choices className="directory-grid-choices" options={townOptions} value={town} onPick={pick("town")} />
         </Menu>
-        <Menu name="service" label="Service" value={service ?? "Any service"} open={menu === "service"} onToggle={toggle("service")}>
+        <Menu name="service" label="Service" value={service ?? "Any service"} set={Boolean(service)} open={menu === "service"} onToggle={toggle("service")}>
           {services(pick("service"))}
         </Menu>
-        <Menu name="style" label="Style" value={style ?? "Any style"} open={menu === "style"} onToggle={toggle("style")}>
+        <Menu name="style" label="Style" value={style ?? "Any style"} set={Boolean(style)} open={menu === "style"} onToggle={toggle("style")}>
           <Choices className="directory-list" options={styleOptions} value={style} onPick={pick("style")} />
-        </Menu>
-        <span className="directory-space" />
-        <Menu name="sort" label="Sort by" value={sortValue[sort]} open={menu === "sort"} onToggle={toggle("sort")}>
-          <Choices className="directory-list" options={sortOptions} value={sort === "mixed" ? undefined : sort} onPick={pick("sort")} />
         </Menu>
       </div>
 
@@ -265,6 +268,9 @@ export function CreatorDirectory({ joinHref }: { joinHref: string }) {
       </div>
       <div className="directory-summary">
         <p className="directory-count directory-count-wide" role="status">{status}</p>
+        <Menu name="sort" label="Sort by" value={sortValue[sort]} open={menu === "sort"} onToggle={toggle("sort")}>
+          <Choices className="directory-list" options={sortOptions} value={sort === "mixed" ? undefined : sort} onPick={pick("sort")} />
+        </Menu>
         {budget}
       </div>
       {chosen.length > 0 && (
@@ -284,6 +290,7 @@ export function CreatorDirectory({ joinHref }: { joinHref: string }) {
           {found.map((creator, index) => (
             <CreatorCard key={creator.slug} creator={creator} town={town} query={params.toString()}
               service={matchingService(creator, filters)?.name} early={index < 4}
+              onEnquire={(service) => setQuick({ creator, service })}
               saved={saved.includes(creator.slug)} onSave={() => toggleSave(creator.slug)} />
           ))}
           {/* Takes whatever is left of the last row, at each number of columns. */}
@@ -294,7 +301,10 @@ export function CreatorDirectory({ joinHref }: { joinHref: string }) {
           >
             <p>Do you photograph, film or do makeup in Raigad?</p>
             <span>Show your work to people looking for a creator nearby.</span>
-            <Link href={joinHref} prefetch={false}>Join as a Creator<ArrowRightIcon width={16} height={16} /></Link>
+            <Link href={joinHref} prefetch={false}>
+              <JoinGlow />
+              Join as a Creator<ArrowRightIcon width={16} height={16} />
+            </Link>
           </li>}
         </ul>
       ) : (
@@ -326,6 +336,7 @@ export function CreatorDirectory({ joinHref }: { joinHref: string }) {
         {samples > 0 && `${samples} of these ${samples === 1 ? "is a sample profile" : "are sample profiles"} with stock photos. `}Prices are estimates.
       </p>
 
+      {quick && <QuickEnquiry {...quick} town={town} onDismiss={() => setQuick(undefined)} />}
       <dialog
         className="directory-sheet"
         ref={sheet}
