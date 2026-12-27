@@ -1,3 +1,4 @@
+import { catalogue } from "./catalogue";
 import { works } from "../inspiration/works";
 import { crafts, creators, type Craft, type Creator, type Service } from "./creators";
 
@@ -87,7 +88,9 @@ export function readChoices(params: Pick<URLSearchParams, "get">): { filters: Fi
   const craft = craftNames.find((name) => name === params.get("craft")) ?? parsed.craft;
   const townParam = params.get("town");
   const town = towns.find((name) => name === townParam) ?? parsed.town;
-  const service = servicesOf(craft).find((name) => name === (params.get("service") ?? parsed.service));
+  const requested = params.get("service") ?? parsed.service;
+  const names = craft ? catalogue[craft] : Object.values(catalogue).flat();
+  const service = names.find((name) => name === requested) ?? servicesOf(craft).find((name) => name === requested);
   const asked = sorts.find((name) => name === params.get("sort")) ?? "mixed";
   // Prices only compare like for like, within one service.
   const filters: Filters = { ...parsed, craft, town, service };

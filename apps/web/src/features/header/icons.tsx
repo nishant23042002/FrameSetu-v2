@@ -77,6 +77,24 @@ export const PinIcon = (p: P) => (
     <circle cx="12" cy="10" r="2.3" />
   </Icon>
 );
+export const MailIcon = (p: P) => (
+  <Icon {...p}>
+    <rect x="3" y="5" width="18" height="14" rx="3" />
+    <path d="M4 7.5l8 6 8-6" />
+  </Icon>
+);
+export const PhoneIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M5 4h3.5l1.8 4.5-2.3 1.7a11 11 0 0 0 5.8 5.8l1.7-2.3 4.5 1.8V19a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" />
+  </Icon>
+);
+export const InstagramIcon = (p: P) => (
+  <Icon {...p}>
+    <rect x="3.5" y="3.5" width="17" height="17" rx="5" />
+    <circle cx="12" cy="12" r="4" />
+    <path d="M17 7h.01" />
+  </Icon>
+);
 export const VerifiedIcon = (p: P) => (
   <Icon {...p}>
     <path d="M12 3l2.4 1.8 3-.2.9 2.9 2.4 1.8-1 2.8 1 2.8-2.4 1.8-.9 2.9-3-.2L12 21l-2.4-1.8-3 .2-.9-2.9L3.3 14.7l1-2.8-1-2.8 2.4-1.8.9-2.9 3 .2z" />

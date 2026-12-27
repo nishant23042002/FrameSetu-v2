@@ -81,6 +81,7 @@ export function CreatorDirectory({ joinHref }: { joinHref: string }) {
   const { saved, toggle: toggleSave, error } = useShortlist();
   const savedOnly = params.get("saved") === "1";
   const source = savedOnly ? creators.filter(({ slug }) => saved.includes(slug)) : creators;
+  const unlistedService = service && !servicesOf(craft).includes(service);
   const found = findCreators(filters, sort, source);
   const total = (choices: Filters) => countFor(choices, source);
   const samples = found.filter(isSample).length;
@@ -213,7 +214,7 @@ export function CreatorDirectory({ joinHref }: { joinHref: string }) {
     </>
   );
 
-  const budget = service && (
+  const budget = service && !unlistedService && (
     <div className="directory-budget">
       <p>Starting price</p>
       <Choices className="directory-wrap" options={budgetOptions} value={max} onPick={(value) => change({ max: value })} />
@@ -309,8 +310,8 @@ export function CreatorDirectory({ joinHref }: { joinHref: string }) {
         </ul>
       ) : (
         <div className="directory-empty">
-          <h2>{savedOnly && !saved.length ? "No saved creators yet" : text === "salon" ? "Salon services coming soon" : town ? `No matches in ${town}` : "No matching creators"}</h2>
-          <p>{savedOnly && !saved.length ? "Use the bookmark on a creator’s photo to save them on this device." : "Try another town or remove a filter."}</p>
+          <h2>{savedOnly && !saved.length ? "No saved creators yet" : text === "salon" ? "Salon services coming soon" : unlistedService ? `No listings for ${service} yet` : town ? `No matches in ${town}` : "No matching creators"}</h2>
+          <p>{savedOnly && !saved.length ? "Use the bookmark on a creator’s photo to save them on this device." : unlistedService ? "Explore other services in this category or clear the filters to see all creators." : "Try another town or remove a filter."}</p>
           {alternatives.length > 0 && <>
             <p>Other towns with matches. Ask about travel before booking.</p>
             <div>{alternatives.map(({ value, count }) => (

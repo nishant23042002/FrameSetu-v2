@@ -2,13 +2,17 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useTrackingPreview } from "./TrackingPreview";
 import { routes } from "../../../features/header/content";
 import { ArrowRightIcon, CheckIcon, ShieldCheckIcon } from "../../../features/header/icons";
 
-const sample = { reference: "FS-DEMO-1042", mobile: "9000000000", code: "482916" };
+import { sampleReference } from "./sample";
+
+const sample = { reference: sampleReference, mobile: "9000000000", code: "482916" };
 type Step = "details" | "code" | "complete";
 
 export function TrackEnquiry() {
+  const { open } = useTrackingPreview();
   const [step, setStep] = useState<Step>("details");
   const [reference, setReference] = useState("");
   const [mobile, setMobile] = useState("");
@@ -71,8 +75,9 @@ export function TrackEnquiry() {
         </h2>
         {step === "complete" ? (
           <>
-            <p>The sample code matched. Live tracking will open the private enquiry after mobile verification.</p>
-            <button className="track-primary" type="button" onClick={returnToDetails}>Start again <ArrowRightIcon width={18} height={18} /></button>
+            <p>The sample code matched. Open the demo enquiry to see creator replies and manage sharing.</p>
+            <button className="track-primary" type="button" onClick={open}>Open sample enquiry <ArrowRightIcon width={18} height={18} /></button>
+            <button className="track-change" type="button" onClick={returnToDetails}>Start again <ArrowRightIcon width={18} height={18} /></button>
           </>
         ) : (
           <form onSubmit={submit} method="post" autoComplete="off">

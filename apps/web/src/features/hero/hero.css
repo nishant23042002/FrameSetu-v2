@@ -59,7 +59,7 @@
     color: var(--muted);
     border: 1px solid var(--line);
     border-radius: 999px;
-    box-shadow: var(--shadow-card);
+    box-shadow: 0 4px 12px -11px rgb(10 18 36 / 0.24);
     cursor: pointer;
     text-align: left;
     font-size: 14px;
@@ -79,8 +79,8 @@
     margin-left: auto;
     flex: none;
     border-radius: 50%;
-    background: var(--btn-bg);
-    color: var(--btn-fg);
+    background: var(--golden-hour);
+    color: #16130d;
   }
 
   .hero-search-arrow svg {
@@ -317,7 +317,7 @@
   @media (hover: hover) and (pointer: fine) {
     .hero-search:hover {
       border-color: var(--field-border);
-      box-shadow: var(--shadow-lift);
+      box-shadow: 0 8px 18px -15px rgb(10 18 36 / 0.3);
     }
 
     .hero-search:hover .hero-search-arrow svg {
@@ -389,7 +389,7 @@
       background: var(--card);
       border-radius: 22px;
       border: 1px solid var(--line);
-      box-shadow: var(--shadow-card);
+      box-shadow: 0 4px 12px -11px rgb(10 18 36 / 0.24);
       padding: 0 10px 6px;
     }
 

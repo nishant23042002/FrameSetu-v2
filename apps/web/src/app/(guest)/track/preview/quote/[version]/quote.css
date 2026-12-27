@@ -1,0 +1,88 @@
+@layer components {
+  .quote-page > .request-link { margin: 0 0 22px; }
+  .quote-page h1 { font-size: clamp(36px, 5vw, 62px); }
+  .quote-page header > p:first-child { color: var(--accent-text); font-weight: 550; }
+  .quote-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+    align-items: start;
+    gap: clamp(24px, 5vw, 70px);
+    margin-top: 36px;
+  }
+
+  .quote-breakdown section + section {
+    border-top: 1px solid var(--line);
+    margin-top: 30px;
+    padding-top: 28px;
+  }
+
+  .quote-head, .quote-lines div, .quote-history a, .quote-action {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+
+  .quote-head { flex-wrap: wrap; }
+  .quote-head h2 { margin: 0; }
+  .quote-lines { margin-block: 16px; }
+  .quote-lines div { padding-block: 12px; border-bottom: 1px solid var(--line); }
+  .quote-lines dd { text-align: right; font-size: 15px; font-weight: 550; }
+  .quote-lines .quote-total { border: 0; padding-bottom: 0; }
+  .quote-total dt, .quote-total dd {
+    font-weight: 600;
+    color: var(--ink);
+    font-size: 22px;
+    letter-spacing: -.035em;
+  }
+
+  .quote-coverage { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .quote-coverage ul { padding-left: 18px; list-style: disc; }
+  .quote-coverage li { margin-top: 10px; color: var(--muted); font-size: 15px; }
+  .quote-coverage li::marker { color: var(--bracket); }
+
+  .quote-choice {
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    padding: clamp(20px, 3vw, 30px);
+    background: var(--card);
+  }
+
+  .quote-choice > strong {
+    display: block;
+    font: 600 clamp(38px, 4vw, 54px)/1.1 var(--font-display);
+    letter-spacing: -.05em;
+    margin-block: 10px;
+  }
+
+  .quote-choice p { font-size: 14px; }
+  .quote-choice p + p { margin-top: 18px; }
+  .quote-choice .request-link { font-size: 14px; margin-top: 10px; }
+  .quote-history { margin-top: 28px; }
+  .quote-history a {
+    padding: 14px 16px;
+    border-radius: 12px;
+    font-size: 15px;
+    margin-top: 6px;
+  }
+
+  .quote-history a[aria-current="page"] { background: var(--surface-2); color: var(--accent-text); }
+  @media (hover: hover) {
+    .quote-history a:hover { background: var(--surface-2); }
+  }
+
+  @media (max-width: 800px) {
+    .quote-layout { grid-template-columns: minmax(0, 1fr); margin-top: 24px; }
+    .quote-layout aside { grid-row: 1; padding: 0; border: 0; }
+    .quote-history { margin-block: 22px 8px; }
+  }
+
+  @media (max-width: 520px) {
+    .quote-coverage { grid-template-columns: 1fr; }
+    .quote-head h2 { font-size: 22px; }
+    .quote-lines dt, .quote-lines dd { font-size: 14px; }
+    .quote-lines .quote-total :is(dt, dd) { font-size: 20px; }
+    .quote-lines dd { max-width: 58%; }
+  }
+
+}

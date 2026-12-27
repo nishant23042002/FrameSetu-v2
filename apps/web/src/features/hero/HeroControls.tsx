@@ -19,6 +19,7 @@ function HeroSearch() {
       onFocus={loadPalette}
       onClick={(event) => search(false, event.currentTarget)}
     >
+      <span className="search-glow" aria-hidden="true" />
       <SearchIcon width={22} height={22} />
       <span>Search styles<span className="hero-search-detail">, services</span> or towns</span>
       <span className="hero-search-arrow"><ArrowRightIcon /></span>
@@ -229,6 +230,7 @@ export function HeroGallery({ initial, children }: { initial: Frame[]; children:
       <div className="hero-intro">
         <div className="hero-copy">{children}</div>
         <div className="hero-tools">
+          <span className="search-glow" aria-hidden="true" />
           <HeroSearch />
           <div className="hero-picker" role="group" aria-label="Explore by craft">
             {crafts.map(({ label, Icon }) => (

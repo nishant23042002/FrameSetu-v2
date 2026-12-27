@@ -9,6 +9,8 @@ export const routes = {
   creators: "/creators",
   shortlist: "/shortlist",
   track: "/track",
+  privatePreview: "/track/preview",
+  compareQuotes: "/track/preview/compare",
   enquire: "/enquire",
   confirmation: "/enquire/confirmation",
   compare: "/compare",

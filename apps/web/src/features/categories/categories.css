@@ -1,0 +1,450 @@
+@layer components {
+  .browse-categories {
+    --cat-pad: 16px;
+    container-type: inline-size;
+    max-width: 1240px;
+    margin-inline: auto;
+    padding: 0 var(--cat-pad) var(--section-gap);
+    scroll-margin-top: var(--hdr-h, 88px);
+  }
+
+  .browse-categories header {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px 20px;
+    border-top: 1px solid var(--line);
+    padding-top: var(--section-gap);
+    margin-bottom: clamp(18px, 2.5vw, 28px);
+  }
+
+  .browse-categories h2 {
+    font: 550 clamp(28px, 6.4cqi, 54px)/1.08 var(--font-display);
+    letter-spacing: -.045em;
+  }
+
+  .browse-categories em {
+    color: var(--accent-text);
+    font: italic 400 1.08em/1 var(--font-accent);
+    letter-spacing: -.02em;
+  }
+
+  .browse-categories header p {
+    flex-basis: 100%;
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1.55;
+  }
+
+  .browse-categories header a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    color: var(--accent-text);
+    font-size: 15px;
+    font-weight: 550;
+  }
+
+  /* Three tabs sharing one pill, which slides to the chosen one. */
+  .category-tabs {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(var(--tabs), minmax(0, 1fr));
+    padding: 5px;
+    margin-bottom: 18px;
+    border-radius: 20px;
+    background: var(--surface-2);
+  }
+
+  .category-pill {
+    position: absolute;
+    inset: 5px auto 5px 5px;
+    width: calc((100% - 10px) / var(--tabs));
+    border-radius: 15px;
+    background: var(--btn-bg);
+    box-shadow: var(--shadow-card);
+    translate: calc(var(--tab) * 100%) 0;
+    transition: translate .45s var(--ease-out);
+  }
+
+  .category-tabs button {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 0;
+    min-height: 58px;
+    padding: 6px 4px;
+    border-radius: 15px;
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: color .3s;
+  }
+
+  .category-tabs button[aria-pressed="true"] { color: var(--btn-fg); }
+  .category-tabs .tab-title, .category-tabs small { display: none; }
+
+  .category-deck { position: relative; }
+
+  /* Narrow screens: photo cards to swipe. */
+  .category-deck ul {
+    display: flex;
+    gap: 12px;
+    margin-inline: calc(-1 * var(--cat-pad));
+    padding: 2px var(--cat-pad);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--cat-pad);
+    scrollbar-width: none;
+  }
+
+  .category-deck ul::-webkit-scrollbar { display: none; }
+  .category-deck li { flex: 0 0 min(76cqi, 290px); scroll-snap-align: start; }
+
+  .category-deck li a {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 6px;
+    height: 100%;
+    aspect-ratio: 4 / 5;
+    padding: 18px;
+    overflow: hidden;
+    isolation: isolate;
+    border-radius: 22px;
+    background: #25262b;
+    color: #fff;
+  }
+
+  .service-photo { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
+  .service-photo img { object-fit: cover; }
+  .service-photo::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(0deg, rgb(8 9 12 / .9), rgb(8 9 12 / .5) 34%, transparent 62%);
+  }
+
+  .service-name strong, .service-price strong { display: block; }
+  .service-name strong { font: 600 19px/1.25 var(--font-display); letter-spacing: -.02em; }
+  .service-name > span {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgb(10 11 14 / .6);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .service-price { font-size: 13px; line-height: 1.45; }
+  .service-price strong { font: 600 18px/1.3 var(--font-display); letter-spacing: -.02em; }
+
+  .service-go {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: rgb(255 255 255 / .92);
+    color: #101114;
+  }
+
+  .category-frame { display: none; }
+
+  .category-track {
+    display: block;
+    height: 3px;
+    margin-top: 14px;
+    border-radius: 3px;
+    background: var(--line);
+    overflow: hidden;
+  }
+
+  .category-track i {
+    display: block;
+    width: calc(100% / var(--count));
+    height: 100%;
+    border-radius: 3px;
+    background: var(--ink);
+    translate: calc(var(--at, 0) * (var(--count) - 1) * 100%) 0;
+  }
+
+  .category-index {
+    margin-top: 16px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: var(--card);
+  }
+
+  .category-index summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 54px;
+    padding: 12px 16px;
+    cursor: pointer;
+    font-size: 15px;
+    font-weight: 600;
+    list-style: none;
+    border-radius: inherit;
+  }
+
+  .category-index summary::-webkit-details-marker { display: none; }
+  .category-listed {
+    margin-left: auto;
+    font-size: 13px;
+    font-weight: 450;
+    color: var(--muted);
+  }
+
+  .category-index summary svg {
+    flex-shrink: 0;
+    color: var(--accent-text);
+    transition: rotate .22s ease;
+  }
+
+  .category-index[open] summary svg { rotate: 180deg; }
+  .category-index ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 255px), 1fr));
+    column-gap: 20px;
+    padding: 0 16px 8px;
+  }
+
+  .category-index a {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 3px 12px;
+    min-height: 64px;
+    padding-block: 12px;
+    border-top: 1px solid var(--line);
+    font-size: 14px;
+    font-weight: 550;
+    line-height: 1.4;
+  }
+
+  .category-index small { color: var(--muted); font-size: 12px; font-weight: 450; }
+  .category-index a svg { grid-area: 1 / 2 / 3 / 3; color: var(--muted); }
+
+  @container (max-width: 350px) {
+    .category-index summary { padding-inline: 12px; gap: 6px; font-size: 14px; }
+    .category-listed { font-size: 12px; }
+  }
+
+  .category-foot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    margin-top: 18px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.6;
+    text-align: center;
+  }
+
+  .category-foot p a { text-decoration: underline; text-underline-offset: 3px; }
+  .category-all {
+    order: -1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    width: 100%;
+    min-height: 52px;
+    padding-inline: 24px;
+    border-radius: 999px;
+    background: var(--btn-bg);
+    color: var(--btn-fg);
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  @container (max-width: 420px) {
+    .category-foot .category-credit { order: 1; min-height: 3.2em; }
+  }
+
+  @container (min-width: 520px) {
+    .category-deck li { flex-basis: min(44cqi, 290px); }
+    .category-tabs button { flex-direction: row; gap: 9px; font-size: 15px; min-height: 52px; }
+    .category-tabs .tab-title { display: inline; }
+    .category-tabs .tab-short { display: none; }
+  }
+
+  /* Wide screens: one large photograph beside the list of services. */
+  @container (min-width: 820px) {
+    .category-tabs { max-width: 740px; }
+    .category-tabs small {
+      display: inline-grid;
+      place-items: center;
+      min-width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      background: color-mix(in srgb, currentColor 11%, transparent);
+      font-size: 11px;
+    }
+
+    .category-deck, .category-foot { --stage: 36%; }
+
+    .category-deck ul {
+      position: relative;
+      isolation: isolate;
+      flex-direction: column;
+      gap: 2px;
+      height: clamp(420px, 36vw, 460px);
+      margin: 0;
+      padding: 8px 8px 8px calc(var(--stage) + 26px);
+      overflow: visible;
+    }
+
+    .category-deck ul::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 0 calc(var(--stage) + 18px);
+      z-index: -1;
+      border-radius: 24px;
+      background: var(--surface-2);
+    }
+
+    /* The list items stay unpositioned so that each photograph lays itself over the stage on the left. */
+    .category-deck li { flex: 1 1 0; min-height: 0; }
+
+    .category-deck li a {
+      position: static;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      align-items: center;
+      gap: 6px 14px;
+      height: 100%;
+      aspect-ratio: auto;
+      padding: 0 16px;
+      overflow: visible;
+      isolation: auto;
+      border-radius: 18px;
+      background: transparent;
+      color: var(--ink);
+    }
+
+    /* The chosen service is set in ink, like the chosen tab. */
+    .category-deck li[data-state="on"] a { background: var(--btn-bg); color: var(--btn-fg); box-shadow: var(--shadow-lift); }
+
+    .service-photo {
+      inset: 0 auto 0 0;
+      z-index: 0;
+      width: var(--stage);
+      border-radius: 24px;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .service-photo::after { background: linear-gradient(0deg, rgb(8 9 12 / .35), transparent 30%); }
+    li[data-state="was"] .service-photo { z-index: 1; opacity: 1; }
+    li[data-state="on"] .service-photo { z-index: 2; opacity: 1; pointer-events: auto; }
+
+    .service-name strong { font-size: 18px; }
+    .service-name > span {
+      position: static;
+      display: block;
+      padding: 0;
+      margin-top: 3px;
+      background: none;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .service-price { text-align: right; color: var(--muted); font-size: 12px; }
+    .service-price strong { color: var(--ink); font-size: 17px; }
+
+    .service-go { position: static; background: transparent; color: var(--muted); }
+    li[data-state="on"] .service-go { background: var(--golden-hour); color: #16130d; rotate: 45deg; }
+    li[data-state="on"] :is(.service-name > span, .service-price) { color: color-mix(in srgb, var(--btn-fg) 72%, transparent); }
+    li[data-state="on"] .service-price strong { color: var(--btn-fg); }
+
+    .category-frame {
+      position: absolute;
+      inset: 0 auto 0 0;
+      z-index: 3;
+      display: block;
+      width: var(--stage);
+      pointer-events: none;
+      filter: drop-shadow(0 0 2px rgb(0 0 0 / .55));
+    }
+
+    .category-frame i {
+      position: absolute;
+      width: 28px;
+      height: 28px;
+      border: 0 solid var(--gh-2);
+    }
+
+    .category-frame i:nth-child(1) { top: 16px; left: 16px; border-width: 2px 0 0 2px; border-radius: 10px 0 0; --from: 10px 10px; }
+    .category-frame i:nth-child(2) { top: 16px; right: 16px; border-width: 2px 2px 0 0; border-radius: 0 10px 0 0; --from: -10px 10px; }
+    .category-frame i:nth-child(3) { right: 16px; bottom: 16px; border-width: 0 2px 2px 0; border-radius: 0 0 10px; --from: -10px -10px; }
+    .category-frame i:nth-child(4) { bottom: 16px; left: 16px; border-width: 0 0 2px 2px; border-radius: 0 0 0 10px; --from: 10px -10px; }
+
+    .category-track { display: none; }
+
+    .category-foot {
+      display: grid;
+      grid-template-columns: var(--stage) 1fr auto;
+      align-items: center;
+      gap: 18px;
+      margin-top: 14px;
+      text-align: left;
+    }
+
+    .category-all { order: 0; width: fit-content; }
+  }
+
+  @container (min-width: 960px) {
+    .category-deck, .category-foot { --stage: 42%; }
+    .category-deck li a { column-gap: 18px; }
+    .service-name strong { font-size: 20px; }
+    .service-price strong { font-size: 18px; }
+  }
+
+  @media (hover: hover) {
+    .category-index a:hover, .category-index a:hover svg,
+    .category-index summary:hover { color: var(--accent-text); }
+    .browse-categories header a:hover { text-decoration: underline; text-underline-offset: 4px; }
+    .category-tabs button[aria-pressed="false"]:hover { color: var(--accent-text); }
+    .category-all:hover { box-shadow: var(--shadow-lift); }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    @container (min-width: 820px) {
+      /* Only the words arrive; moving the list item itself would pull its photograph out of the frame. */
+      .service-name, .service-price { animation: category-words .4s var(--ease-out) calc(var(--i) * 45ms) backwards; }
+      li[data-state="on"] .service-photo img { animation: category-settle .7s var(--ease-out); }
+      li[data-fade] .service-photo { animation: category-fade .45s ease; }
+      .category-frame i { animation: category-focus .5s var(--ease-out); }
+      .category-deck li a { transition: background-color .25s, color .25s, box-shadow .25s; }
+      .service-name > span, .service-price, .service-price strong { transition: color .25s; }
+      .service-go { transition: background-color .25s, color .25s, rotate .35s var(--ease-out); }
+    }
+
+    @keyframes category-words { from { opacity: 0; translate: 0 8px; } }
+    @keyframes category-settle { from { scale: 1.07; } }
+    @keyframes category-fade { from { opacity: 0; } }
+    @keyframes category-focus { from { translate: var(--from); opacity: .4; } }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .browse-categories * { transition: none; }
+  }
+}

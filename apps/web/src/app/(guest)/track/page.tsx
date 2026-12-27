@@ -1,7 +1,4 @@
 import type { Metadata } from "next";
-import { Header } from "../../../features/header/Header";
-import { Footer } from "../../../features/footer/Footer";
-import { SearchProvider } from "../../../features/header/SearchProvider";
 import { TrackEnquiry } from "./TrackEnquiry";
 import "./track.css";
 
@@ -11,13 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function TrackPage() {
-  return (
-    <>
-      <SearchProvider>
-        <Header />
-        <TrackEnquiry />
-      </SearchProvider>
-      <Footer />
-    </>
-  );
+  return <TrackEnquiry />;
 }

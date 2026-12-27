@@ -350,7 +350,7 @@ test("creator profiles keep search context and connect photos, services and quot
   await page.goto("/creators?town=Alibag&style=Candid");
   await page.getByRole("link", { name: "View portfolio of Bharat Thakre" }).click();
   const profile = page.getByRole("main");
-  await expect(profile.getByRole("heading", { name: "Bharat Thakre" })).toBeVisible();
+  await expect(profile.getByRole("heading", { name: "Bharat Thakre", exact: true })).toBeVisible();
   await expect(profile.getByRole("combobox", { name: "Filter by style" })).toHaveValue("Candid");
   await expect(profile.locator(".portfolio-image")).toHaveCount(2);
   await profile.getByRole("button", { name: "Wedding 4" }).click();
@@ -1009,4 +1009,91 @@ test("footer opens guest tracking and the demo code reveals no private data", as
   await expect(main.getByLabel("Mobile number")).toHaveValue("");
   await expect(main.getByRole("link", { name: /Contact support/ })).toHaveAttribute("href", "/contact");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("sample enquiry isolates withdrawals and requires a new tracking preview after refresh", async ({ page, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/track/preview");
+  const main = page.getByRole("main");
+  await expect(main).not.toContainText("FS-DEMO-1042");
+  await main.getByRole("link", { name: "Track enquiry" }).click();
+  await main.getByRole("button", { name: "Use sample details" }).click();
+  await main.getByRole("button", { name: "Preview verification" }).click();
+  await main.getByLabel("Six-digit code").fill("482916");
+  await main.getByRole("button", { name: "Check demo code" }).click();
+  await main.getByRole("button", { name: "Open sample enquiry" }).click();
+  await expect(main.getByRole("article")).toHaveCount(3);
+  await main.getByRole("link", { name: "Compare quotes" }).click();
+  await expect(main.getByRole("table")).toContainText("₹36,000");
+  await expect(main.getByRole("table")).not.toContainText("₹38,000");
+  await main.getByRole("button", { name: "Differences only" }).click();
+  await expect(main.getByRole("rowheader", { name: "Travel" })).toHaveCount(0);
+  await main.getByRole("button", { name: "Mark as preferred" }).last().click();
+  await page.getByRole("dialog").getByRole("button", { name: "Confirm preference" }).click();
+  await expect(main.getByRole("status")).toContainText("Marigold Hour");
+  await main.getByRole("link", { name: "View quote" }).last().click();
+  await expect(main.getByRole("button", { name: "Remove preference" })).toBeVisible();
+  await main.getByRole("link", { name: "Compare quotes" }).click();
+  await main.getByRole("link", { name: "View quote" }).first().click();
+  await expect(main.getByRole("heading", { name: /Quote from Tamarind/ })).toBeVisible();
+  await expect(main).toContainText("₹30,000 on delivery");
+  await main.getByRole("button", { name: "Mark as preferred" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Confirm preference" }).click();
+  await main.getByRole("link", { name: /V1/ }).click();
+  await expect(main.getByRole("button", { name: "Mark as preferred" })).toHaveCount(0);
+  await expect(main).toContainText("₹28,000 on delivery");
+  await main.getByRole("link", { name: "See current quote" }).click();
+  await expect(main.getByRole("button", { name: "Remove preference" })).toBeVisible();
+  await main.getByRole("link", { name: "Back to enquiry" }).click();
+  await expect(main).toContainText("Preferred quote");
+  await main.getByText("Previous quotes").click();
+  await expect(main.getByText(/₹38,000/)).toBeVisible();
+  await main.getByRole("button", { name: "Stop sharing with Tamarind Lane Studio" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Keep sharing" }).click();
+  await expect(main.getByText(/₹38,000/)).toBeVisible();
+  await main.getByRole("button", { name: "Stop sharing with Tamarind Lane Studio" }).click();
+  await dialog.getByRole("button", { name: "Stop sharing" }).click();
+  await expect(main.getByText(/₹38,000/)).toHaveCount(0);
+  await expect(main.getByRole("status")).toContainText("2 of 3");
+  await expect(main.getByText(/ceremony start time/)).toBeVisible();
+  await page.goBack();
+  await expect(main).toContainText("Quote unavailable");
+  await main.getByRole("link", { name: "Back to enquiry" }).click();
+  await main.getByRole("link", { name: "Compare quotes" }).click();
+  await expect(main.getByRole("table")).not.toContainText("Tamarind Lane");
+  await expect(main).toContainText("Only one current quote");
+  await main.getByRole("link", { name: "Back to enquiry" }).click();
+  await main.getByRole("button", { name: "Withdraw request" }).click();
+  await dialog.getByRole("button", { name: "Withdraw request" }).click();
+  await expect(main.getByRole("status")).toHaveText("Request withdrawn.");
+  await page.reload();
+  await expect(main.getByRole("link", { name: "Track enquiry" })).toBeVisible();
+  await expect(main).not.toContainText("FS-DEMO-1042");
+});
+
+test("homepage categories link to matching creator services", async ({ page, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/#categories");
+  const section = page.getByRole("region", { name: /Browse by category/ });
+  await section.getByRole("button", { name: "Beauty & Makeup" }).click();
+  await expect(section.getByRole("link", { name: "Bridal Makeup" })).toBeVisible();
+  await section.getByRole("button", { name: "Films & Videography" }).click();
+  await expect(section.getByRole("list", { name: "Beauty & Makeup services" })).toHaveCount(0);
+  await section.getByRole("list", { name: "Films & Videography services" }).getByRole("link", { name: "Drone Videography" }).click();
+  await expect(page.locator(".creator-card h2")).toHaveText(["Long Take Films"]);
+});
+
+test("homepage service index exposes the full catalogue without broadening empty searches", async ({ page, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/#categories");
+  const section = page.getByRole("region", { name: /Browse by category/ });
+  for (const [name, count] of [["Photography", 14], ["Films & Videography", 7], ["Beauty & Makeup", 9]] as const) {
+    await section.getByRole("button", { name, exact: true }).click();
+    await section.getByText(`All ${count} services`).click();
+    await expect(section.getByRole("list", { name: `All ${name} services` }).getByRole("link")).toHaveCount(count);
+  }
+  await section.getByRole("link", { name: /Makeup Training/ }).click();
+  await expect(page.getByRole("heading", { name: "No listings for Makeup Training yet" })).toBeVisible();
+  await expect(page.locator(".creator-card")).toHaveCount(0);
 });

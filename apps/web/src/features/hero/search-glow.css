@@ -1,0 +1,113 @@
+/*
+ * The light round the home search box: a fine gold and rose line that circles it, with a faint halo. It is the
+ * pill itself on wide screens and the whole search card on phones. One speed throughout, so nothing jumps when
+ * the box is pointed at or focused; only the halo grows a little.
+ */
+@layer components {
+  /* Keeps the halo behind the box and above the page. */
+  .hero-intro {
+    isolation: isolate;
+  }
+
+  .hero-search,
+  .hero-tools {
+    position: relative;
+  }
+
+  .search-glow {
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    pointer-events: none;
+    animation: search-turn 6s linear infinite;
+  }
+
+  .search-glow::before,
+  .search-glow::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: conic-gradient(
+      from var(--search-turn),
+      transparent,
+      var(--gh-2) 9%,
+      var(--gh-3) 21%,
+      transparent 36%,
+      transparent 50%,
+      #ffb3a6 59%,
+      #ec6a82 68%,
+      #d9486c 73%,
+      transparent 86%,
+      transparent
+    );
+  }
+
+  /* The crisp edge: the gradient, masked away everywhere but a thin band. */
+  .search-glow::before {
+    padding: 1px;
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  }
+
+  /* The halo: the same light, blurred, behind the box. */
+  .search-glow::after {
+    z-index: -1;
+    filter: blur(6px);
+    opacity: 0.18;
+    transition: opacity 320ms ease;
+  }
+
+  .hero-search:focus-visible > .search-glow::after,
+  .hero-tools:focus-within > .search-glow::after {
+    opacity: 0.34;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .hero-search:hover > .search-glow::after,
+    .hero-tools:has(.hero-search:hover) > .search-glow::after {
+      opacity: 0.34;
+    }
+  }
+
+  @media (max-width: 859px) {
+    .hero-search > .search-glow {
+      display: none;
+    }
+  }
+
+  @media (min-width: 860px) {
+    .hero-tools > .search-glow {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .search-glow {
+      animation: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .search-glow {
+      display: none;
+    }
+  }
+}
+
+/* Registered so the angle can be animated. Where that is unsupported, the light simply rests in one place. */
+@property --search-turn {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 25deg;
+}
+
+@keyframes search-turn {
+  from {
+    --search-turn: 25deg;
+  }
+  to {
+    --search-turn: 385deg;
+  }
+}
