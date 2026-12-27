@@ -25,7 +25,7 @@ import {
 import { NAV_ICONS } from "./nav-icons";
 
 type Kind = "jump" | "popular" | "services" | "styles" | "places";
-type Row = { key: string; group: string; label: string; kind: Kind; iconId?: string; href?: string };
+type Row = { key: string; group: string; label: string; kind: Kind; iconId?: string; href: string };
 type JumpLink = { id: string; label: string; href: string };
 type IconComponent = ComponentType<SVGProps<SVGSVGElement>>;
 
@@ -59,8 +59,7 @@ export function SearchPalette({
   suggestions: SearchSuggestion[];
   popular: string[];
   jump: readonly JumpLink[];
-  /** The page that lists search results; null while it is not built. */
-  searchHref: string | null;
+  searchHref: string;
   onClose: () => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -68,7 +67,6 @@ export function SearchPalette({
   const listId = useId();
   const [query, setQuery] = useState(initialQuery);
   const [active, setActive] = useState(0);
-  const [note, setNote] = useState(false);
   const [sample, setSample] = useState(0);
   const [closing, setClosing] = useState(false);
   const closeTimer = useRef(0);
@@ -116,8 +114,7 @@ export function SearchPalette({
         kind: "jump",
         iconId: j.id,
       }));
-    const results = (text: string) =>
-      searchHref ? `${searchHref}?q=${encodeURIComponent(text)}` : undefined;
+    const results = (text: string) => `${searchHref}?q=${encodeURIComponent(text)}`;
     if (!q) {
       return [
         ...jumps,
@@ -132,13 +129,11 @@ export function SearchPalette({
     }
     const pick = (group: SearchSuggestion["group"], title: string): Row[] =>
       suggestions
-        .filter((s) => s.group === group && s.label.toLowerCase().includes(q))
+        .filter((s) => s.group === group && s.label.toLowerCase() !== q && s.label.toLowerCase().includes(q))
         .slice(0, 4)
         .map((s) => ({ key: `${group}-${s.label}`, group: title, label: s.label, kind: group, href: results(s.label) }));
     // What was typed comes first, so Enter searches for exactly that.
-    const typed: Row[] = searchHref
-      ? [{ key: "typed", group: copy.search, label: query.trim(), kind: "popular", href: results(query.trim()) }]
-      : [];
+    const typed: Row[] = [{ key: "typed", group: copy.search, label: query.trim(), kind: "popular", href: results(query.trim()) }];
     return [
       ...typed,
       ...jumps,
@@ -156,14 +151,8 @@ export function SearchPalette({
 
   function activate(row: Row | undefined) {
     if (!row) return;
-    if (row.href) {
-      router.push(row.href);
-      requestClose();
-    } else {
-      setQuery(row.label);
-      setActive(0);
-      setNote(true);
-    }
+    router.push(row.href);
+    requestClose();
   }
 
   function onKey(event: KeyboardEvent<HTMLInputElement>) {
@@ -215,13 +204,13 @@ export function SearchPalette({
               aria-autocomplete="list"
               aria-activedescendant={rows.length ? `${listId}-${selected}` : undefined}
               autoComplete="off"
+              maxLength={100}
               autoFocus
               placeholder={copy.searchPlaceholder}
               value={query}
               onChange={(event) => {
                 setQuery(event.target.value);
                 setActive(0);
-                setNote(false);
               }}
               onKeyDown={onKey}
             />
@@ -284,14 +273,8 @@ export function SearchPalette({
               })}
             </div>
           ))}
-          {rows.length === 0 && query.trim() ? <p className="hdr-pal-none">{copy.noMatch}</p> : null}
         </div>
 
-        {note ? (
-          <p className="hdr-pal-note" role="status">
-            {copy.soon}
-          </p>
-        ) : null}
 
         <p className="hdr-pal-keys" aria-hidden="true">
           <span>

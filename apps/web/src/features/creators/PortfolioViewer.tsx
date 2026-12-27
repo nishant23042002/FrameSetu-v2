@@ -3,18 +3,29 @@
 import Image from "next/image";
 import { useRef, useState, type RefObject } from "react";
 import { ArrowLeftIcon, ArrowRightIcon, CloseIcon } from "../header/icons";
-import type { Creator } from "./creators";
+import { describe, isSample, portfolioPhotos, type Creator } from "./creators";
+import { styleFor } from "./directory";
+import type { PortfolioItem } from "./portfolio";
 
-type Props = { ref: RefObject<HTMLDialogElement | null>; creator: Creator; /** The photograph it opens on. */ first: number };
+type Props = {
+  ref: RefObject<HTMLDialogElement | null>;
+  creator: Creator;
+  first: number;
+  items?: readonly PortfolioItem[];
+};
 
 /** One creator's photographs, full screen. */
-export function PortfolioViewer({ ref, creator, first }: Props) {
+export function PortfolioViewer({ ref, creator, first, items }: Props) {
   // Null until someone browses, so it opens on whatever the lens is showing.
   const [browsed, setBrowsed] = useState<number | null>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
-  const photos = [...creator.services.map(({ photo }) => photo), ...(creator.more ?? [])];
-  const index = browsed ?? first;
+  const photos = items ? items.map(({ photo }) => photo) : portfolioPhotos(creator);
+  // Changing collections can leave the last opened index outside the new gallery.
+  const index = Math.min(browsed ?? first, photos.length - 1);
   const current = photos[index]!;
+  const item = items?.[index];
+  const service = item ? item.collection : creator.services[index]?.name;
+  const style = item?.style ?? styleFor(current.src);
 
   function step(direction: number) {
     setBrowsed((index + direction + photos.length) % photos.length);
@@ -41,7 +52,7 @@ export function PortfolioViewer({ ref, creator, first }: Props) {
         <Image
           className="creator-full"
           src={current.src}
-          alt={current.alt}
+          alt={describe(creator, current)}
           width={current.width}
           height={current.height}
           unoptimized
@@ -61,7 +72,9 @@ export function PortfolioViewer({ ref, creator, first }: Props) {
         />
         <div className="creator-caption">
           <div aria-live="polite">
-            <strong>{creator.name}</strong>
+            <strong>{isSample(creator) ? "Sample · Stock photo" : creator.name}</strong>
+            {service && <span>{service}{style && ` · ${style}`}</span>}
+            {item?.caption && <span>{item.caption}</span>}
             <span>Photo {index + 1} of {photos.length}</span>
           </div>
           <button type="button" aria-label="Previous photo" onClick={() => step(-1)}><ArrowLeftIcon /></button>

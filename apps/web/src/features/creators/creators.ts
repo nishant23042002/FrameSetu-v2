@@ -191,7 +191,11 @@ export const creators: readonly Creator[] = [...takeTurns(members), ...takeTurns
 /** The homepage shows the first few however long the list grows. Everyone else is on /creators. */
 export const featured = creators.slice(0, 6);
 
-export const isSample = (creator: Creator) => samples.includes(creator);
+export const isSample = (creator: Creator) => samples.some(({ slug }) => slug === creator.slug);
+
+export function portfolioPhotos(creator: Creator) {
+  return [...creator.services.map(({ photo }) => photo), ...(creator.more ?? [])];
+}
 
 /** Stock photographs are described, but never credited to a sample studio. */
 export const describe = (creator: Creator, { alt }: Photo) => (isSample(creator) ? alt : `${alt}, by ${creator.name}`);

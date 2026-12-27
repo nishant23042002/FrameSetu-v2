@@ -151,7 +151,7 @@ export function Header() {
         searchIcon={<SearchIcon strokeWidth={1.5} />}
         joinHref={routes.join}
         signInHref={routes.signIn}
-        craftHref={routes.categories}
+        craftHref={routes.creators}
         craftBase={routes.craftBase}
         copy={copy}
       />

@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { creators } from "../../../../features/creators/creators";
-import "../../../../features/creators/directory.css";
+import { CreatorProfile } from "../../../../features/creators/CreatorProfile";
+import { matchingService, readChoices } from "../../../../features/creators/directory";
+import { previewCollections } from "../../../../features/creators/portfolio";
 
-type Props = { params: Promise<{ slug: string }> };
+type Props = {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
 
 export const dynamicParams = false;
 
@@ -18,18 +22,30 @@ async function findCreator({ params }: Props) {
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
-  return { title: `${(await findCreator(props)).name} | FrameSetu` };
+  const { name, craft, base, slug } = await findCreator(props);
+  return {
+    title: `${name} | FrameSetu`,
+    description: `Browse ${name}’s portfolio, services and estimated prices. ${craft} based in ${base}.`,
+    alternates: { canonical: `/creators/${slug}` },
+  };
 }
 
-// Holds the address until the portfolio page is designed.
 export default async function CreatorPage(props: Props) {
-  const { name, craft, base } = await findCreator(props);
+  const creator = await findCreator(props);
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(await props.searchParams)) {
+    if (typeof value === "string") query.set(key, value);
+  }
+  const { filters } = readChoices(query);
+  const service = filters.service || filters.text ? matchingService(creator, filters) : undefined;
   return (
-    <main className="creator-soon">
-      <h1>{name}</h1>
-      <p>{craft} in {base}</p>
-      <p>Portfolio coming soon.</p>
-      <Link href="/creators">Back to all creators</Link>
-    </main>
+    <CreatorProfile
+      key={creator.slug}
+      creator={creator}
+      collections={previewCollections(creator)}
+      initialService={service?.name}
+      initialStyle={filters.style}
+      backHref={query.size ? `/creators?${query}` : "/creators"}
+    />
   );
 }

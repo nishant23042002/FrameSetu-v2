@@ -35,7 +35,7 @@ type Props = {
   joinHref: string | null;
   /** Where "Sign in" points (it opens the modal); null when sign-in is not offered. */
   signInHref: string | null;
-  /** Where the phone menu's craft tiles go (the Categories section), or null to leave them out. */
+  /** Where the phone menu's craft tiles go, or null to leave them out. */
   craftHref: string | null;
   /** The creator list's and the category pages' addresses, when the browsing pages exist. */
   craftBase: string | null;

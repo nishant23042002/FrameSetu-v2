@@ -161,7 +161,7 @@ export function MenuSheet({
               <ul>
                 {crafts.map(({ key, slug, label, Icon }) => (
                   <li key={key}>
-                    <Link href={craftBase ? `${craftBase}/${slug}` : craftHref} prefetch={false} className="hdr-craft" onClick={onNavigate}>
+                    <Link href={craftBase ? `${craftBase}/${slug}` : `${craftHref}?q=${encodeURIComponent(label)}`} prefetch={false} className="hdr-craft" onClick={onNavigate}>
                       <Icon width={22} height={22} strokeWidth={1.4} aria-hidden="true" />
                       <span>{label}</span>
                     </Link>

@@ -86,6 +86,7 @@ test("header: search, Discover panel, menu and theme switch work from the keyboa
   await search.click();
   const palette = page.getByRole("dialog", { name: "Search FRAMESETU" });
   await expect(palette).toBeVisible();
+  await expect(palette.getByRole("option", { name: "Creators", exact: true })).toBeVisible();
   await palette.getByRole("combobox").fill("alib");
   await expect(palette.getByRole("option", { name: "Alibag", exact: true })).toBeVisible();
   await page.keyboard.press("Escape");
@@ -100,6 +101,7 @@ test("header: search, Discover panel, menu and theme switch work from the keyboa
     await expect(page.getByRole("button", { name: "Wedding in Alibag", exact: true })).toBeFocused();
     const frames = page.locator("[data-mega] .hdr-frame");
     await expect(frames).toHaveCount(4);
+    await expect(page.locator("[data-mega]").getByRole("link", { name: "Creators", exact: true })).toHaveAttribute("href", "/creators");
     await frames.first().focus();
     await page.keyboard.press("ArrowDown");
     await expect(frames.filter({ hasText: "Styles" })).toBeFocused();
@@ -117,6 +119,7 @@ test("header: search, Discover panel, menu and theme switch work from the keyboa
   const close = page.getByRole("button", { name: "Close menu" });
   await expect(close).toHaveAttribute("aria-expanded", "true");
   const sheet = page.locator("#hdr-sheet");
+  await expect(sheet.getByRole("link", { name: "Creators", exact: true })).toHaveAttribute("href", "/creators");
   await expect(sheet.getByRole("button", { name: /Search/ })).toHaveCount(0);
   await expect(sheet.getByRole("navigation").getByRole("link").first()).toBeFocused();
   const photos = page.locator("#hdr-sheet .hdr-frame img");
@@ -238,6 +241,50 @@ test("the creator lens changes service and creator, opens the portfolio and prev
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
+test("legacy Discover links redirect to creators with search and filters intact", async ({ page }) => {
+  await page.goto("/discover?q=Wedding+Photography&town=Alibag&max=22000&sort=price");
+  const url = new URL(page.url());
+  expect(url.pathname).toBe("/creators");
+  expect(Object.fromEntries(url.searchParams)).toEqual({
+    q: "Wedding Photography", town: "Alibag", max: "22000", sort: "price",
+  });
+  await expect(page.locator(".creator-card h2")).toHaveText(["Tamarind Lane Studio", "Blue Jetty Pictures"]);
+});
+
+test("homepage search opens creators with shareable filters and a device shortlist", async ({ page, isMobile }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Search styles, services or towns" }).click();
+  const search = page.getByRole("combobox");
+  await search.fill("Bridal Makeup in Alibag");
+  await search.press("Enter");
+  await expect(page).toHaveURL(/\/creators\?q=/);
+  const main = page.getByRole("main");
+  const names = main.locator(".creator-card h2");
+  await expect(names).toHaveText(["Vermilion Room", "Kesar & Kohl"]);
+  const save = main.getByRole("button", { name: "Save Kesar & Kohl" });
+  await save.click();
+  await page.reload();
+  await expect(save).toHaveAttribute("aria-pressed", "true");
+  await main.getByRole("button", { name: "Saved (1)" }).click();
+  await expect(names).toHaveText(["Kesar & Kohl"]);
+  await save.click();
+  await expect(main.getByText("No saved creators yet")).toBeVisible();
+  await main.getByRole("button", { name: "Browse all creators" }).click();
+  await expect(names).toHaveCount(2);
+  if (isMobile) await main.getByRole("button", { name: /^Filter/ }).click();
+  await main.getByRole("button", { name: "Up to ₹10,000", exact: true }).click();
+  if (isMobile) await page.getByRole("button", { name: "Show 0 creators" }).click();
+  await expect(main.getByText("No matches in Alibag")).toBeVisible();
+  await expect(page).toHaveURL(/town=Alibag/);
+  await main.getByRole("button", { name: "Roha (1)", exact: true }).click();
+  await expect(names).toHaveText(["Window Light Beauty"]);
+  await page.reload();
+  await expect(names).toHaveText(["Window Light Beauty"]);
+  await main.getByRole("button", { name: "Clear all" }).click();
+  await expect(names).toHaveCount(10);
+});
+
 test("all creators: choices filter the gallery, and every card leads to that creator's portfolio", async ({ page, isMobile }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
@@ -269,7 +316,7 @@ test("all creators: choices filter the gallery, and every card leads to that cre
   // Travelling creators count for a town, and the ones who live there come first.
   await choose("Where", /^Alibag/);
   await choose("Service", /^Wedding Photography/);
-  await expect(status).toHaveText("3 creators can come to Alibag, those based there first");
+  await expect(status).toHaveText(isMobile ? "3 creators serving Alibag" : "3 creators can come to Alibag, those based there first");
   await expect(names).toHaveText(["Tamarind Lane Studio", "Bharat Thakre", "Blue Jetty Pictures"]);
   await choose("Sort by", /^Lowest price/);
   await expect(names).toHaveText(["Tamarind Lane Studio", "Blue Jetty Pictures", "Bharat Thakre"]);
@@ -283,7 +330,8 @@ test("all creators: choices filter the gallery, and every card leads to that cre
 
   await jetty.getByRole("link", { name: "View portfolio of Blue Jetty Pictures" }).click();
   await expect(page.getByRole("heading", { name: "Blue Jetty Pictures" })).toBeVisible();
-  await expect(page.getByText("Portfolio coming soon.")).toBeVisible();
+  await expect(page.getByText("Sample · Stock photos")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Wedding 1", exact: true })).toHaveAttribute("aria-pressed", "true");
   await page.goBack();
   await expect(names).toHaveCount(3);
 
@@ -297,6 +345,42 @@ test("all creators: choices filter the gallery, and every card leads to that cre
   await main.getByRole("button", { name: "Everyone" }).click();
   await expect(status).toHaveText("10 creators in Raigad and nearby");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("creator profiles keep search context and connect photos, services and quotes", async ({ page, isMobile }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/creators?town=Alibag&style=Candid");
+  await page.getByRole("link", { name: "View portfolio of Bharat Thakre" }).click();
+  const profile = page.getByRole("main");
+  await expect(profile.getByRole("heading", { name: "Bharat Thakre" })).toBeVisible();
+  await expect(profile.getByRole("combobox", { name: "Filter by style" })).toHaveValue("Candid");
+  await expect(profile.locator(".portfolio-image")).toHaveCount(2);
+  await profile.getByRole("button", { name: "Wedding 4" }).click();
+  await expect(profile.locator(".portfolio-image")).toHaveCount(4);
+  const photo = profile.getByRole("button", { name: /^Open photo 3,/ });
+  await photo.click();
+  const viewer = page.getByRole("dialog", { name: "Bharat Thakre’s portfolio" });
+  await expect(viewer).toContainText("Photo 3 of 4");
+  await page.keyboard.press("ArrowRight");
+  await expect(viewer).toContainText("Photo 4 of 4");
+  await page.keyboard.press("Escape");
+  await expect(photo).toBeFocused();
+  await profile.getByRole("button", { name: "Portrait 2" }).click();
+  await expect(profile.locator(".portfolio-image")).toHaveCount(2);
+  await profile.getByRole("button", { name: "Enquire" }).click();
+  const quote = page.getByRole("dialog", { name: "Ask for a quote" });
+  await expect(quote.getByRole("combobox")).toHaveValue("Portrait Photography");
+  await expect(quote).toContainText("Portrait Photography");
+  await expect(quote).toContainText("₹3,500–₹9,000 per session");
+  await quote.getByRole("button", { name: "Back to profile" }).click();
+  await profile.getByRole("button", { name: "Save Bharat Thakre" }).click();
+  await page.reload();
+  await expect(profile.getByRole("button", { name: "Save Bharat Thakre" })).toHaveAttribute("aria-pressed", "true");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await profile.getByRole("link", { name: "Back to results" }).click();
+  await expect(page).toHaveURL(/\/creators\?town=Alibag&style=Candid$/);
+  await expect(page.locator(".creator-card")).toHaveCount(2);
 });
 
 test("the creator lens closes over the old photo, turns by its ring and swipes to the next creator", async ({ page, isMobile }) => {
@@ -435,6 +519,94 @@ test("Locations previews an unlisted town without sending a request", async ({ p
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
+test("Trust links open the enquiry guide and visitors can explore verification", async ({ page, isMobile }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const footer = page.getByRole("navigation", { name: "Footer" });
+  if (isMobile) await footer.getByRole("button", { name: "FrameSetu", exact: true }).tap();
+  await footer.getByRole("link", { name: "Trust", exact: true }).click();
+  await expect(page).toHaveURL(/#trust$/);
+  const guide = page.getByRole("region", { name: "Before you enquire" });
+  await expect(guide.getByText("No account needed")).toBeInViewport();
+  await expect(guide.locator("details[open]")).toHaveCount(1);
+  for (const title of ["Prices are estimates", "Reviews follow real work", "What Verified means"]) {
+    const summary = guide.getByText(title, { exact: true });
+    if (isMobile) await summary.tap();
+    else await summary.press("Enter");
+    await expect(guide.locator("details[open] > summary")).toHaveText(title);
+  }
+  await guide.getByText("How verification works", { exact: true }).click();
+  await expect(guide.getByText(/two independent approvals/)).toBeVisible();
+  await expect(guide.getByText(/doesn’t guarantee/)).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    await page.evaluate(() => innerWidth),
+  );
+});
+
+test("creator invitation shows the offer and opens a preview without registering", async ({ page, isMobile }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/#join");
+  const invitation = page.getByRole("region", { name: /Your work deserves/ });
+  await expect(invitation.getByText(/One free month/)).toContainText("₹999/month");
+  await expect(invitation.getByText(/automatic debits/)).toBeVisible();
+  const join = invitation.getByRole("button", { name: "Join as a Creator" });
+  await join.scrollIntoViewIfNeeded();
+  if (isMobile) await join.tap();
+  else await join.press("Enter");
+  const preview = page.getByRole("dialog", { name: "Join as a Creator" });
+  await expect(preview.getByText(/Applications are still in preview/)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(preview).toBeHidden();
+  await expect(join).toBeFocused();
+  await join.click();
+  await preview.getByRole("link", { name: "Explore creator profiles" }).click();
+  await expect(page).toHaveURL(/\/creators$/);
+});
+
+test("Our Story opens from navigation, search and footer and changes the vision photograph", async ({ page, isMobile }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  if (isMobile) await page.setViewportSize({ width: 320, height: 660 });
+  await page.goto("/");
+  const header = page.getByRole("banner");
+  if (isMobile) await header.getByRole("button", { name: "Menu", exact: true }).tap();
+  await header.getByRole("link", { name: "Our Story", exact: true }).click();
+  await expect(page).toHaveURL(/\/our-story$/);
+  const story = page.getByRole("main");
+  await expect(story.getByRole("heading", { name: "Our Story" })).toBeVisible();
+  const founders = story.getByRole("region", { name: "The Founders" });
+  await expect(founders.getByRole("article")).toHaveCount(3);
+  await expect(founders.getByRole("article", { name: "Nishant Sapkal" })).toContainText("Co-Founder & CTO");
+  await expect(founders.getByRole("article", { name: "Nishant Sapkal" }).locator("img")).toHaveCount(0);
+  for (const name of ["Bharat Thakre", "Vijay More"]) {
+    const founder = founders.getByRole("article", { name });
+    await expect(founder.getByRole("heading", { name })).toBeVisible();
+    await expect(founder.locator("p")).toBeVisible();
+    await expect.poll(() => founder.locator("img").evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  }
+  await expect(story.getByRole("heading", { name: "Our Vision" })).toBeVisible();
+  const gallery = story.getByRole("group", { name: "Our vision" });
+  for (const [title, credit] of [["Connect", "Alexander Mass"], ["Create", "Bharat Thakre"], ["Discover", "Jay Satve"]]) {
+    const button = gallery.getByRole("button", { name: new RegExp(`^${title}`) });
+    if (isMobile) await button.tap();
+    else await button.press("Enter");
+    await expect(button).toHaveAttribute("aria-pressed", "true");
+    await expect(story.getByRole("link", { name: `Photo by ${credit}` })).toBeVisible();
+  }
+  await expect(story.getByRole("link", { name: "Discover creators" })).toHaveAttribute("href", "/creators");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.goto("/creators");
+  await header.getByRole("button", { name: "Search", exact: true }).click();
+  await page.getByRole("option", { name: "Our Story", exact: true }).click();
+  await expect(page).toHaveURL(/\/our-story$/);
+  await page.goto("/");
+  const footer = page.getByRole("navigation", { name: "Footer" });
+  if (isMobile) await footer.getByRole("button", { name: "FrameSetu", exact: true }).tap();
+  await footer.getByRole("link", { name: "Our Story", exact: true }).click();
+  await expect(page).toHaveURL(/\/our-story$/);
+  await expect(story.getByRole("heading", { name: "Our Story" })).toBeVisible();
+});
+
 test("footer: preview notice and Instagram link", async ({ page, isMobile }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
@@ -464,7 +636,7 @@ test("footer: preview notice and Instagram link", async ({ page, isMobile }) => 
   const saved = footer.getByRole("link", { name: "Saved creators" });
   if (isMobile) {
     await expect(footer.getByRole("button", { name: "Explore" })).toHaveAttribute("aria-expanded", "true");
-    await expect(footer.getByRole("link", { name: "Categories" })).toBeVisible();
+    await expect(footer.getByRole("link", { name: "All creators" })).toBeVisible();
     await expect(saved).toBeHidden();
     await footer.getByRole("button", { name: "For customers" }).tap();
     await expect(saved).toBeVisible();

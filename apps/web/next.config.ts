@@ -11,6 +11,9 @@ const config: NextConfig = {
   poweredByHeader: false,
   transpilePackages: ["@framesetu/ui", "@framesetu/contracts", "@framesetu/operations-contracts"],
   devIndicators: false,
+  async redirects() {
+    return [{ source: "/discover", destination: "/creators", permanent: true }];
+  },
   async headers() {
     return [{
       source: "/:path*",

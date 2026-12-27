@@ -1,7 +1,8 @@
 import { execFileSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
 import { creators, featured, isSample } from "./creators";
-import { countFor, findCreators, readChoices } from "./directory";
+import { countFor, findCreators, matchingService, parseSearch, readChoices } from "./directory";
+import { portfolioOverview, previewCollections } from "./portfolio";
 
 const names = (list: readonly { name: string }[]) => list.map(({ name }) => name);
 
@@ -15,8 +16,17 @@ describe("creator directory", () => {
 
   it("only shows photographs that are in the repository", () => {
     const kept = new Set(execFileSync("git", ["ls-files", "apps/web/public/media"], { encoding: "utf8" }).split("\n"));
-    const used = creators.flatMap(({ services, more = [] }) => [...services.map(({ photo }) => photo), ...more]);
+    const used = creators.flatMap((creator) => portfolioOverview(previewCollections(creator)).map(({ photo }) => photo));
     expect(used.map(({ src }) => src).filter((src) => !kept.has(`apps/web/public${src}`))).toEqual([]);
+  });
+
+  it("uses the supplied collection order and drops removed portfolio items", () => {
+    const [portrait, event, ...other] = previewCollections(creators.find(({ slug }) => slug === "jay-satve")!);
+    const added = { id: "studio", label: "Studio", items: [portrait!.items[1]!] };
+    const updated = [added, event!, { ...portrait!, items: [] }, ...other];
+    const items = portfolioOverview(updated);
+    expect(items.slice(0, 3)).toEqual([added.items[0], event!.items[0], other[0]!.items[0]]);
+    expect(items).not.toContain(portrait!.items[0]);
   });
 
   it("counts creators who travel to a town, and lists those who live there first", () => {
@@ -35,5 +45,22 @@ describe("creator directory", () => {
   it("ignores choices that are not on offer", () => {
     expect(readChoices(new URLSearchParams("craft=Plumber&town=Atlantis&service=Bridal+Makeup&sort=x")))
       .toEqual({ filters: { craft: undefined, town: undefined, service: "Bridal Makeup" }, sort: "mixed" });
+  });
+
+  it("matches a search against the actual service and town, including travel", () => {
+    const filters = parseSearch("Wedding in Alibaug");
+    const results = findCreators(filters, "mixed");
+    expect(names(results)).toEqual(["Tamarind Lane Studio", "Bharat Thakre", "Monsoon Reel", "Blue Jetty Pictures"]);
+    expect(matchingService(results[2]!, filters)?.name).toBe("Wedding Films");
+    expect(names(findCreators(parseSearch("Bridal makeup in Alibag"), "mixed"))).toEqual(["Vermilion Room", "Kesar & Kohl"]);
+    expect(countFor(parseSearch("Wedding in Atlantis"))).toBe(0);
+  });
+
+  it("applies the style and budget to the matching service only", () => {
+    const filters = parseSearch("Candid in Alibag");
+    expect(names(findCreators(filters, "mixed"))).toEqual(["Bharat Thakre", "Jay Satve"]);
+    expect(countFor({ ...filters, service: "Wedding Photography" })).toBe(0);
+    expect(countFor({ service: "Wedding Photography", max: "20000" })).toBe(2);
+    expect(readChoices(new URLSearchParams("max=20000")).filters.max).toBeUndefined();
   });
 });

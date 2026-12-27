@@ -3,17 +3,19 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { ArrowRightIcon, ChevronDownIcon, CloseIcon } from "../header/icons";
+import { ArrowRightIcon, BookmarkIcon, ChevronDownIcon, CloseIcon, SearchIcon } from "../header/icons";
+import { useSearch } from "../header/SearchProvider";
 import { CreatorCard } from "./CreatorCard";
-import { crafts, isSample, type Craft } from "./creators";
-import { countFor, craftNames, findCreators, readChoices, servicesOf, towns, type Filters, type Sort } from "./directory";
+import { crafts, creators, isSample, type Craft } from "./creators";
+import { countFor, craftNames, findCreators, matchingService, readChoices, servicesOf, styles, towns, type Filters, type Sort } from "./directory";
+import { useShortlist } from "./useShortlist";
 import { calm } from "./LensPrice";
 import "./creators.css";
 import "./directory.css";
 
 const plural = { Photographer: "photographers", Filmmaker: "filmmakers", "Makeup artist": "makeup artists" } as const;
 
-type MenuName = "town" | "service" | "sort";
+type MenuName = "town" | "service" | "style" | "sort";
 
 type Option = { value: string | undefined; label: string; count?: number; off?: boolean };
 
@@ -31,7 +33,7 @@ function Choices({ options, value, onPick, className }: {
           key={option.label}
           type="button"
           aria-pressed={option.value === value}
-          disabled={option.off || option.count === 0}
+          disabled={option.off || (option.value !== undefined && option.count === 0)}
           onClick={() => onPick(option.value)}
         >
           {option.label}
@@ -69,8 +71,13 @@ function Menu({ name, label, value, open, onToggle, children }: {
 export function CreatorDirectory({ joinHref }: { joinHref: string }) {
   const params = useSearchParams();
   const { filters, sort } = readChoices(params);
-  const { craft, town, service } = filters;
-  const found = findCreators(filters, sort);
+  const { craft, town, service, style, max, text } = filters;
+  const search = useSearch();
+  const { saved, toggle: toggleSave, error } = useShortlist();
+  const savedOnly = params.get("saved") === "1";
+  const source = savedOnly ? creators.filter(({ slug }) => saved.includes(slug)) : creators;
+  const found = findCreators(filters, sort, source);
+  const total = (choices: Filters) => countFor(choices, source);
   const samples = found.filter(isSample).length;
   const order = found.map(({ slug }) => slug).join();
   const [menu, setMenu] = useState<MenuName | null>(null);
@@ -82,9 +89,14 @@ export function CreatorDirectory({ joinHref }: { joinHref: string }) {
   function change(next: Record<string, string | undefined>) {
     places.current = new Map([...list.current?.children ?? []].flatMap((card) =>
       card instanceof HTMLElement && card.dataset.slug ? [[card.dataset.slug, card.getBoundingClientRect()]] : []));
-    const address = new URLSearchParams(params);
-    address.delete("open");
-    for (const [name, value] of Object.entries(next)) {
+    const address = new URLSearchParams();
+    const values = { ...filters, sort: sort === "mixed" ? undefined : sort, saved: savedOnly ? "1" : undefined, ...next };
+    if (!values.service) {
+      values.max = undefined;
+      if (values.sort === "price") values.sort = undefined;
+    }
+    if (values.town && !towns.includes(values.town)) address.set("unlisted", "1");
+    for (const [name, value] of Object.entries(values)) {
       if (value) address.set(name, value);
       else address.delete(name);
     }
@@ -133,21 +145,31 @@ export function CreatorDirectory({ joinHref }: { joinHref: string }) {
   const pickCraft = (value: string | undefined) => {
     const next = value as Craft | undefined;
     // A service that this craft does not offer goes, instead of leaving an empty page.
-    change({ craft: next, service: service && countFor({ craft: next, town, service }) ? service : undefined });
+    change({ craft: next, service: service && servicesOf(next).includes(service) ? service : undefined });
   };
-  const clear = () => change({ craft: undefined, town: undefined, service: undefined, sort: undefined });
+  const clear = () => change({ craft: undefined, town: undefined, service: undefined, style: undefined, text: undefined, sort: undefined });
 
   const craftOptions: Option[] = [
     { value: undefined, label: "Everyone" },
     ...craftNames.map((name) => ({ value: name, label: crafts[name] })),
   ];
   const townOptions: Option[] = [
-    { value: undefined, label: "Any town", count: countFor({ ...filters, town: undefined }) },
-    ...towns.map((name) => ({ value: name, label: name, count: countFor({ ...filters, town: name }) })),
+    { value: undefined, label: "Any town", count: total({ ...filters, town: undefined }) },
+    ...towns.map((name) => ({ value: name, label: name, count: total({ ...filters, town: name }) })),
+  ];
+  const styleOptions: Option[] = [
+    { value: undefined, label: "Any style" },
+    ...styles.map((name) => ({ value: name, label: name, count: total({ ...filters, style: name }) })),
+  ];
+  const budgetOptions: Option[] = [
+    { value: undefined, label: "Any budget" },
+    ...[5000, 10000, 20000, 30000, 50000].map((amount) => ({
+      value: String(amount), label: `Up to ₹${amount.toLocaleString("en-IN")}`,
+    })),
   ];
   const serviceGroups = craftNames.filter((name) => !craft || name === craft).map((name) => ({
     title: crafts[name],
-    options: servicesOf(name).map((item) => ({ value: item, label: item, count: countFor({ ...filters, service: item }) })),
+    options: servicesOf(name).map((item) => ({ value: item, label: item, count: total({ ...filters, text: undefined, max: undefined, service: item }) })),
   }));
   const usual = town ? "Locals first" : "Mixed crafts";
   const sortOptions: Option[] = [
@@ -166,8 +188,8 @@ export function CreatorDirectory({ joinHref }: { joinHref: string }) {
     : `${count} in Raigad and nearby`;
 
   const toggle = (name: MenuName) => () => setMenu(menu === name ? null : name);
-  const pick = (name: "town" | "service" | "sort") => (value: string | undefined) => {
-    change({ [name]: value });
+  const pick = (name: MenuName) => (value: string | undefined) => {
+    change(name === "service" ? { service: value, max: undefined, text: undefined } : { [name]: value });
     setMenu(null);
     document.querySelector<HTMLElement>(`.directory-menu[data-menu="${name}"] > button`)?.focus();
   };
@@ -185,12 +207,32 @@ export function CreatorDirectory({ joinHref }: { joinHref: string }) {
     </>
   );
 
+  const budget = service && (
+    <div className="directory-budget">
+      <p>Starting price</p>
+      <Choices className="directory-wrap" options={budgetOptions} value={max} onPick={(value) => change({ max: value })} />
+    </div>
+  );
+  const query = params.get("q")?.trim().slice(0, 100) || [style, text, service ?? (craft && crafts[craft]), town].filter(Boolean).join(" ");
+  const alternatives = town && !number ? townOptions.filter((option) => option.value && option.count).slice(0, 4) : [];
+
   return (
     <main className="directory">
       <header className="directory-head">
-        <h1>Find your <em>creator</em></h1>
-        <p>Choose the work you like, then open that creator’s portfolio.</p>
+        <h1>Discover <em>creators</em></h1>
+        <div className="directory-actions">
+          <button type="button" className="directory-search" aria-haspopup="dialog"
+            onClick={(event) => search(false, event.currentTarget, query)}>
+            <SearchIcon /><span>{query || "Search styles, services or towns"}</span>
+            <ArrowRightIcon width={18} height={18} />
+          </button>
+          <button type="button" className="directory-saved" aria-pressed={savedOnly} title="Saved on this device"
+            onClick={() => change({ saved: savedOnly ? undefined : "1" })}>
+            <BookmarkIcon width={18} height={18} /> Saved{saved.length > 0 && ` (${saved.length})`}
+          </button>
+        </div>
       </header>
+      {error && <p role="alert">Saved creators are unavailable. Allow browser storage to save profiles on this device.</p>}
 
       <div className="directory-bar" role="group" aria-label="Choose who to show">
         <Choices className="directory-crafts" options={craftOptions} value={craft} onPick={pickCraft} />
@@ -200,8 +242,10 @@ export function CreatorDirectory({ joinHref }: { joinHref: string }) {
         <Menu name="service" label="Service" value={service ?? "Any service"} open={menu === "service"} onToggle={toggle("service")}>
           {services(pick("service"))}
         </Menu>
+        <Menu name="style" label="Style" value={style ?? "Any style"} open={menu === "style"} onToggle={toggle("style")}>
+          <Choices className="directory-list" options={styleOptions} value={style} onPick={pick("style")} />
+        </Menu>
         <span className="directory-space" />
-        {chosen.length > 0 && <button type="button" className="directory-clear" onClick={clear}>Clear</button>}
         <Menu name="sort" label="Sort by" value={sortValue[sort]} open={menu === "sort"} onToggle={toggle("sort")}>
           <Choices className="directory-list" options={sortOptions} value={sort === "mixed" ? undefined : sort} onPick={pick("sort")} />
         </Menu>
@@ -210,7 +254,7 @@ export function CreatorDirectory({ joinHref }: { joinHref: string }) {
       <div className="directory-tools">
         <Choices className="directory-chips" options={craftOptions} value={craft} onPick={pickCraft} />
         <div>
-          <p className="directory-count" role="status">{status}</p>
+          <p className="directory-count" role="status">{number > 0 && town ? `${count} serving ${town}` : status}</p>
           <button type="button" className="directory-filter" aria-haspopup="dialog" onClick={() => sheet.current?.showModal()}>
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
               <path d="M4 7h16M7 12h10M10 17h4" />
@@ -219,15 +263,31 @@ export function CreatorDirectory({ joinHref }: { joinHref: string }) {
           </button>
         </div>
       </div>
-      <p className="directory-count directory-count-wide" role="status">{status}</p>
+      <div className="directory-summary">
+        <p className="directory-count directory-count-wide" role="status">{status}</p>
+        {budget}
+      </div>
+      {chosen.length > 0 && (
+        <div className="directory-active" aria-label="Active filters" role="group">
+          {chosen.map(([name, value]) => (
+            <button key={name} type="button" onClick={() => change({ [name]: undefined })}>
+              {name === "max" ? `Up to ₹${Number(value).toLocaleString("en-IN")}` : name === "craft" ? crafts[craft!] : value}
+              <CloseIcon width={14} height={14} />
+            </button>
+          ))}
+          <button type="button" onClick={clear}>Clear all</button>
+        </div>
+      )}
 
       {number > 0 ? (
         <ul className="directory-grid" ref={list}>
           {found.map((creator, index) => (
-            <CreatorCard key={creator.slug} creator={creator} town={town} service={service} early={index < 4} />
+            <CreatorCard key={creator.slug} creator={creator} town={town} query={params.toString()}
+              service={matchingService(creator, filters)?.name} early={index < 4}
+              saved={saved.includes(creator.slug)} onSave={() => toggleSave(creator.slug)} />
           ))}
           {/* Takes whatever is left of the last row, at each number of columns. */}
-          <li
+          {!savedOnly && !chosen.length && <li
             className="directory-join"
             data-full={number % 4 === 0}
             style={{ "--span2": 2 - (number % 2), "--span3": 3 - (number % 3), "--span4": 4 - (number % 4) } as CSSProperties}
@@ -235,22 +295,30 @@ export function CreatorDirectory({ joinHref }: { joinHref: string }) {
             <p>Do you photograph, film or do makeup in Raigad?</p>
             <span>Show your work to people looking for a creator nearby.</span>
             <Link href={joinHref} prefetch={false}>Join as a Creator<ArrowRightIcon width={16} height={16} /></Link>
-          </li>
+          </li>}
         </ul>
       ) : (
         <div className="directory-empty">
-          <h2>No one matches all of that yet</h2>
-          <p>Loosen one choice to see who comes closest.</p>
+          <h2>{savedOnly && !saved.length ? "No saved creators yet" : text === "salon" ? "Salon services coming soon" : town ? `No matches in ${town}` : "No matching creators"}</h2>
+          <p>{savedOnly && !saved.length ? "Use the bookmark on a creator’s photo to save them on this device." : "Try another town or remove a filter."}</p>
+          {alternatives.length > 0 && <>
+            <p>Other towns with matches. Ask about travel before booking.</p>
+            <div>{alternatives.map(({ value, count }) => (
+              <button key={value} type="button" onClick={() => change({ town: value })}>{value} ({count})</button>
+            ))}</div>
+          </>}
           <div>
             {chosen.map(([name, value]) => {
-              const without = countFor({ ...filters, [name]: undefined } as Filters);
+              const without = total({ ...filters, [name]: undefined } as Filters);
               return without > 0 && (
                 <button key={name} type="button" onClick={() => change({ [name]: undefined })}>
                   Without {name === "craft" ? plural[craft!] : value} ({without})
                 </button>
               );
             })}
-            <button type="button" onClick={clear}>Show everyone</button>
+            <button type="button" onClick={savedOnly ? () => change({ saved: undefined }) : clear}>
+              {savedOnly ? "Browse all creators" : "Show everyone"}
+            </button>
           </div>
         </div>
       )}
@@ -276,7 +344,10 @@ export function CreatorDirectory({ joinHref }: { joinHref: string }) {
           <h3>Where is it?</h3>
           <Choices className="directory-wrap" options={townOptions} value={town} onPick={(value) => change({ town: value })} />
           <h3>Which service?</h3>
-          {services((value) => change({ service: value }))}
+          {services((value) => change({ service: value, max: undefined, text: undefined }))}
+          <h3>Style</h3>
+          <Choices className="directory-wrap" options={styleOptions} value={style} onPick={(value) => change({ style: value })} />
+          {budget}
           <h3>Order</h3>
           <Choices className="directory-wrap" options={sortOptions} value={sort === "mixed" ? undefined : sort} onPick={(value) => change({ sort: value })} />
           {!service && <p>Choose a service to sort by price.</p>}

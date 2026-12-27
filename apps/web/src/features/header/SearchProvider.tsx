@@ -43,7 +43,7 @@ export function SearchProvider({ children }: { children: ReactNode }) {
             suggestions={suggestions}
             popular={popular}
             jump={links}
-            searchHref={routes.search}
+            searchHref={routes.creators}
             onClose={close}
           />
         </Suspense>

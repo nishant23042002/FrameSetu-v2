@@ -33,13 +33,131 @@
     letter-spacing: -0.01em;
   }
 
-  /* Phones go straight to the choices, so the first creator fits on the screen. */
-  .directory-head p {
-    display: none;
-    margin-top: 8px;
+  .directory-head,
+  .directory-actions,
+  .directory-search,
+  .directory-saved {
+    display: flex;
+    align-items: center;
+  }
+
+  .directory-head {
+    justify-content: space-between;
+    gap: 20px;
+  }
+
+  .directory-actions {
+    gap: 10px;
+    width: min(100%, 550px);
+  }
+
+  .directory-search,
+  .directory-saved {
+    gap: 10px;
+    min-height: 50px;
+    padding-inline: 18px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .directory-search {
+    flex: 1;
+    min-width: 0;
+    text-align: left;
     color: var(--muted);
-    font-size: clamp(14px, 1.3vw, 17px);
-    line-height: 1.5;
+    box-shadow: var(--shadow-card);
+  }
+
+  .directory-search span {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .directory-actions svg {
+    flex: none;
+  }
+
+  .directory-saved[aria-pressed="true"] {
+    background: var(--btn-bg);
+    color: var(--btn-fg);
+  }
+
+  .directory-saved[aria-pressed="true"] svg {
+    fill: currentColor;
+  }
+
+  .directory-active,
+  .directory-summary,
+  .directory-budget {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .directory-active {
+    margin-bottom: 16px;
+  }
+
+  .directory-active button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    min-height: 38px;
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: 13px;
+    background: var(--surface-2);
+  }
+
+  .directory-active svg {
+    flex: none;
+  }
+
+  .directory-active button:last-child {
+    color: var(--accent-text);
+    background: transparent;
+  }
+
+  .directory-summary {
+    justify-content: space-between;
+    margin-block: 6px 16px;
+  }
+
+  .directory-summary .directory-count-wide {
+    margin-top: 0;
+  }
+
+  .directory-summary:has(.directory-budget) {
+    row-gap: 12px;
+  }
+
+  .directory-budget p {
+    font-size: 13px;
+    color: var(--muted);
+    margin-right: 6px;
+  }
+
+  .directory-sheet .directory-budget {
+    margin-top: 20px;
+  }
+
+  .directory-sheet .directory-budget p {
+    width: 100%;
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .directory [role="alert"] {
+    margin-block: 12px;
+    color: var(--danger);
   }
 
   /* Choices: chips, grids and lists all share their edges and their pressed state. */
@@ -126,6 +244,7 @@
     color: var(--muted);
     font-size: 13px;
     line-height: 1.4;
+    overflow-wrap: anywhere;
   }
 
   .directory-count-wide,
@@ -174,7 +293,7 @@
 
   .creator-card-photo {
     position: relative;
-    aspect-ratio: 1;
+    aspect-ratio: 4 / 5;
     overflow: hidden;
     isolation: isolate;
     border-radius: 20px;
@@ -198,6 +317,37 @@
     position: absolute;
     inset: 0;
     z-index: 2;
+  }
+
+  .creator-card-save {
+    display: grid;
+    place-items: center;
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    z-index: 3;
+    width: 44px;
+    height: 44px;
+    border: var(--label-line);
+    border-radius: 50%;
+    background: var(--label-bg);
+    color: white;
+    transition: background 180ms ease, transform 180ms ease;
+  }
+
+  .creator-card-save[aria-pressed="true"] {
+    color: var(--midnight);
+    background: var(--gh-1);
+  }
+
+  .creator-card-save[aria-pressed="true"] svg {
+    fill: currentColor;
+  }
+
+  .creator-card-save:focus-visible,
+  .creator-card-thumbs button:focus-visible {
+    outline-color: white;
+    outline-offset: 4px;
   }
 
   .creator-card .creator-sample {
@@ -254,7 +404,7 @@
   }
 
   .creator-card-price {
-    margin: 14px 2px;
+    margin: 10px 2px 16px;
     padding-top: 12px;
     border-top: 1px solid var(--line);
   }
@@ -279,26 +429,25 @@
 
   .creator-card-view {
     display: flex;
-    min-height: 54px;
+    min-height: 48px;
     margin-top: auto;
-    padding: 0 7px 0 24px;
+    padding: 0 7px 0 18px;
     align-items: center;
     justify-content: space-between;
     border-radius: 999px;
-    background: var(--btn-bg);
-    color: var(--btn-fg);
-    font-size: 15px;
+    border: 1px solid var(--line);
+    color: var(--ink);
+    font-size: 14px;
     font-weight: 600;
   }
 
   .creator-card-view span {
     display: grid;
-    width: 40px;
-    height: 40px;
+    width: 34px;
+    height: 34px;
     place-items: center;
     border-radius: 50%;
-    background: var(--gh-2);
-    color: #0e0e10;
+    background: var(--surface-2);
     transition: transform 0.3s var(--ease);
   }
 
@@ -348,7 +497,8 @@
   }
 
   .directory-empty {
-    padding-block: 72px;
+    padding: clamp(32px, 6vw, 72px) 12px;
+    overflow-wrap: anywhere;
     text-align: center;
   }
 
@@ -372,6 +522,7 @@
 
   .directory-empty button {
     min-height: 46px;
+    max-width: 100%;
     padding-inline: 20px;
     border: 1px solid var(--line);
     border-radius: 999px;
@@ -491,37 +642,6 @@
     color: var(--btn-fg);
   }
 
-  /* Holds each creator's address until the portfolio page is designed. */
-  .creator-soon {
-    display: grid;
-    min-height: 70svh;
-    padding: 48px 20px;
-    place-content: center;
-    justify-items: center;
-    gap: 10px;
-    color: var(--muted);
-    text-align: center;
-  }
-
-  .creator-soon h1 {
-    color: var(--ink);
-    font: 550 clamp(36px, 5vw, 64px)/1.04 var(--font-display);
-    letter-spacing: -0.045em;
-    text-wrap: balance;
-  }
-
-  .creator-soon a {
-    display: grid;
-    min-height: 48px;
-    margin-top: 18px;
-    padding-inline: 24px;
-    align-items: center;
-    border-radius: 999px;
-    background: var(--btn-bg);
-    color: var(--btn-fg);
-    font-weight: 500;
-  }
-
   /* A short screen has no room to spare for things that stay put. */
   @media (max-height: 640px) {
     .directory-tools {
@@ -529,9 +649,63 @@
     }
   }
 
+  @media (max-width: 1179px) {
+    .directory-summary {
+      display: none;
+    }
+  }
+
+  @media (max-width: 859px) {
+    .directory-head {
+      flex-direction: column;
+      gap: 14px;
+      margin-bottom: 12px;
+    }
+
+    .directory-actions {
+      width: 100%;
+      gap: 8px;
+    }
+
+    .directory-search,
+    .directory-saved {
+      padding-inline: 13px;
+      min-height: 46px;
+      font-size: 13px;
+      gap: 7px;
+    }
+
+    .directory-search svg:last-child {
+      display: none;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .directory {
+      padding-top: 20px;
+    }
+
+    .directory-tools {
+      position: static;
+    }
+
+    .directory-active {
+      gap: 5px;
+    }
+
+    .directory-active button {
+      padding-inline: 10px;
+      font-size: 12px;
+    }
+
+    .creator-card-photo {
+      aspect-ratio: 1;
+    }
+  }
+
   @media (min-width: 600px) {
-    .directory-head p {
-      display: block;
+    .creator-card-who {
+      min-height: 2.9em;
     }
     .directory-choices.directory-chips button {
       flex: none;
@@ -539,9 +713,6 @@
     }
     .directory-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    .creator-card-photo {
-      aspect-ratio: 4 / 5;
     }
     .directory-join {
       grid-column: span var(--span2);
@@ -559,12 +730,9 @@
   }
 
   @media (min-width: 1180px) {
-    .directory-head {
-      text-align: center;
-    }
     .directory-grid {
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      margin-top: 16px;
+      margin-top: 0;
     }
     .directory-join {
       grid-column: span var(--span4);
@@ -581,7 +749,6 @@
     }
     .directory-count-wide {
       display: block;
-      margin-top: 16px;
       font-size: 14px;
     }
 
@@ -591,8 +758,8 @@
       top: var(--hdr-h);
       z-index: 30;
       display: flex;
-      height: 92px;
-      margin-top: 18px;
+      height: 86px;
+      margin-top: 16px;
       padding-inline: 12px;
       align-items: center;
       background: var(--surface);
@@ -606,7 +773,7 @@
       border: 1px solid var(--line);
       border-radius: 999px;
       background: var(--card);
-      box-shadow: var(--shadow-lift);
+      box-shadow: var(--shadow-card);
     }
 
     .directory-crafts {
@@ -619,7 +786,7 @@
 
     .directory-choices.directory-crafts button {
       min-height: 48px;
-      padding-inline: 18px;
+      padding-inline: clamp(11px, 1.2vw, 18px);
       border-color: transparent;
       font-weight: 600;
     }
@@ -639,9 +806,9 @@
     }
 
     .directory-menu > button {
-      min-width: 148px;
+      min-width: 124px;
       min-height: 56px;
-      padding-inline: 16px;
+      padding-inline: 12px;
       border-radius: 999px;
       text-align: left;
     }
@@ -653,12 +820,21 @@
     }
 
     .directory-menu > button > span {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 15px;
+      display: block;
+      padding-right: 22px;
+      position: relative;
+      font-size: 14px;
       font-weight: 600;
       white-space: nowrap;
+      max-width: 200px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .directory-menu > button svg {
+      position: absolute;
+      top: 3px;
+      right: 0;
     }
 
     .directory-menu[data-open="true"] > button {
@@ -673,14 +849,6 @@
       flex: 1;
     }
 
-    .directory-clear {
-      min-height: 48px;
-      padding-inline: 14px;
-      font-size: 14px;
-      text-decoration: underline;
-      text-decoration-color: var(--bracket);
-      text-underline-offset: 5px;
-    }
 
     .directory-panel {
       position: absolute;
@@ -705,6 +873,7 @@
       translate: -50% 0;
     }
 
+    .directory-menu[data-menu="style"] .directory-panel,
     .directory-menu[data-menu="sort"] .directory-panel {
       right: 0;
       left: auto;
@@ -736,6 +905,18 @@
     }
     .creator-card-view:hover span {
       transform: translateX(3px);
+    }
+    .creator-card-save:hover {
+      transform: scale(1.06);
+    }
+    .directory-actions button:hover,
+    .creator-card-view:hover,
+    .directory-active button:hover {
+      border-color: var(--field-border);
+      color: var(--accent-text);
+    }
+    .directory-saved[aria-pressed="true"]:hover {
+      color: var(--btn-fg);
     }
     .directory-choices button:not(:disabled, [aria-pressed="true"]):hover,
     .directory-empty button:hover {

@@ -1672,17 +1672,6 @@
     flex: none;
     color: var(--muted);
   }
-  .hdr-pal-none,
-  .hdr-pal-note {
-    margin: 10px 12px;
-    color: var(--ink);
-    font-size: 14px;
-  }
-  .hdr-pal-note {
-    padding: 12px 14px;
-    border-radius: 14px;
-    background: var(--hdr-fill);
-  }
   .hdr-pal-keys {
     display: none;
     gap: 18px;
