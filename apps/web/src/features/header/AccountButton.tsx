@@ -13,7 +13,7 @@ import "./account.css";
 
 type Role = "Customer" | "Creator";
 
-export function AccountButton({ onOpen }: { onOpen?: () => void }) {
+export function AccountButton({ onOpen, dock = false }: { onOpen?: () => void; dock?: boolean }) {
   const customer = useCustomer();
   const creator = useCreatorSession();
   const router = useRouter();
@@ -72,11 +72,21 @@ export function AccountButton({ onOpen }: { onOpen?: () => void }) {
 
   return (
     <>
-      <button type="button" className={onOpen ? "hdr-sheet-signin" : "hdr-signin"} onClick={open}
+      <button type="button" className={dock ? "dock-tab" : onOpen ? "hdr-sheet-signin" : "hdr-signin"} onClick={open}
+        aria-label={dock ? (anyone ? "Open account" : "Open sign in") : undefined}
         aria-haspopup="dialog" data-in={anyone ? "" : undefined}>
-        <UserIcon />
-        <span className="account-mobile-label">{anyone ? "Account" : "Sign in"}</span>
-        <span className="account-desktop-label">{desktopLabel}</span>
+        {dock ? (
+          <>
+            <span className="dock-ico"><UserIcon width={22} height={22} strokeWidth={1.5} /></span>
+            <span>{anyone ? "Account" : "Sign in"}</span>
+          </>
+        ) : (
+          <>
+            <UserIcon />
+            <span className="account-mobile-label">{anyone ? "Account" : "Sign in"}</span>
+            <span className="account-desktop-label">{desktopLabel}</span>
+          </>
+        )}
       </button>
       {visible && createPortal(<dialog ref={dialog} className="account-panel" aria-labelledby={title} onClose={() => setVisible(false)}
         onCancel={(event) => { if (busy) event.preventDefault(); }}

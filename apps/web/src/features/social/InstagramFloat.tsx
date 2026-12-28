@@ -35,6 +35,7 @@ export function InstagramFloat() {
       <a
         className="insta-float"
         data-open={intro || atEnd}
+        data-intro={intro && !atEnd}
         href="https://www.instagram.com/framesetu.in/"
         target="_blank"
         rel="noopener noreferrer"

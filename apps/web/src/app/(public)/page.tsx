@@ -8,6 +8,7 @@ import { Locations } from "../../features/locations/Locations";
 import { BeforeYouEnquire } from "../../features/trust/BeforeYouEnquire";
 import { CreatorInvitation } from "../../features/invitation/CreatorInvitation";
 import { Footer } from "../../features/footer/Footer";
+import { HomeDock } from "../../features/header/HomeDock";
 
 export default function Home() {
   return (
@@ -23,8 +24,9 @@ export default function Home() {
           <BeforeYouEnquire />
           <CreatorInvitation />
         </main>
+        <Footer />
+        <HomeDock />
       </SearchProvider>
-      <Footer />
     </>
   );
 }
