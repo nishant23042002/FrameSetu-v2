@@ -1,140 +1,355 @@
 @layer components {
   .trust {
+    container: trust / inline-size;
     max-width: 1240px;
     margin-inline: auto;
-    padding: clamp(48px, 5vw, 72px) 40px;
+    padding: var(--section-gap) 16px;
     scroll-margin-top: var(--hdr-h);
+  }
+
+  /* One dark frame holds the photograph and the answers, in both themes. */
+  .trust-board {
+    --soft: rgb(255 255 255 / 0.72);
+    --tile: rgb(255 255 255 / 0.06);
     display: grid;
-    grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.2fr);
-    align-items: start;
-    gap: clamp(36px, 6vw, 90px);
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: 10px;
+    border-radius: 30px;
+    background: var(--midnight);
+    color: #fff;
   }
 
-  .trust h2 {
-    font: 550 clamp(34px, 3.8vw, 48px)/1.06 var(--font-display);
-    letter-spacing: -0.045em;
-    margin-bottom: 24px;
-  }
-
-  .trust h2 em {
-    font: italic 400 1.12em/1 var(--font-accent);
-    color: var(--accent-text);
-    letter-spacing: -0.02em;
-  }
-
-  .trust-photo {
-    position: relative;
-    overflow: hidden;
-    border-radius: 22px;
-    aspect-ratio: 1.52;
+  [data-theme="dark"] .trust-board {
     background: var(--surface-2);
   }
 
-  .trust-photo img {
+  .trust-board :focus-visible {
+    outline-color: var(--gh-1);
+  }
+
+  .trust-media {
+    position: relative;
+    isolation: isolate;
+    height: clamp(216px, 58cqi, 300px);
+    overflow: hidden;
+    border-radius: 22px;
+    background: #2a2b30;
+  }
+
+  .trust-media img {
+    z-index: -1;
     object-fit: cover;
     object-position: 50% 42%;
   }
 
-  .trust-photo figcaption {
+  .trust-media::after {
+    content: "";
     position: absolute;
-    inset: auto 0 0;
-    padding: 26px 18px 6px;
-    background: linear-gradient(transparent, rgb(0 0 0 / 0.74));
-    color: white;
-    font-size: 12px;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(0deg, rgb(10 11 14 / 0.9), rgb(10 11 14 / 0.45) 38%, transparent 68%);
   }
 
-  .trust-photo a {
+  .trust-heading {
+    position: absolute;
+    inset: auto 18px 16px;
+  }
+
+  .trust h2 {
+    font: 550 clamp(31px, 5cqi, 50px)/1.04 var(--font-display);
+    letter-spacing: -0.045em;
+  }
+
+  .trust h2 em {
+    color: var(--gh-1);
+    font: italic 400 1.12em/1 var(--font-accent);
+    letter-spacing: -0.02em;
+  }
+
+  .trust-heading p {
+    margin-top: 6px;
+    color: rgb(255 255 255 / 0.84);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  /* A small chip to look at, a full-size target to tap. */
+  .trust-credit {
+    position: absolute;
+    top: 4px;
+    right: 10px;
     display: inline-flex;
     align-items: center;
-    gap: 5px;
     min-height: 44px;
-    outline-color: white;
+    font-size: 11px;
   }
 
-  .trust-photo a:hover {
-    text-decoration: underline;
-    text-underline-offset: 4px;
-  }
-
-  .trust-topics {
-    border-top: 1px solid var(--line);
-  }
-
-  @media (min-width: 761px) and (max-width: 1040px) {
-    .trust-photo {
-      aspect-ratio: 1;
-    }
-  }
-
-  .trust-topic {
-    border-bottom: 1px solid var(--line);
-  }
-
-  .trust summary {
-    cursor: pointer;
-    list-style: none;
-    scroll-margin-block: calc(var(--hdr-h) + 12px) 78px;
-    transition: color 180ms ease;
-  }
-
-  .trust summary::-webkit-details-marker {
-    display: none;
-  }
-
-  .trust-topic > summary {
-    display: grid;
-    grid-template-columns: 22px minmax(0, 1fr) 24px;
+  .trust-credit span {
+    display: inline-flex;
     align-items: center;
-    gap: 16px;
-    min-height: 72px;
-    font: 550 clamp(18px, 1.6vw, 21px)/1.3 var(--font-display);
-    letter-spacing: -0.025em;
+    gap: 4px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgb(10 11 14 / 0.5);
   }
 
-  .trust-topic[open] > summary svg,
-  .trust summary:hover,
-  .trust-verification summary {
-    color: var(--accent-text);
-  }
-
-  .trust-toggle {
+  .trust-explore {
+    container: explore / inline-size;
     display: grid;
-    place-items: center;
+    grid-template-rows: auto 1fr;
+    gap: 10px;
+    min-width: 0;
   }
 
-  .trust-toggle::before,
-  .trust-toggle::after {
-    content: "";
+  /* Four topics sharing one light tile, which slides to the chosen one. */
+  .trust-tabs {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 1fr;
+    gap: 8px;
+  }
+
+  .trust-pill {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: calc((100% - 8px) / 2);
+    height: calc((100% - 8px) / 2);
+    border-radius: 18px;
+    background: #f7f7f6;
+    translate: calc(var(--x) * (100% + 8px)) calc(var(--y) * (100% + 8px));
+  }
+
+  .trust-tabs button {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    min-width: 0;
+    min-height: 88px;
+    padding: 14px;
+    border-radius: 18px;
+    background: var(--tile);
+    color: #fff;
+    font: 550 15px/1.3 var(--font-display);
+    letter-spacing: -0.01em;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .trust-tabs button svg {
+    flex: none;
+    color: var(--gh-2);
+  }
+
+  .trust-tabs button[aria-selected="true"] {
+    background: transparent;
+    color: #0e0e10;
+  }
+
+  .trust-tabs button[aria-selected="true"] svg {
+    color: #8a6433;
+  }
+
+  .trust-stage {
+    display: grid;
+    padding: 14px;
+    border-radius: 22px;
+    background: var(--tile);
+  }
+
+  .trust-stage > [role="tabpanel"] {
     grid-area: 1 / 1;
-    width: 16px;
-    height: 1.5px;
-    background: currentColor;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+    min-width: 0;
+    visibility: hidden;
+    opacity: 0;
   }
 
-  .trust-toggle::after {
-    transform: rotate(90deg);
-    transition: transform 220ms ease;
+  .trust-stage > [data-on] {
+    visibility: visible;
+    opacity: 1;
   }
 
-  .trust-topic[open] .trust-toggle::after {
-    transform: rotate(0);
+  .trust-lead {
+    max-width: 40ch;
+    font: 500 16.5px/1.35 var(--font-display);
+    letter-spacing: -0.015em;
+    text-wrap: balance;
   }
 
-  .trust-answer {
-    padding: 0 32px 24px 38px;
-    color: var(--muted);
-    font-size: clamp(15px, 1.2vw, 17px);
-    line-height: 1.65;
+  .trust-note {
+    margin-bottom: 6px;
+    color: var(--soft);
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  /* The path of one request. */
+  .trust-flow {
+    display: grid;
+    gap: 8px;
+  }
+
+  .trust-flow li {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 13.5px;
+    line-height: 1.35;
+  }
+
+  .trust-flow li > span {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    width: 44px;
+    height: 30px;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.09);
+    color: var(--gh-1);
+  }
+
+  .trust-flow li:last-child > span {
+    background: var(--golden-hour);
+    color: #16130d;
+  }
+
+  .trust-flow svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .trust-flow li:last-child svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  .trust-flow li + li::before {
+    content: "";
+    position: absolute;
+    bottom: 100%;
+    left: 21.25px;
+    width: 1.5px;
+    height: 8px;
+    background: var(--gh-2);
+    opacity: 0.55;
+  }
+
+  .trust-estimate {
+    display: grid;
+    gap: 10px;
+  }
+
+  .trust-price {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 10px 14px;
+    border-radius: 15px;
+    background: #f7f7f6;
+    color: #0e0e10;
+    font-size: 12px;
+    line-height: 1.35;
+  }
+
+  .trust-price strong {
+    margin-block: 2px;
+    white-space: nowrap;
+    font: 600 clamp(21px, 6.4cqi, 28px)/1.15 var(--font-display);
+    letter-spacing: -0.035em;
+  }
+
+  .trust-price span:last-child {
+    color: #56565a;
+  }
+
+  .trust-list {
+    display: grid;
+    gap: 4px;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  .trust-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+  }
+
+  .trust-list svg {
+    flex: none;
+    width: 15px;
+    height: 15px;
+    margin-top: 1px;
+    color: var(--gh-2);
+  }
+
+  .trust-checks {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .trust-checks > div {
+    padding: 10px;
+    border-radius: 14px;
+    background: var(--tile);
+  }
+
+  .trust-not {
+    color: var(--soft);
+  }
+
+  .trust-not svg {
+    color: #f08a7e;
+  }
+
+  .trust-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    column-gap: 16px;
+  }
+
+  .trust-foot > .trust-note {
+    margin: 0;
+  }
+
+  /* The full 44px to tap, without adding that much height to the card. */
+  .trust-foot > .trust-verification {
+    margin-block: -8px;
+  }
+
+  .trust-verification[open] {
+    flex-basis: 100%;
   }
 
   .trust-verification summary {
-    display: flex;
+    display: inline-flex;
     align-items: center;
     gap: 10px;
     min-height: 44px;
-    font-size: 15px;
-    font-weight: 550;
+    color: var(--gh-1);
+    font-size: 13px;
+    font-weight: 600;
+    list-style: none;
+    cursor: pointer;
+  }
+
+  .trust-verification summary::-webkit-details-marker {
+    display: none;
   }
 
   .trust-verification summary::after {
@@ -144,94 +359,267 @@
     border: solid currentColor;
     border-width: 0 1.5px 1.5px 0;
     transform: translateY(-2px) rotate(45deg);
-    transition: transform 200ms ease;
   }
 
   .trust-verification[open] summary::after {
     transform: translateY(2px) rotate(225deg);
   }
 
-  .trust-guide-link {
+  .trust-verification p {
+    max-width: 62ch;
+    color: var(--soft);
+    font-size: 13px;
+    line-height: 1.55;
+  }
+
+  .trust-verification a {
     display: inline-flex;
     align-items: center;
     gap: 6px;
     min-height: 44px;
-    color: var(--accent-text);
-    font-weight: 500;
+    font-size: 14px;
     text-decoration: underline;
     text-underline-offset: 4px;
   }
 
+  /* A review's four steps, in the order they happen. */
+  .trust-steps {
+    display: grid;
+    gap: 8px;
+    counter-reset: step;
+  }
+
+  .trust-steps li {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 13.5px;
+    line-height: 1.35;
+    counter-increment: step;
+  }
+
+  .trust-steps li::before {
+    content: counter(step);
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.09);
+    color: var(--gh-1);
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+
+  .trust-steps li:last-child::before {
+    background: var(--golden-hour);
+    color: #16130d;
+  }
+
+  .trust-steps li + li::after {
+    content: "";
+    position: absolute;
+    bottom: calc(100% - 1px);
+    left: 13.25px;
+    width: 1.5px;
+    height: 10px;
+    background: var(--gh-2);
+    opacity: 0.55;
+  }
+
+  /* The narrowest phones: the longer column takes more of the room, so its words stay on one line. */
+  @container explore (max-width: 299px) {
+    .trust-checks {
+      grid-template-columns: minmax(0, 1.34fr) minmax(0, 1fr);
+      gap: 6px;
+    }
+
+    .trust-checks > div {
+      padding: 9px 7px;
+    }
+
+    .trust-checks .trust-list {
+      font-size: 12px;
+    }
+
+    .trust-checks .trust-list li {
+      gap: 4px;
+    }
+
+    .trust-checks .trust-list svg {
+      width: 12px;
+      height: 12px;
+      margin-top: 2px;
+    }
+  }
+
+  /* Room for the four topics in a row, and for the pictures to run across. */
+  @container explore (min-width: 540px) {
+    .trust-tabs {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .trust-pill {
+      width: calc((100% - 24px) / 4);
+      height: 100%;
+      translate: calc(var(--i) * (100% + 8px)) 0;
+    }
+
+    .trust-tabs button {
+      min-height: 108px;
+    }
+
+    .trust-stage {
+      padding: 20px;
+    }
+
+    .trust-lead {
+      font-size: clamp(20px, 3.4cqi, 24px);
+      line-height: 1.3;
+      letter-spacing: -0.025em;
+    }
+
+    .trust-flow {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .trust-flow li {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .trust-flow li > span {
+      width: 58px;
+      height: 40px;
+    }
+
+    .trust-flow li + li::before {
+      top: 20px;
+      right: calc(100% + 6px);
+      bottom: auto;
+      left: auto;
+      width: calc(100% - 58px - 2px);
+      height: 1.5px;
+    }
+
+    .trust-estimate {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .trust-price strong {
+      font-size: clamp(22px, 4cqi, 27px);
+    }
+
+    .trust-checks > div {
+      padding: 14px;
+    }
+
+    .trust-steps {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .trust-steps li {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .trust-steps li + li::after {
+      top: 13.5px;
+      right: calc(100% + 6px);
+      bottom: auto;
+      left: auto;
+      width: calc(100% - 28px);
+      height: 1.5px;
+    }
+  }
+
+  /* Wide: the photograph stands beside the answers. */
+  @container trust (min-width: 900px) {
+    .trust-board {
+      grid-template-columns: minmax(0, 0.68fr) minmax(0, 1fr);
+      padding: 12px;
+      gap: 12px;
+    }
+
+    .trust-media {
+      height: auto;
+      min-height: 340px;
+    }
+
+    .trust-heading {
+      inset: auto 28px 28px;
+    }
+  }
+
+  @media (min-width: 601px) {
+    .trust {
+      padding-inline: 32px;
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .trust-tabs button[aria-selected="false"]:hover {
+      background: rgb(255 255 255 / 0.12);
+    }
+
+    .trust-credit:hover span {
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+  }
+
+  /* High-contrast mode drops the tile behind the chosen topic, so name it another way. */
+  @media (forced-colors: active) {
+    .trust-board,
+    .trust-tabs button,
+    .trust-stage {
+      border: 1px solid CanvasText;
+    }
+
+    .trust-tabs button[aria-selected="true"] {
+      border: 3px solid Highlight;
+    }
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     @supports selector(::details-content) {
-      .trust {
+      .trust-verification {
         interpolate-size: allow-keywords;
       }
 
-      .trust details::details-content {
+      .trust-verification::details-content {
         overflow: clip;
         height: 0;
-        transition: height 260ms ease, content-visibility 260ms allow-discrete;
+        transition: height 0.26s ease, content-visibility 0.26s allow-discrete;
       }
 
-      .trust details[open]::details-content {
+      .trust-verification[open]::details-content {
         height: auto;
       }
     }
-  }
 
-  @media (prefers-reduced-motion: reduce) {
-    .trust summary,
-    .trust-toggle::after,
-    .trust-verification summary::after {
-      transition: none;
-    }
-  }
-
-  @media (max-width: 859px) {
-    .trust {
-      padding: var(--section-gap) 32px;
-    }
-  }
-
-  @media (max-width: 760px) {
-    .trust {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 20px;
+    .trust-pill {
+      transition: translate 0.45s var(--ease-out);
     }
 
-    .trust h2 {
-      text-align: center;
-      font-size: clamp(31px, 8.8vw, 42px);
-      margin-bottom: 20px;
+    .trust-tabs button {
+      transition: color 0.25s, background-color 0.25s;
     }
 
-    .trust-photo {
-      aspect-ratio: auto;
-      height: clamp(148px, 46vw, 220px);
-      border-radius: 18px;
+    /* The old answer leaves quickly as the new one comes in, so the space is never blank. */
+    .trust-stage > [role="tabpanel"] {
+      transition: opacity 0.14s, visibility 0s 0.14s;
     }
 
-    .trust-topic > summary {
-      gap: 12px;
-      min-height: 64px;
-      font-size: 17px;
-    }
-
-    .trust-answer {
-      padding: 0 4px 20px 34px;
-    }
-  }
-
-  @media (max-width: 600px) {
-    .trust {
-      padding-inline: 20px;
-    }
-  }
-
-  @media (max-width: 359px) {
-    .trust {
-      padding-inline: 16px;
+    .trust-stage > [data-on] {
+      transition: opacity 0.28s var(--ease-out), visibility 0s;
     }
   }
 

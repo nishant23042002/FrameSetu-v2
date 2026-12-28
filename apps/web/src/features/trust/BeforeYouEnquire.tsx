@@ -1,32 +1,26 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
+import { useState, type CSSProperties, type KeyboardEvent } from "react";
+import { categoryServices } from "../categories/services";
+import { priceRange } from "../creators/creators";
 import { routes } from "../header/content";
-import { ArrowUpRightIcon, CheckCircleIcon, ShieldCheckIcon, UserIcon } from "../header/icons";
+import {
+  ArrowUpRightIcon, BrushIcon, CameraIcon, CheckCircleIcon, CheckIcon, CloseIcon, FilmIcon, MailIcon, PhoneIcon,
+  ShieldCheckIcon, UserIcon,
+} from "../header/icons";
 import "./trust.css";
 
 const topics = [
-  {
-    title: "No account needed",
-    Icon: UserIcon,
-    text: "You can contact creators directly if they share a number. When enquiries open, verify your mobile number to send one tracked request to up to three creators.",
-  },
-  {
-    title: "Prices are estimates",
-    Icon: PriceIcon,
-    text: "Check whether the price covers one event, a day or a single look. Ask for a private quote for your date and confirm what’s included, especially travel costs.",
-  },
-  {
-    title: "What Verified means",
-    Icon: ShieldCheckIcon,
-    text: "A Verified badge means FrameSetu checked the business identity, contact details and evidence of work. It doesn’t guarantee quality, availability or a booking. Sample profiles are unverified.",
-    more: "Reviewers check who owns the work and whether the creator has permission to show it. A founder’s profile needs two independent approvals, with the founder excluded from both decisions.",
-  },
-  {
-    title: "Reviews follow real work",
-    Icon: CheckCircleIcon,
-    text: "Customers must confirm the booking and completion of the work before leaving a review. FrameSetu moderates each review before publication and allows one per booking.",
-  },
+  { id: "account", title: "No account needed", Icon: UserIcon },
+  { id: "prices", title: "Prices are estimates", Icon: PriceIcon },
+  { id: "verified", title: "What Verified means", Icon: ShieldCheckIcon },
+  { id: "reviews", title: "Reviews follow real work", Icon: CheckCircleIcon },
 ] as const;
+
+// The example estimate is a real listed range, so it never drifts from what the directory shows.
+const example = categoryServices("Photographer").find(({ name }) => name === "Wedding Photography");
 
 function PriceIcon({ width, height }: { width: number; height: number }) {
   return (
@@ -36,51 +30,152 @@ function PriceIcon({ width, height }: { width: number; height: number }) {
   );
 }
 
+function Account() {
+  return (
+    <>
+      <p className="trust-lead">You can contact creators directly if they share a number.</p>
+      <div>
+        <p className="trust-note">When enquiries open</p>
+        <ol className="trust-flow">
+          <li><span><PhoneIcon width={20} height={20} /></span>Verify your mobile number</li>
+          <li><span><MailIcon width={20} height={20} /></span>Send one tracked request</li>
+          <li>
+            <span><CameraIcon width={17} height={17} /><FilmIcon width={17} height={17} /><BrushIcon width={17} height={17} /></span>
+            It reaches up to three creators
+          </li>
+        </ol>
+      </div>
+    </>
+  );
+}
+
+function Prices() {
+  return (
+    <>
+      <p className="trust-lead">A listed price is a guide, not a quote.</p>
+      <div className="trust-estimate">
+        {example && (
+          <p className="trust-price">
+            <span>{example.name}</span>
+            <strong>{priceRange(example)}</strong>
+            <span>Example range, {example.unit}, estimated</span>
+          </p>
+        )}
+        <div>
+          <p className="trust-note">Confirm before you agree</p>
+          <ul className="trust-list">
+            <li><CheckIcon width={18} height={18} />One event, a day or a single look?</li>
+            <li><CheckIcon width={18} height={18} />What’s included, and travel costs</li>
+            <li><CheckIcon width={18} height={18} />A private quote for your date</li>
+          </ul>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function Verified({ fresh }: { fresh: string }) {
+  return (
+    <>
+      <p className="trust-lead">The badge is a check, not a promise.</p>
+      <div className="trust-checks">
+        <div>
+          <p className="trust-note">FrameSetu checked</p>
+          <ul className="trust-list">
+            {["Business identity", "Contact details", "Evidence of work"].map((item) => (
+              <li key={item}><CheckIcon width={18} height={18} />{item}</li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <p className="trust-note">It doesn’t guarantee</p>
+          <ul className="trust-list trust-not">
+            {["Quality", "Availability", "A booking"].map((item) => (
+              <li key={item}><CloseIcon width={18} height={18} />{item}</li>
+            ))}
+          </ul>
+        </div>
+      </div>
+      <div className="trust-foot">
+        <p className="trust-note">Sample profiles are unverified.</p>
+        {/* Closed again whenever the topic changes, so the panel returns to its usual height. */}
+        <details className="trust-verification" key={fresh}>
+          <summary>How verification works</summary>
+          <p>Reviewers check who owns the work and whether the creator has permission to show it. A founder’s profile needs two independent approvals, with the founder excluded from both decisions.</p>
+          <Link href={routes.trust}>Read the trust guide <ArrowUpRightIcon width={16} height={16} /></Link>
+        </details>
+      </div>
+    </>
+  );
+}
+
+function Reviews() {
+  return (
+    <>
+      <p className="trust-lead">Only work that was booked and done can be reviewed, once per booking.</p>
+      <ol className="trust-steps">
+        <li>You confirm the booking</li>
+        <li>You confirm the work is done</li>
+        <li>You leave your review</li>
+        <li>FrameSetu moderates it, then publishes</li>
+      </ol>
+    </>
+  );
+}
+
 export function BeforeYouEnquire() {
+  const [at, setAt] = useState(0);
+
+  // Arrow keys move between the topics, as they do in any set of tabs.
+  function step(event: KeyboardEvent<HTMLDivElement>) {
+    const last = topics.length - 1;
+    const next = { ArrowRight: at + 1, ArrowDown: at + 1, ArrowLeft: at - 1, ArrowUp: at - 1, Home: 0, End: last }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    const to = (next + topics.length) % topics.length;
+    setAt(to);
+    event.currentTarget.querySelectorAll("button")[to]?.focus();
+  }
+
   return (
     <section id="trust" className="trust" aria-labelledby="trust-title">
-      <div className="trust-intro">
-        <h2 id="trust-title">Before you <em>enquire</em></h2>
-        <figure className="trust-photo">
-          <Image
-            src="/media/trust/camera-review.webp"
-            alt="A photographer checking a couple’s portrait on the camera screen"
-            fill
-            unoptimized
-          />
-          <figcaption>
-            <a
-              href="https://www.pexels.com/photo/photographer-reviewing-couple-s-portrait-on-camera-32054998/"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Photo by Caio Mantovani <ArrowUpRightIcon width={15} height={15} />
-            </a>
-          </figcaption>
-        </figure>
-      </div>
-      <div className="trust-topics">
-        {topics.map(({ title, Icon, text, ...topic }, index) => (
-          <details key={title} name="trust-topic" className="trust-topic" open={index === 0}>
-            <summary>
-              <Icon width={22} height={22} />
-              {title}
-              <span className="trust-toggle" aria-hidden="true" />
-            </summary>
-            <div className="trust-answer">
-              <p>{text}</p>
-              {"more" in topic && (
-                <details className="trust-verification">
-                  <summary>How verification works</summary>
-                  <p>{topic.more}</p>
-                  <Link href={routes.trust} className="trust-guide-link">
-                    Read the trust guide <ArrowUpRightIcon width={16} height={16} />
-                  </Link>
-                </details>
-              )}
-            </div>
-          </details>
-        ))}
+      <div className="trust-board">
+        <div className="trust-media">
+          <Image src="/media/trust/camera-review.webp" alt="A photographer checking a couple’s portrait on the camera screen" fill unoptimized />
+          <div className="trust-heading">
+            <h2 id="trust-title">Before you <em>enquire</em></h2>
+            <p>Four things to know before you send a request.</p>
+          </div>
+          <a className="trust-credit" href="https://www.pexels.com/photo/photographer-reviewing-couple-s-portrait-on-camera-32054998/"
+            target="_blank" rel="noopener noreferrer">
+            <span>Photo by Caio Mantovani <ArrowUpRightIcon width={13} height={13} /></span>
+          </a>
+        </div>
+
+        <div className="trust-explore">
+          <div className="trust-tabs" role="tablist" aria-label="Good to know" onKeyDown={step}
+            style={{ "--i": at, "--x": at % 2, "--y": Math.floor(at / 2) } as CSSProperties}>
+            <span className="trust-pill" aria-hidden="true" />
+            {topics.map(({ id, title, Icon }, index) => (
+              <button key={id} type="button" role="tab" id={`trust-tab-${id}`} aria-controls={`trust-panel-${id}`}
+                aria-selected={index === at} tabIndex={index === at ? 0 : -1} onClick={() => setAt(index)}>
+                <Icon width={22} height={22} />
+                {title}
+              </button>
+            ))}
+          </div>
+
+          {/* Every answer sits in the same space, so changing topic never moves the page. */}
+          <div className="trust-stage">
+            {topics.map(({ id }, index) => (
+              <div key={id} role="tabpanel" id={`trust-panel-${id}`} aria-labelledby={`trust-tab-${id}`}
+                data-on={index === at ? "" : undefined} inert={index !== at}>
+                {id === "account" ? <Account /> : id === "prices" ? <Prices />
+                  : id === "verified" ? <Verified fresh={String(index === at)} /> : <Reviews />}
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
     </section>
   );

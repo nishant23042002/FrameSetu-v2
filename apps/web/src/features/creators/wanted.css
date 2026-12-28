@@ -1,0 +1,356 @@
+/*
+ * The call for creators at the end of the gallery. Dark in both themes so it stands out from the cards. It can be
+ * one column wide or the whole row, so what is inside follows the tile's own width.
+ */
+@layer components {
+  .directory-join {
+    container: wanted / inline-size;
+    display: flex;
+    grid-row: span 5;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid rgb(209 174 124 / 0.5);
+    border-radius: 24px;
+    background:
+      radial-gradient(120% 55% at 50% 0%, rgb(209 174 124 / 0.24), transparent 70%),
+      var(--midnight);
+    box-shadow: var(--shadow-lift);
+    color: #fff;
+  }
+
+  [data-theme="dark"] .directory-join {
+    background:
+      radial-gradient(120% 55% at 50% 0%, rgb(209 174 124 / 0.2), transparent 70%),
+      var(--surface-2);
+  }
+
+  .directory-join :focus-visible {
+    outline-color: var(--gh-1);
+  }
+
+  .wanted {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    min-width: 0;
+    padding: 24px 16px 18px;
+    text-align: center;
+  }
+
+  .wanted-copy {
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .wanted-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 13px 7px 11px;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.07);
+    box-shadow: inset 0 0 0 1px rgb(209 174 124 / 0.35);
+    color: var(--gh-1);
+    font: 600 12px/1 var(--font-sans);
+  }
+
+  /* Amber, as on the join page: not open yet. */
+  .wanted-status i {
+    position: relative;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #f0b95a;
+  }
+
+  .wanted-status i::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: inherit;
+    animation: wanted-ping 2.4s ease-out infinite;
+  }
+
+  .wanted-title {
+    max-width: 15ch;
+    font: 550 clamp(28px, 9cqi, 44px)/1.08 var(--font-display);
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+
+  .wanted-title em {
+    color: var(--gh-1);
+    font: italic 400 1.1em/1 var(--font-accent);
+    letter-spacing: -0.01em;
+  }
+
+  .wanted-text {
+    max-width: 38ch;
+    color: rgb(255 255 255 / 0.78);
+    font-size: 14px;
+    line-height: 1.55;
+    text-wrap: balance;
+  }
+
+  /* Three empty frames. They grow to fill a tall tile, like photographs still to be hung. */
+  .wanted-frames {
+    display: grid;
+    flex: 1 1 auto;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+    max-width: 520px;
+    min-height: 104px;
+    max-height: 230px;
+  }
+
+  .wanted-frames li {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-width: 0;
+    padding: 14px 4px;
+    border-radius: 16px;
+    background: rgb(255 255 255 / 0.045);
+    font: 600 12px/1.25 var(--font-sans);
+  }
+
+  /* Viewfinder corners, as around the logo. */
+  .wanted-frames li::before {
+    --corner: linear-gradient(var(--gh-2), var(--gh-2));
+    content: "";
+    position: absolute;
+    inset: 7px;
+    background:
+      var(--corner) left top / 12px 1.5px,
+      var(--corner) left top / 1.5px 12px,
+      var(--corner) right top / 12px 1.5px,
+      var(--corner) right top / 1.5px 12px,
+      var(--corner) left bottom / 12px 1.5px,
+      var(--corner) left bottom / 1.5px 12px,
+      var(--corner) right bottom / 12px 1.5px,
+      var(--corner) right bottom / 1.5px 12px;
+    background-repeat: no-repeat;
+    opacity: 0.75;
+    pointer-events: none;
+  }
+
+  /* A light that moves from frame to frame: which one is yours? */
+  .wanted-frames li::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: radial-gradient(90% 70% at 50% 42%, rgb(209 174 124 / 0.34), transparent 75%);
+    box-shadow: inset 0 0 0 1px rgb(209 174 124 / 0.7);
+    opacity: 0;
+    animation: wanted-turn 6s ease-in-out infinite;
+    animation-delay: calc(var(--at) * 2s);
+  }
+
+  .wanted-frames li > span {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.09);
+    color: var(--gh-1);
+  }
+
+  .wanted-frames li > span::after {
+    content: "+";
+    position: absolute;
+    right: -3px;
+    bottom: -3px;
+    display: grid;
+    place-items: center;
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    background: var(--golden-hour);
+    color: #16130d;
+    font: 700 13px/1 var(--font-sans);
+  }
+
+  .wanted-act {
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+    width: 100%;
+  }
+
+  .wanted-act a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    width: 100%;
+    max-width: 320px;
+    min-height: 54px;
+    padding: 6px 6px 6px 24px;
+    border-radius: 999px;
+    background: var(--golden-hour);
+    color: #16130d;
+    font: 650 16px/1.2 var(--font-sans);
+    text-align: left;
+  }
+
+  .wanted-act a > span:last-child {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: #151619;
+    color: var(--gh-1);
+    transition: transform 220ms var(--ease-out);
+  }
+
+  /* The sheen is white on a gold button. */
+  .wanted-act a .join-glow > span::before {
+    background: linear-gradient(100deg, transparent 15%, rgb(255 255 255 / 0.7) 50%, transparent 85%);
+  }
+
+  .wanted-offer {
+    color: rgb(255 255 255 / 0.66);
+    font-size: 12px;
+    line-height: 1.5;
+    text-wrap: balance;
+  }
+
+  /* One narrow column: the longest craft still fits its frame. */
+  @container wanted (max-width: 339px) {
+    .wanted {
+      padding-inline: 12px;
+    }
+
+    .wanted-frames {
+      gap: 6px;
+    }
+
+    .wanted-frames li {
+      padding-inline: 0;
+      font-size: clamp(10.5px, 3.9cqi, 12px);
+      letter-spacing: -0.01em;
+    }
+  }
+
+  @container wanted (min-width: 440px) {
+    .wanted {
+      gap: 20px;
+      padding: 32px 30px 24px;
+    }
+
+    .wanted-frames {
+      gap: 12px;
+      min-height: 124px;
+    }
+
+    .wanted-frames li {
+      font-size: 13px;
+    }
+  }
+
+  /* A row to itself: the words on one side, the frames on the other. */
+  @container wanted (min-width: 820px) {
+    .wanted:not([data-signed]) {
+      display: grid;
+      grid-template-areas: "copy frames" "act frames";
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-content: center;
+      column-gap: 40px;
+      padding: 40px 44px;
+      text-align: left;
+    }
+
+    .wanted:not([data-signed]) :is(.wanted-copy, .wanted-act) {
+      justify-items: start;
+    }
+
+    .wanted:not([data-signed]) .wanted-copy {
+      grid-area: copy;
+      align-self: end;
+    }
+
+    .wanted:not([data-signed]) .wanted-act {
+      grid-area: act;
+      align-self: start;
+    }
+
+    .wanted:not([data-signed]) .wanted-frames {
+      grid-area: frames;
+      align-self: stretch;
+      max-height: none;
+      min-height: 220px;
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .wanted-act a:hover > span:last-child {
+      transform: translateX(3px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .wanted-status i::after,
+    .wanted-frames li::after {
+      animation: none;
+    }
+
+    .wanted-status i::after {
+      display: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .directory-join,
+    .wanted-frames li,
+    .wanted-act a {
+      border: 1px solid CanvasText;
+    }
+
+    .wanted-frames li::before,
+    .wanted-frames li::after,
+    .wanted-frames li > span::after {
+      display: none;
+    }
+  }
+}
+
+@keyframes wanted-ping {
+  0% {
+    opacity: 0.8;
+    transform: scale(1);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(2.8);
+  }
+}
+
+@keyframes wanted-turn {
+  0%,
+  40%,
+  100% {
+    opacity: 0;
+  }
+  12%,
+  28% {
+    opacity: 1;
+  }
+}

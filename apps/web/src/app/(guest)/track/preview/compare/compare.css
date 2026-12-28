@@ -1,5 +1,4 @@
 @layer components {
-  .offers-page > .request-link { margin-top: 0; }
   .offers-page > [role="status"] { margin-block: 12px 32px; }
   .offer-heading {
     display: flex;

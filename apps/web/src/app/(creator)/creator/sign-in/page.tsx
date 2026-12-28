@@ -1,18 +1,34 @@
 import type { Metadata } from "next";
-import { NotOpenYet } from "../../../../features/entry/NotOpenYet";
-import { routes } from "../../../../features/header/content";
+import Image from "next/image";
+import { Header } from "../../../../features/header/Header";
+import { Footer } from "../../../../features/footer/Footer";
+import { SearchProvider } from "../../../../features/header/SearchProvider";
+import { works } from "../../../../features/inspiration/works";
+import { creatorMode } from "../../../../server/creator-auth";
+import { CreatorAccess } from "./CreatorAccess";
+import "./security.css";
 
 export const metadata: Metadata = { title: "Creator sign-in | FrameSetu" };
 
 export default function CreatorSignInPage() {
+  const photo = works[6];
   return (
-    <NotOpenYet
-      title={<>Creator sign-in isn’t <em>open yet</em></>}
-      lead="Creator Studio, where you’ll manage your photos, films, services and prices, is still being built."
-      actions={[
-        { label: "See how to join", href: routes.join },
-        { label: "Explore creator profiles", href: routes.creators },
-      ]}
-    />
+    <>
+      <SearchProvider>
+        <Header />
+        <main className="creator-access">
+          <figure>
+            <Image src={photo.src} alt={photo.alt} fill unoptimized fetchPriority="high" />
+            <span className="creator-corners" aria-hidden="true" />
+            <figcaption>
+              <strong>Your application, enquiries and renewal in one place.</strong>
+              <span>Photo by {photo.creator}</span>
+            </figcaption>
+          </figure>
+          <CreatorAccess mode={creatorMode} />
+        </main>
+      </SearchProvider>
+      <Footer />
+    </>
   );
 }

@@ -8,13 +8,14 @@ import { useSearch } from "../header/SearchProvider";
 import { routes } from "../header/content";
 import { QuickEnquiry } from "../enquiry/QuickEnquiry";
 import { CreatorCard } from "./CreatorCard";
+import { CreatorsWanted } from "./CreatorsWanted";
 import { crafts, creators, isSample, type Craft, type Creator } from "./creators";
 import { countFor, craftNames, findCreators, matchingService, readChoices, servicesOf, styles, towns, type Filters, type Sort } from "./directory";
 import { useShortlist } from "./useShortlist";
+import { useCreatorSession } from "./CreatorSession";
 import { calm } from "./LensPrice";
 import "./creators.css";
 import "./directory.css";
-import { JoinGlow } from "../header/JoinGlow";
 
 const plural = { Photographer: "photographers", Filmmaker: "filmmakers", "Makeup artist": "makeup artists" } as const;
 
@@ -74,6 +75,7 @@ function Menu({ name, label, value, set, open, onToggle, children }: {
  * Every choice lives in the address, so coming back or sharing a link shows the same creators.
  */
 export function CreatorDirectory({ joinHref }: { joinHref: string }) {
+  const creator = useCreatorSession();
   const params = useSearchParams();
   const { filters, sort } = readChoices(params);
   const { craft, town, service, style, max, text } = filters;
@@ -192,7 +194,7 @@ export function CreatorDirectory({ joinHref }: { joinHref: string }) {
   const count = `${number} ${number === 1 ? "creator" : "creators"}`;
   const status = number === 0 ? count : town
     ? `${count} can come to ${town}${sort === "mixed" && found.some(({ base }) => base === town) ? ", those based there first" : ""}`
-    : `${count} in Raigad and nearby`;
+    : count;
 
   const toggle = (name: MenuName) => () => setMenu(menu === name ? null : name);
   const pick = (name: MenuName) => (value: string | undefined) => {
@@ -295,18 +297,13 @@ export function CreatorDirectory({ joinHref }: { joinHref: string }) {
               saved={saved.includes(creator.slug)} onSave={() => toggleSave(creator.slug)} />
           ))}
           {/* Takes whatever is left of the last row, at each number of columns. */}
-          {!savedOnly && !chosen.length && <li
-            className="directory-join"
-            data-full={number % 4 === 0}
+          {!savedOnly && !chosen.length && <CreatorsWanted
+            href={creator.signedIn ? creator.href : joinHref}
+            label={creator.label}
+            signedIn={creator.signedIn}
+            full={number % 4 === 0}
             style={{ "--span2": 2 - (number % 2), "--span3": 3 - (number % 3), "--span4": 4 - (number % 4) } as CSSProperties}
-          >
-            <p>Do you photograph, film or do makeup in Raigad?</p>
-            <span>Show your work to people looking for a creator nearby.</span>
-            <Link href={joinHref} prefetch={false}>
-              <JoinGlow />
-              Join as a Creator<ArrowRightIcon width={16} height={16} />
-            </Link>
-          </li>}
+          />}
         </ul>
       ) : (
         <div className="directory-empty">

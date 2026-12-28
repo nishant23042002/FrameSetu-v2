@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { Fragment, useId, type CSSProperties } from "react";
 import { DISCOVER_IDS, copy, links, popular, routes } from "./content";
+import { AccountButton } from "./AccountButton";
 import { HeaderBar } from "./HeaderBar";
-import { ArrowRightIcon, ChevronDownIcon, SearchIcon } from "./icons";
+import { ChevronDownIcon, SearchIcon } from "./icons";
 import { FrameContent } from "./FrameContent";
 import { resolveMenuArtwork } from "./menu-artwork";
 import { Wordmark } from "./Wordmark";
-import { JoinGlow } from "./JoinGlow";
+import { CreatorHeaderLink } from "./CreatorHeaderLink";
 
 /** "Find your *look*": the asterisk-marked word is set in the accent serif italic. */
 function Accent({ text }: { text: string }) {
@@ -75,20 +76,8 @@ export function Header() {
 
   const cta = (
     <>
-      <Link href={routes.signIn} prefetch={false} className="hdr-signin" data-signin="" aria-label={copy.signIn}>
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-          <circle cx="12" cy="8.2" r="3.6" />
-          <path d="M4.8 20c.6-3.6 3.6-5.6 7.2-5.6s6.6 2 7.2 5.6" />
-        </svg>
-        <span className="lbl">{copy.signIn}</span>
-      </Link>
-      <Link href={routes.join} prefetch={false} className="hdr-cta">
-        <JoinGlow />
-        <span className="lbl">{copy.join}</span>
-        <span className="arr" aria-hidden="true">
-          <ArrowRightIcon width={16} height={16} strokeWidth={1.7} />
-        </span>
-      </Link>
+      <AccountButton />
+      <CreatorHeaderLink />
     </>
   );
 
@@ -152,7 +141,6 @@ export function Header() {
         cta={cta}
         searchIcon={<SearchIcon strokeWidth={1.5} />}
         joinHref={routes.join}
-        signInHref={routes.signIn}
         craftHref={routes.creators}
         craftBase={routes.craftBase}
         copy={copy}

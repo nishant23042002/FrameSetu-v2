@@ -1,6 +1,8 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
-import { copy, routes } from "../header/content";
+import { useCreatorSession } from "../creators/CreatorSession";
 import { ArrowRightIcon } from "../header/icons";
 import { JoinGlow } from "../header/JoinGlow";
 import { works } from "../inspiration/works";
@@ -15,18 +17,19 @@ const prints = works.filter(({ src }) =>
 );
 
 export function CreatorInvitation() {
+  const { signedIn, href, label } = useCreatorSession();
   return (
     <section id="join" aria-labelledby="join-title" className="creator-invitation">
       <div className="invite-copy">
-        <h2 id="join-title">Your work deserves<br /> its own <em>frame.</em></h2>
-        <p>Show your photography, films and makeup on one profile so customers can find you across Raigad.</p>
-        <div className="invite-offer">
+        <h2 id="join-title">{signedIn ? <>Your creator <em>account.</em></> : <>Your work deserves<br /> its own <em>frame.</em></>}</h2>
+        <p>{signedIn ? "Prepare your application, check your listing status and manage your account in Creator Studio." : "Show your photography, films and makeup on one profile so customers can find you, wherever you are."}</p>
+        {!signedIn && <div className="invite-offer">
           <p>One free month, then <strong>₹999/month</strong></p>
           <p>Per business, plus applicable taxes</p>
-        </div>
-        <Link className="invite-action" href={routes.join} prefetch={false}>
-          <JoinGlow />
-          {copy.join}
+        </div>}
+        <Link className="invite-action" href={href} prefetch={false}>
+          {!signedIn && <JoinGlow />}
+          {label}
           <span className="arr"><ArrowRightIcon /></span>
         </Link>
       </div>
@@ -38,11 +41,11 @@ export function CreatorInvitation() {
         </div>
         <figcaption>Photos by Jay Satve and Bharat Thakre</figcaption>
       </figure>
-      <div className="invite-terms">
+      {!signedIn && <div className="invite-terms">
         <p><strong>Free registration</strong>Your free month starts when we first publish your approved profile.</p>
         <p><strong>Manual renewal</strong>You renew each month yourself. There are no automatic debits.</p>
         <p><strong>Enquiries and bookings</strong>A listing helps customers find you. It doesn’t guarantee enquiries or bookings.</p>
-      </div>
+      </div>}
     </section>
   );
 }

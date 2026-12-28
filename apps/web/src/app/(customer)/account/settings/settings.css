@@ -1,0 +1,170 @@
+@layer components {
+  .settings-page {
+    max-width: 1120px;
+    margin: auto;
+    padding: clamp(28px, 5vw, 64px) clamp(16px, 5vw, 52px) 90px;
+    min-height: 72svh;
+    overflow-wrap: anywhere;
+  }
+
+  .settings-page h1 {
+    font: 550 clamp(38px, 5.6vw, 68px)/1.06 var(--font-display);
+    letter-spacing: -.05em;
+    margin-bottom: 32px;
+  }
+
+  .settings-page em {
+    color: var(--accent-text);
+    font: italic 400 1.1em/1 var(--font-accent);
+  }
+
+  .settings-layout {
+    display: grid;
+    grid-template-columns: minmax(0, .95fr) minmax(0, 1.2fr);
+    gap: 24px;
+    align-items: start;
+  }
+
+  .settings-page section, .settings-page dialog {
+    border-radius: 24px;
+    border: 1px solid var(--line);
+    padding: clamp(20px, 3vw, 32px);
+    background: var(--card);
+    color: var(--ink);
+  }
+
+  .settings-page section + section { margin-top: 18px; }
+  .settings-page h2 {
+    font: 550 26px/1.2 var(--font-display);
+    letter-spacing: -.035em;
+    margin-bottom: 14px;
+  }
+
+  .settings-page p, .settings-page small, .settings-page label span {
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--muted);
+  }
+
+  .settings-page button, .settings-page a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    color: var(--accent-text);
+    font-size: 14px;
+    font-weight: 550;
+    cursor: pointer;
+    width: fit-content;
+  }
+
+  .settings-page button:disabled { opacity: .55; cursor: default; }
+  .settings-page form label { font-size: 14px; font-weight: 550; }
+  .settings-page form label span { margin-left: 4px; font-weight: 400; font-size: 12px; }
+  .settings-name { display: flex; gap: 10px; margin-block: 8px 16px; }
+  .settings-name input {
+    min-width: 0;
+    width: 100%;
+    padding: 12px;
+    border-radius: 12px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    font-size: 16px;
+  }
+
+  .settings-name button, .settings-page dialog a {
+    padding-inline: 18px;
+    border-radius: 999px;
+    background: var(--btn-bg);
+    color: var(--btn-fg);
+    flex-shrink: 0;
+    justify-content: center;
+  }
+
+  .settings-verified, .settings-feedback p { display: flex; align-items: center; gap: 8px; }
+  .settings-verified svg, .settings-feedback svg { color: var(--ok); }
+  .settings-page .settings-close { color: var(--danger); }
+  .settings-page section > p + a { margin-top: 12px; }
+  .settings-switch {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    cursor: pointer;
+    padding-block: 18px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .settings-switch strong { display: block; font-weight: 550; font-size: 16px; color: var(--ink); }
+  .settings-switch small { display: block; margin-top: 4px; }
+  .settings-switch input {
+    appearance: none;
+    width: 46px;
+    height: 26px;
+    flex-shrink: 0;
+    border-radius: 999px;
+    background: var(--muted);
+    cursor: pointer;
+    transition: background .2s;
+  }
+
+  .settings-switch input::before {
+    content: "";
+    display: block;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: white;
+    margin: 3px;
+    transition: transform .2s;
+  }
+
+  .settings-switch input:checked { background: var(--accent-text); }
+  .settings-switch input:checked::before { transform: translateX(20px); }
+  .settings-notifications > p:last-child { margin-top: 18px; font-size: 13px; }
+  .settings-feedback {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 3;
+    pointer-events: none;
+    width: max-content;
+    max-width: 75vw;
+  }
+
+  .settings-feedback p:not(:empty) {
+    padding: 12px 16px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    box-shadow: var(--shadow-card);
+    color: var(--ink);
+  }
+
+  .settings-feedback p[role="alert"] { color: var(--danger); }
+  .settings-page dialog { width: min(440px, 92vw); margin: auto; }
+  .settings-page dialog p { margin-bottom: 16px; }
+  .settings-page dialog :is(button, a) { width: 100%; justify-content: center; }
+  .settings-page dialog::backdrop { background: rgb(0 0 0 / 55%); backdrop-filter: blur(6px); }
+  html:has(.settings-page dialog[open]) { overflow: hidden; }
+
+  @media (hover: hover) {
+    .settings-page :is(a, button):hover { text-decoration: underline; text-underline-offset: 4px; }
+  }
+
+  @media (max-width: 840px) {
+    .settings-layout { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+    .settings-page h2 { font-size: 23px; }
+    .settings-page h1 { margin-bottom: 24px; }
+  }
+
+  @media (max-width: 400px) {
+    .settings-name button { padding-inline: 12px; }
+    .settings-switch { gap: 12px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .settings-switch input, .settings-switch input::before { transition: none; }
+  }
+}

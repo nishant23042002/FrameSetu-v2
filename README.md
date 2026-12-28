@@ -6,7 +6,7 @@ FrameSetu helps people in Raigad, Maharashtra discover photographers, filmmakers
 
 The homepage includes responsive navigation, light and dark themes, a swipeable hero and an interactive [Inspiration gallery](apps/web/src/features/inspiration). Visitors can browse by style and open full-size photographs. The hero and gallery use local assets, with creator credits and links to stock sources where applicable.
 
-Search offers suggestions and section shortcuts. The catalogue, authentication, enquiries, payments and admin workflows are planned. Private routes and API endpoints fail closed. The preview sets `noindex` and `nofollow`.
+Search offers suggestions and section shortcuts. Customer sign-in uses a modal and a PostgreSQL-backed session. Local development uses a dummy OTP by default. See the [customer sign-in setup](docs/runbooks/local-development.md#customer-sign-in) for the single-number 2Factor test. Enquiries and account history remain previews. The site sets `noindex` and `nofollow`.
 
 ## Run locally
 

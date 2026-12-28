@@ -7,6 +7,7 @@ import { routes } from "../../../features/header/content";
 import { ArrowRightIcon } from "../../../features/header/icons";
 import "../trust/guide.css";
 import "./terms.css";
+import { BackLink } from "../../../features/back-link/BackLink";
 
 export const metadata: Metadata = {
   title: "Terms of Use | FrameSetu",
@@ -47,6 +48,7 @@ export default function TermsPage() {
       <SearchProvider>
         <Header />
         <main className="trust-guide terms-page">
+          <BackLink href={routes.home}>Home</BackLink>
           <header className="guide-opening">
             <h1>Terms of <em>Use</em></h1>
             <p>Draft for review. These terms cover bookings, creator subscriptions and how to raise a concern.</p>

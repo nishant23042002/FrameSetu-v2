@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { flushSync } from "react-dom";
 import { routes } from "../header/content";
-import { ArrowLeftIcon, ArrowRightIcon, ArrowUpRightIcon, BookmarkIcon, ChevronDownIcon } from "../header/icons";
+import { ArrowRightIcon, ArrowUpRightIcon, BookmarkIcon, ChevronDownIcon } from "../header/icons";
 import { ShareSheet } from "../share/ShareSheet";
 import { describe, isSample, priceRange, type Creator, type Service } from "./creators";
 import { PortfolioViewer } from "./PortfolioViewer";
@@ -16,6 +16,7 @@ import { enquiryHref } from "./enquiryHref";
 import { useShortlist } from "./useShortlist";
 import "./creators.css";
 import "./profile.css";
+import { BackLink } from "../back-link/BackLink";
 
 type Props = {
   creator: Creator;
@@ -113,9 +114,7 @@ export function CreatorProfile({ creator, content, initialService, initialStyle,
 
   return (
     <main className="creator-profile">
-      <Link className="profile-back" href={backHref} prefetch={false}>
-        <ArrowLeftIcon width={17} height={17} /> {backHref === "/creators" ? "All creators" : "Back to results"}
-      </Link>
+      <BackLink href={backHref} prefetch={false}>{backHref === "/creators" ? "All creators" : "Back to results"}</BackLink>
 
       <ProfileCover
         creator={creator}
@@ -328,7 +327,7 @@ export function CreatorProfile({ creator, content, initialService, initialStyle,
           <h2 id="close-title">Have a date in mind?</h2>
           <p>Tell {creator.name} about it. Asking does not book or reserve anything.</p>
         </div>
-        <Link className="enquiry-glow" href={enquire} prefetch={false}>Check your date <ArrowRightIcon width={18} height={18} /></Link>
+        <Link className="enquiry-glow on-dark" href={enquire} prefetch={false}>Check your date <ArrowRightIcon width={18} height={18} /></Link>
       </section>
 
       {visible.length > 0 && <PortfolioViewer ref={viewer} creator={creator} first={first} items={visible} />}

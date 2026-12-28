@@ -7,6 +7,7 @@ import { routes } from "../../../features/header/content";
 import { ArrowRightIcon } from "../../../features/header/icons";
 import "../trust/guide.css";
 import "../terms/terms.css";
+import { BackLink } from "../../../features/back-link/BackLink";
 
 export const metadata: Metadata = {
   title: "Privacy policy | FrameSetu",
@@ -27,7 +28,7 @@ const sections = [
   {
     id: "storage",
     title: "Cookies and device storage",
-    text: "This preview uses browser storage for saved creators, your theme, colour palette and typeface. Saved creators stay on this device until you remove them or clear browser data. Adding them to an account will require a separate step.",
+    text: "This preview uses browser storage for saved creators, your recent searches, your theme, colour palette and typeface. Saved creators stay on this device until you remove them or clear browser data. Adding them to an account will require a separate step.",
     more: "When sign-in becomes available, session cookies will keep you signed in and protect private pages.",
   },
   {
@@ -48,6 +49,7 @@ export default function PrivacyPage() {
       <SearchProvider>
         <Header />
         <main className="trust-guide terms-page">
+          <BackLink href={routes.home}>Home</BackLink>
           <header className="guide-opening">
             <h1>Privacy <em>policy</em></h1>
             <p>Draft for review. This guide explains what you share, what stays on your device and how to request changes.</p>

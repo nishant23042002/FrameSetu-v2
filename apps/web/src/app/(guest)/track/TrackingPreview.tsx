@@ -5,9 +5,12 @@ import { usePathname, useRouter } from "next/navigation";
 import { routes } from "../../../features/header/content";
 
 import { recipients } from "./sample";
+import type { Booking } from "./booking";
 
 const PreviewContext = createContext<{
   active: boolean;
+  booking: Booking;
+  setBooking: (booking: Booking) => void;
   withdrawn: string[];
   withdraw: (slugs: string[]) => void;
   preferred: string | null;
@@ -19,6 +22,7 @@ const PreviewContext = createContext<{
 // Only controls the sample UI. Real enquiries require a server-authorised request session.
 export function TrackingPreview({ children }: { children: ReactNode }) {
   const [active, setActive] = useState(false);
+  const [booking, setBooking] = useState<Booking>({ previous: [] });
   const [withdrawn, setWithdrawn] = useState<string[]>([]);
   const [preferred, setPreferred] = useState<string | null>(null);
   const router = useRouter();
@@ -27,6 +31,7 @@ export function TrackingPreview({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (path === routes.privatePreview || path.startsWith(routes.privatePreview + "/")) return;
     setActive(false);
+    setBooking({ previous: [] });
     setWithdrawn([]);
     setPreferred(null);
   }, [path]);
@@ -46,7 +51,11 @@ export function TrackingPreview({ children }: { children: ReactNode }) {
     router.replace(routes.track);
   }
 
-  return <PreviewContext.Provider value={{ active, open, close, withdrawn, withdraw, preferred, setPreferred }}>{children}</PreviewContext.Provider>;
+  return (
+    <PreviewContext.Provider value={{ active, open, close, withdrawn, withdraw, preferred, setPreferred, booking, setBooking }}>
+      {children}
+    </PreviewContext.Provider>
+  );
 }
 
 export function useTrackingPreview() {

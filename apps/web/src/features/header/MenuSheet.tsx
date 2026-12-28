@@ -1,15 +1,14 @@
 "use client";
 
+import { AccountButton } from "./AccountButton";
 import { FrameContent } from "./FrameContent";
 import Image from "next/image";
 import Link from "next/link";
 import { Fragment, useEffect, useId, useRef } from "react";
 import type { HeaderCopy } from "./content";
 import type { HeaderLink } from "./HeaderBar";
-import { ArrowRightIcon } from "./icons";
 import { CRAFT_ICONS } from "./nav-icons";
 import { ThemeToggle } from "./ThemeToggle";
-import { JoinGlow } from "./JoinGlow";
 
 /** "Every moment deserves its *frame.*": the asterisk-marked word is set in the accent serif italic. */
 function Accent({ text }: { text: string }) {
@@ -49,7 +48,7 @@ export function MenuSheet({
   current,
   copy,
   joinHref,
-  signInHref,
+  onAccount,
   craftHref,
   craftBase,
   onNavigate,
@@ -60,7 +59,7 @@ export function MenuSheet({
   current: Record<string, "page" | "location">;
   copy: HeaderCopy;
   joinHref: string | null;
-  signInHref: string | null;
+  onAccount: () => void;
   craftHref: string | null;
   /** The category pages' address ("/c"), when they exist. */
   craftBase: string | null;
@@ -127,31 +126,7 @@ export function MenuSheet({
         </nav>
 
         <div className="hdr-sheet-side">
-          {joinHref ? (
-            <Link
-              href={joinHref}
-              prefetch={false}
-              className="hdr-sheet-cta"
-              onClick={onNavigate}
-            >
-              <JoinGlow />
-              <span>{copy.join}</span>
-              <span className="arr" aria-hidden="true">
-                <ArrowRightIcon width={18} height={18} strokeWidth={1.7} />
-              </span>
-            </Link>
-          ) : null}
-
-          {signInHref ? (
-            <Link
-              href={signInHref}
-              prefetch={false}
-              className="hdr-sheet-signin"
-              onClick={onNavigate}
-            >
-              {copy.signIn}
-            </Link>
-          ) : null}
+          {joinHref && <AccountButton onOpen={onAccount} />}
 
           {craftHref ? (
             <div

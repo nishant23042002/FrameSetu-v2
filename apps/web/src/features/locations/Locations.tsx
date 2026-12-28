@@ -17,7 +17,7 @@ export function Locations() {
       <div className="locations-inner">
         <div className="locations-intro">
           <div>
-            <h2 id="locations-title">Raigad <em>first.</em></h2>
+            <h2 id="locations-title">Near <em>you.</em></h2>
             <p>Pick your town and see who can come, what they make and what it costs.</p>
           </div>
           <p className="locations-credit">

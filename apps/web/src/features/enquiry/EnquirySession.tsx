@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { routes } from "../header/content";
 import { Enquiry, type EnquiryProps } from "./Enquiry";
 import { Confirmation, type Preview } from "./Confirmation";
+import { BackLink } from "../back-link/BackLink";
 
 // The shared layout holds only the preview summary while navigating between these two pages.
 const Session = createContext<{
@@ -32,5 +33,10 @@ export function EnquiryPageForm(props: EnquiryProps) {
 
 export function ConfirmationPage() {
   const session = useContext(Session);
-  return <main className="enquiry-page"><Confirmation preview={session?.preview} /></main>;
+  return (
+    <main className="enquiry-page">
+      <BackLink href={routes.creators}>All creators</BackLink>
+      <Confirmation preview={session?.preview} />
+    </main>
+  );
 }

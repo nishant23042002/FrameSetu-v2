@@ -1,7 +1,7 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 
 const allowed = {
-  "apps/web": ["contracts", "ui", "operations-contracts"],
+  "apps/web": ["functions", "contracts", "ui", "operations-contracts"],
   "apps/functions": ["core", "database", "operations-contracts"],
   "packages/ui": [],
   "packages/contracts": [],
@@ -17,6 +17,14 @@ for (const [folder, permitted] of Object.entries(allowed)) {
     if (dependency.startsWith("@framesetu/") && !permitted.includes(dependency.slice("@framesetu/".length))) {
       throw new Error(`${folder} cannot depend on ${dependency}`);
     }
+  }
+}
+// The local Lambda adapter is server-only. Never expose it to client components.
+for (const path of readdirSync("apps/web/src", { recursive: true })) {
+  if (!/\.tsx?$/.test(path) || path.endsWith(".test.ts")) continue;
+  const source = readFileSync("apps/web/src/" + path, "utf8");
+  if (source.includes("@framesetu/functions") && !source.includes('import "server-only"')) {
+    throw new Error("Function imports require a server-only boundary");
   }
 }
 console.log("Workspace dependency boundaries passed.");

@@ -1,0 +1,118 @@
+/*
+ * The shared back link: a slim card pill with the site's champagne arrow circle, on the left edge of the content.
+ * It looks 34px tall and takes taps over 44px.
+ * Unlayered on purpose: several pages style every link they hold, and this one must look the same on all of them.
+ */
+a.back-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  align-self: start;
+  justify-self: start;
+  gap: 8px;
+  width: fit-content;
+  max-width: 100%;
+  height: 34px;
+  min-height: 0;
+  margin: 0 0 14px;
+  padding: 0 13px 0 3px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+  color: var(--ink);
+  font: 550 13px/1 var(--font-sans);
+  letter-spacing: normal;
+  text-align: left;
+  text-decoration: none;
+}
+
+/* The tap area reaches past the pill, to a comfortable 44px. */
+a.back-link::after {
+  content: "";
+  position: absolute;
+  inset: -6px -2px;
+}
+
+a.back-link > span {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--golden-hour);
+  color: #16130d;
+}
+
+a.back-link svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Pages leave generous room above their titles. With the link there, it comes up closer to the header. */
+main:has(> .back-link) {
+  padding-top: clamp(12px, 1.6vw, 18px);
+}
+
+/* Two-column pages give the link a row of its own, close to what follows. */
+:is(.contact-page, .track-page):has(> .back-link) {
+  row-gap: 14px;
+}
+
+:is(.contact-page, .track-page) > a.back-link {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+/* Beside the enquiry steps on wide screens, and above them on phones, with air between. */
+.enquiry-top:has(> .back-link) {
+  row-gap: 14px;
+}
+
+.enquiry-top > a.back-link {
+  margin: 0;
+}
+
+/* Under the message on the 404 page. */
+
+.back-link-alone > a.back-link {
+  margin: 22px 0 0;
+}
+
+@media (hover: hover) {
+  a.back-link:hover {
+    border-color: var(--gh-2);
+    box-shadow: var(--shadow-lift);
+    text-decoration: none;
+  }
+
+  a.back-link:hover svg {
+    transform: translateX(-2px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  a.back-link {
+    transition: border-color 0.2s, box-shadow 0.2s, transform 0.15s;
+  }
+
+  a.back-link svg {
+    transition: transform 0.2s var(--ease-out);
+  }
+
+  a.back-link:active {
+    transform: scale(0.97);
+  }
+}
+
+@media (forced-colors: active) {
+  a.back-link {
+    border-color: ButtonText;
+  }
+
+  a.back-link > span {
+    background: none;
+    color: inherit;
+  }
+}

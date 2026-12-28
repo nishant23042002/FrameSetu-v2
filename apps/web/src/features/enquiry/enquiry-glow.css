@@ -1,43 +1,53 @@
 /*
  * The glow on every button that starts an enquiry. It is deliberately unlike "Join as a Creator" (gold, breathing,
- * with a sheen across the face): this one is rose, holds still as a halo, and sends a light round the edge.
- * Add the class "enquiry-glow" to a pill button or link that uses neither ::before nor ::after.
+ * with a sheen across the face): this one is sapphire, holds still, and lets one soft light drift round the edge.
+ * Add the class "enquiry-glow" to a pill button or link that uses neither ::before nor ::after, and "on-dark" with
+ * it where the button sits on a dark panel in both themes.
  */
 @layer components {
   .enquiry-glow {
+    --enquiry-deep: 42 62 128;
+    --enquiry-light: 158 180 236;
     position: relative;
   }
 
-  /* A steady rose rim and halo. */
+  /* Lifted on dark pages and panels, where the deeper tone would disappear. */
+  [data-theme="dark"] .enquiry-glow,
+  .enquiry-glow.on-dark {
+    --enquiry-deep: 104 130 208;
+    --enquiry-light: 212 224 255;
+  }
+
+  /* A hairline rim and a low, close shadow. */
   .enquiry-glow::after {
     content: "";
     position: absolute;
     inset: -1px;
     border-radius: inherit;
-    box-shadow: 0 0 0 1px rgb(232 72 108 / 0.55), 0 3px 18px 1px rgb(232 72 108 / 0.45);
+    box-shadow: 0 0 0 1px rgb(var(--enquiry-deep) / 0.34), 0 8px 18px -10px rgb(var(--enquiry-deep) / 0.6);
     pointer-events: none;
-    transition: box-shadow 220ms ease;
+    transition: box-shadow 320ms ease;
   }
 
-  /* The travelling light: a turning gradient, masked away everywhere but a thin band on the edge. */
+  /* The drifting light: a turning gradient, masked away everywhere but the rim, with a long tail on both sides. */
   .enquiry-glow::before {
     content: "";
     position: absolute;
-    inset: -3px;
+    inset: -1.5px;
     z-index: 1;
-    padding: 2.5px;
+    padding: 1.5px;
     border-radius: inherit;
-    background: conic-gradient(from var(--enquiry-turn), transparent 0 52%, #e8486c 70%, #ff9e8a 82%, #fff1ec 87%, transparent 91%);
+    background: conic-gradient(from var(--enquiry-turn), transparent 0 42%, rgb(var(--enquiry-deep) / 0.85) 68%, rgb(var(--enquiry-light)) 82%, transparent 98%);
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
     -webkit-mask-composite: xor;
     mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
     pointer-events: none;
-    animation: enquiry-orbit 3s linear infinite;
+    animation: enquiry-orbit 7s linear infinite;
   }
 
   @media (hover: hover) {
     .enquiry-glow:hover::after {
-      box-shadow: 0 0 0 1.5px rgb(232 72 108 / 0.85), 0 5px 26px 3px rgb(232 72 108 / 0.6);
+      box-shadow: 0 0 0 1px rgb(var(--enquiry-deep) / 0.65), 0 10px 22px -10px rgb(var(--enquiry-deep) / 0.75);
     }
   }
 

@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { routes } from "../header/content";
-import { ArrowLeftIcon, ArrowUpRightIcon, CloseIcon, PinIcon } from "../header/icons";
+import { ArrowUpRightIcon, CloseIcon, PinIcon } from "../header/icons";
 import { creators, describe, isSample, priceRange, type Creator, type Service } from "./creators";
 import { previewCollections } from "./portfolio";
 import { PortfolioViewer } from "./PortfolioViewer";
@@ -12,6 +12,7 @@ import { enquiryHref } from "./enquiryHref";
 import { useShortlist } from "./useShortlist";
 import "./creators.css";
 import "./compare.css";
+import { BackLink } from "../back-link/BackLink";
 
 function groupOffers(chosen: Creator[]) {
   const groups = new Map<string, Map<string, Service>>();
@@ -78,7 +79,7 @@ export function CompareCreators() {
   const pair = hidden < 0 ? 2 : hidden;
   return (
     <main className="compare-page">
-      <Link className="compare-back" href={routes.shortlist}><ArrowLeftIcon width={18} height={18} /> Saved creators</Link>
+      <BackLink href={routes.shortlist}>Saved creators</BackLink>
       <h1>Compare <em>creators</em></h1>
       {error && <p role="alert">Check your browser storage settings to access your selections.</p>}
       {ready && !error && chosen.length < 2 && (

@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { Preference } from "../../Preference";
 import { routes } from "../../../../../../features/header/content";
-import { ArrowLeftIcon, ArrowRightIcon } from "../../../../../../features/header/icons";
+import { ArrowRightIcon } from "../../../../../../features/header/icons";
 import { priceRange } from "../../../../../../features/creators/creators";
 import { eventDate, money, quoteHref, recipients, sampleReference } from "../../../sample";
 import { useTrackingPreview } from "../../../TrackingPreview";
+import { BackLink } from "../../../../../../features/back-link/BackLink";
 
 export function QuoteDetail({ version }: { version: string }) {
   const { active, withdrawn, preferred } = useTrackingPreview();
@@ -15,11 +16,9 @@ export function QuoteDetail({ version }: { version: string }) {
   if (!active || !studio || !quote || withdrawn.includes(studio.slug)) {
     return (
       <main className="request-page">
+        <BackLink href={active ? routes.privatePreview : routes.track}>{active ? "Back to enquiry" : "Track enquiry"}</BackLink>
         <h1>Quote <em>unavailable.</em></h1>
         <p>{active ? "This quote is unavailable for your enquiry." : "Open the sample enquiry through tracking to view a quote."}</p>
-        <Link className="request-link" href={active ? routes.privatePreview : routes.track}>
-          {active ? "Back to enquiry" : "Track enquiry"} <ArrowRightIcon width={18} height={18} />
-        </Link>
       </main>
     );
   }
@@ -29,7 +28,7 @@ export function QuoteDetail({ version }: { version: string }) {
   const selected = preferred === quote.id;
   return (
     <main className="request-page quote-page">
-      <Link className="request-link" href={routes.privatePreview}><ArrowLeftIcon width={16} height={16} /> Back to enquiry</Link>
+      <BackLink href={routes.privatePreview}>Back to enquiry</BackLink>
       <header>
         <p>Sample quote · {sampleReference}</p>
         <h1>Quote from <em>{studio.creator.name}</em></h1>

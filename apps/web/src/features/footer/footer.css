@@ -43,7 +43,7 @@
     letter-spacing: -0.01em;
   }
 
-  .footer-place, .footer-nav a {
+  .footer-place, .footer-nav li :is(a, button) {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -111,7 +111,7 @@
     letter-spacing: -0.015em;
   }
 
-  .footer-nav a, .footer-support-links :is(a, button) {
+  .footer-nav li :is(a, button), .footer-support-links :is(a, button) {
     display: flex;
     align-items: center;
     width: fit-content;
@@ -121,11 +121,11 @@
     transition: color 180ms ease;
   }
 
-  .footer-nav a span, .footer-support-links :is(a, button) span {
+  .footer-nav li :is(a, button) span, .footer-support-links :is(a, button) span {
     position: relative;
   }
 
-  .footer-nav a span::after, .footer-support-links :is(a, button) span::after {
+  .footer-nav li :is(a, button) span::after, .footer-support-links :is(a, button) span::after {
     content: "";
     position: absolute;
     inset: auto 0 -3px;
@@ -136,22 +136,22 @@
     transition: transform 240ms cubic-bezier(0.23, 1, 0.32, 1);
   }
 
-  .footer-nav a svg {
+  .footer-nav li :is(a, button) svg {
     flex: none;
     opacity: 0;
     transform: translate(-3px, 3px);
     transition: opacity 180ms ease, transform 220ms ease;
   }
 
-  .footer-nav a:focus-visible, .footer-support-links :is(a, button):focus-visible {
+  .footer-nav li :is(a, button):focus-visible, .footer-support-links :is(a, button):focus-visible {
     color: var(--accent-text);
   }
 
-  .footer-nav a:focus-visible span::after, .footer-support-links :is(a, button):focus-visible span::after {
+  .footer-nav li :is(a, button):focus-visible span::after, .footer-support-links :is(a, button):focus-visible span::after {
     transform: scaleX(1);
   }
 
-  .footer-nav a:focus-visible svg {
+  .footer-nav li :is(a, button):focus-visible svg {
     opacity: 1;
     transform: none;
   }
@@ -222,15 +222,15 @@
       transform: scale(1.025);
     }
 
-    .footer-nav a:hover, .footer-support-links :is(a, button):hover {
+    .footer-nav li :is(a, button):hover, .footer-support-links :is(a, button):hover {
       color: var(--accent-text);
     }
 
-    .footer-nav a:hover span::after, .footer-support-links :is(a, button):hover span::after {
+    .footer-nav li :is(a, button):hover span::after, .footer-support-links :is(a, button):hover span::after {
       transform: scaleX(1);
     }
 
-    .footer-nav a:hover svg {
+    .footer-nav li :is(a, button):hover svg {
       opacity: 1;
       transform: none;
     }
@@ -371,12 +371,12 @@
       padding: 0 4px 12px;
     }
 
-    .footer-nav a, .footer-support-links :is(a, button) {
+    .footer-nav li :is(a, button), .footer-support-links :is(a, button) {
       width: 100%;
       font-size: 15px;
     }
 
-    .footer-nav a svg {
+    .footer-nav li :is(a, button) svg {
       margin-left: auto;
       transform: none;
       opacity: 0.65;
@@ -397,6 +397,11 @@
   @media (max-width: 359px) {
     .footer-inner {
       padding-inline: 16px;
+    }
+    /* No room beside the logo for the places, so they take their own line. */
+    .footer-place {
+      grid-column: 1 / -1;
+      margin-block: -12px;
     }
     .footer-base {
       column-gap: 8px;
@@ -434,7 +439,7 @@
       margin-bottom: 12px;
     }
 
-    .footer-nav a {
+    .footer-nav li :is(a, button) {
       min-height: 40px;
     }
 

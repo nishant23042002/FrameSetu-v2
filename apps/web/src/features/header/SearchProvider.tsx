@@ -2,7 +2,7 @@
 
 import { createContext, lazy, startTransition, Suspense, useCallback, useContext, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import { copy, links, popular, routes, suggestions } from "./content";
+import { copy, links, popular, suggestions } from "./content";
 
 export const loadPalette = () => import("./SearchPalette");
 const SearchPalette = lazy(() => loadPalette().then((module) => ({ default: module.SearchPalette })));
@@ -43,7 +43,6 @@ export function SearchProvider({ children }: { children: ReactNode }) {
             suggestions={suggestions}
             popular={popular}
             jump={links}
-            searchHref={routes.creators}
             onClose={close}
           />
         </Suspense>

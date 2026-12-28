@@ -1,0 +1,85 @@
+@layer components {
+  html:has(.account-panel[open]) { overflow: hidden; }
+  .account-panel {
+    position: fixed;
+    inset: auto 0 0;
+    margin: auto;
+    width: min(100%, 480px);
+    max-width: none;
+    max-height: 90dvh;
+    border-radius: 28px 28px 0 0;
+    border: 1px solid var(--line);
+    color: var(--ink);
+    background: var(--card);
+    box-shadow: 0 24px 80px rgb(0 0 0 / 24%);
+    overscroll-behavior: contain;
+  }
+  .account-panel::backdrop { background: rgb(10 11 14 / 36%); backdrop-filter: blur(5px); }
+  .account-content { padding: 20px clamp(18px, 5vw, 28px) max(20px, env(safe-area-inset-bottom)); }
+  .account-heading, .account-role, .account-panel :is(a, button) {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .account-heading { justify-content: space-between; margin-bottom: 16px; }
+  .account-heading h2 { font: 550 32px/1.1 var(--font-display); letter-spacing: -.045em; }
+  .account-heading button {
+    width: 44px;
+    height: 44px;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--surface-2);
+  }
+  .account-panel :is(a, button) { cursor: pointer; }
+  .account-panel button:disabled { opacity: .55; cursor: default; }
+  .account-panel section { padding: 16px; border-radius: 20px; border: 1px solid var(--line); }
+  .account-panel section + section { margin-top: 14px; }
+  .account-role { margin-bottom: 12px; }
+  .account-role h3 { font: 600 18px/1.3 var(--font-display); letter-spacing: -.025em; }
+  .account-role > svg { color: var(--accent-text); }
+  .account-role span { margin-left: auto; font-size: 12px; color: var(--muted); }
+  .account-role span[data-active="true"] { color: var(--ok); }
+  .account-role span[data-active="true"]::before {
+    content: "";
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    margin: 0 6px 1px 0;
+  }
+  .account-panel section :is(a, button) {
+    width: 100%;
+    padding-inline: 12px;
+    min-height: 44px;
+    justify-content: space-between;
+    font-size: 14px;
+    font-weight: 500;
+    border-radius: 12px;
+  }
+  .account-panel section svg { width: 17px; height: 17px; flex: none; }
+  .account-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 8px; margin-top: 14px; font-size: 14px; color: var(--muted); }
+  .account-panel .account-note :is(a, button) { min-height: 44px; font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+  .account-panel section .account-primary { background: var(--btn-bg); color: var(--btn-fg); min-height: 46px; }
+  .account-panel .account-primary + a { margin-top: 4px; }
+  .account-panel section .account-logout { color: var(--accent-text); }
+  .account-panel [role="status"]:not(:empty) { font-size: 14px; margin-top: 14px; color: var(--muted); }
+  @media (min-width: 561px) {
+    .account-panel { inset: calc(var(--hdr-h) + 12px) max(24px, (100vw - 1160px) / 2) auto auto; border-radius: 24px; width: 400px; max-height: calc(100dvh - var(--hdr-h) - 28px); }
+    .account-content { padding: 22px; }
+    .account-heading h2 { font-size: 28px; }
+  }
+  @media (max-width: 359px) {
+    .account-panel section { padding-inline: 12px; }
+    .account-role { gap: 6px; }
+  }
+  @media (hover: hover) {
+    .account-panel section :is(a, button):not(.account-primary):hover { background: var(--surface-2); }
+    .account-panel .account-primary:hover { opacity: .9; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .account-panel[open] { animation: account-enter .26s cubic-bezier(.23, 1, .32, 1); }
+    .account-panel section :is(a, button) { transition: background-color .18s, opacity .18s; }
+    @keyframes account-enter { from { opacity: 0; transform: translateY(12px); } }
+  }
+}

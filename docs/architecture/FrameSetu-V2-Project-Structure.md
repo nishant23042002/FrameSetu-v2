@@ -80,7 +80,7 @@ Next.js route groups organise layouts. The actual URL segments below are explici
 | Discovery | /, /discover, /creators, /creators/[slug], /services/[slug], /locations/[slug], /our-story | Public catalogue and approved creator projections |
 | Guest | /enquire, /track, /track/[reference] | Guest session for one request. A reference alone reveals nothing. |
 | Customer | /sign-in, /account/enquiries, /account/saved, /account/security | Customer session and explicit enquiry links |
-| Creator | /creator/sign-in, /creator/application, /creator/portfolio, /creator/leads, /creator/billing | Owner membership for one business, with second-factor checks |
+| Creator | /creator/sign-in, /creator/dashboard, /creator/application, /creator/application/account, /creator/portfolio, /creator/leads, /creator/billing | Owner membership for one business, with second-factor checks |
 | Staff | /admin/sign-in, /admin/reviews, /admin/support, /admin/finance, /admin/reports | Staff origin, named MFA session, active grant and case scope |
 | API | /api/v1/public, /api/v1/guest, /api/v1/customer, /api/v1/creator, /api/v1/staff | Route-specific input, response and permission contracts |
 | Provider callbacks | /api/webhooks/razorpay, /api/webhooks/msg91 | Verify the provider's supported authentication mechanism. Treat unverifiable delivery signals as hints until reconciled. |

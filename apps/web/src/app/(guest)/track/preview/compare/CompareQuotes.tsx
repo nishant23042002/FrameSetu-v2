@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { routes } from "../../../../../features/header/content";
-import { ArrowLeftIcon, ArrowRightIcon } from "../../../../../features/header/icons";
+import { ArrowRightIcon } from "../../../../../features/header/icons";
 import { eventDate, money, quoteHref, recipients, sampleReference } from "../../sample";
 import { useTrackingPreview } from "../../TrackingPreview";
 import { Preference } from "../Preference";
+import { BackLink } from "../../../../../features/back-link/BackLink";
 
 type Recipient = (typeof recipients)[number];
 type Offer = { studio: Recipient; quote: Recipient["quotes"][number] };
@@ -103,7 +104,7 @@ export function CompareQuotes() {
 
   return (
     <main className="request-page offers-page">
-      <Link className="request-link" href={routes.privatePreview}><ArrowLeftIcon width={16} height={16} /> Back to enquiry</Link>
+      <BackLink href={routes.privatePreview}>Back to enquiry</BackLink>
       <h1>Compare <em>quotes.</em></h1>
       <p>Sample enquiry · {sampleReference} · Alibag · {eventDate}</p>
       <p role="status">{choice ? `${choice.creator.name} is your preferred studio. ` : ""}Your choice stays in this preview. It won’t reserve a date or take payment.</p>

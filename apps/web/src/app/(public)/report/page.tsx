@@ -8,6 +8,7 @@ import { ArrowRightIcon, ShieldCheckIcon } from "../../../features/header/icons"
 import { ReportForm } from "./ReportForm";
 import "../contact/contact.css";
 import "./report.css";
+import { BackLink } from "../../../features/back-link/BackLink";
 
 export const metadata: Metadata = {
   title: "Report a problem | FrameSetu",
@@ -20,6 +21,7 @@ export default function ReportPage() {
       <SearchProvider>
         <Header />
         <main className="contact-page">
+          <BackLink href={routes.help}>Help &amp; support</BackLink>
           <div className="contact-intro">
             <h1>Report a <em>problem</em></h1>
             <p>Anyone can report a profile, photo, film or review. If you appear in an image without permission, identify the exact image and ask for removal.</p>

@@ -1,10 +1,15 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import { ShortlistProvider } from "../features/creators/useShortlist";
+import { CustomerAccess } from "../features/customer/CustomerAccess";
+import { CreatorProvider } from "../features/creators/CreatorSession";
+import { creatorMode } from "../server/creator-auth";
 import { fontVariables } from "../features/header/fonts";
 import { InlineScript } from "../features/header/InlineScript";
 import { THEME_COLOR, THEME_SCRIPT } from "../features/header/theme";
 import { InstagramFloat } from "../features/social/InstagramFloat";
 import { AppearanceSwitcher } from "../features/appearance/AppearanceSwitcher";
+import { Snow } from "../features/snow/Snow";
 import { typeVariables } from "../features/appearance/type-fonts";
 import { readEnvironment } from "../server/environment";
 import "./globals.css";
@@ -37,9 +42,12 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <InlineScript html={THEME_SCRIPT} />
       </head>
       <body id="page-top" tabIndex={-1}>
-        {children}
+        <CreatorProvider enabled={creatorMode !== "closed"}>
+          <CustomerAccess><ShortlistProvider>{children}</ShortlistProvider></CustomerAccess>
+        </CreatorProvider>
         <InstagramFloat />
         <AppearanceSwitcher />
+        <Snow />
       </body>
     </html>
   );

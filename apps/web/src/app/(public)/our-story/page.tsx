@@ -12,7 +12,7 @@ import "./story.css";
 
 export const metadata: Metadata = {
   title: "Our Story | FrameSetu",
-  description: "How three friends began building FrameSetu to connect customers with creative professionals across Raigad.",
+  description: "How three friends began building FrameSetu to connect customers with creative professionals near them.",
   alternates: { canonical: routes.story },
 };
 

@@ -7,6 +7,7 @@ import { routes } from "../../../features/header/content";
 import { ArrowRightIcon, ShieldCheckIcon } from "../../../features/header/icons";
 import { SupportForm } from "./SupportForm";
 import "./contact.css";
+import { BackLink } from "../../../features/back-link/BackLink";
 
 export const metadata: Metadata = {
   title: "Contact support | FrameSetu",
@@ -15,12 +16,13 @@ export const metadata: Metadata = {
 
 export default async function ContactPage({ searchParams }: { searchParams: Promise<{ topic?: string }> }) {
   const { topic } = await searchParams;
-  const initialTopic = topic === "privacy" ? "Privacy request" : topic === "appeal" ? "Appeal a decision" : "";
+  const initialTopic = topic === "recovery" ? "Account recovery" : topic === "privacy" ? "Privacy request" : topic === "appeal" ? "Appeal a decision" : "";
   return (
     <>
       <SearchProvider>
         <Header />
         <main className="contact-page">
+          <BackLink href={routes.help}>Help &amp; support</BackLink>
           <div className="contact-intro">
             <h1>Contact <em>support</em></h1>
             <p>You can ask for help without an account. Tell us what happened and include a reference if you have one.</p>

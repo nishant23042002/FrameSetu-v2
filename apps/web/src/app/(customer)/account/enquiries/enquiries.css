@@ -1,0 +1,103 @@
+@layer components {
+  .enquiries-page {
+    max-width: 1120px;
+    margin-inline: auto;
+    min-height: 70svh;
+    padding: clamp(28px, 5vw, 64px) clamp(16px, 5vw, 52px) 96px;
+    overflow-wrap: anywhere;
+  }
+
+  .enquiries-page h1 {
+    font: 550 clamp(40px, 6vw, 72px)/1.06 var(--font-display);
+    letter-spacing: -.05em;
+  }
+
+  .enquiries-page em {
+    color: var(--accent-text);
+    font: italic 400 1.1em/1 var(--font-accent);
+  }
+
+  .enquiries-page p { font-size: 15px; line-height: 1.6; color: var(--muted); }
+  .enquiries-page header p { margin-top: 14px; max-width: 58ch; }
+  .enquiries-bar, .enquiries-bar > div, .enquiries-meta, .enquiries-actions, .enquiries-page a,
+  .enquiries-body p, .enquiries-page summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .enquiries-bar, .enquiries-meta { justify-content: space-between; flex-wrap: wrap; }
+  .enquiries-bar { margin-block: 34px 20px; gap: 14px; }
+  .enquiries-bar > div {
+    border-radius: 999px;
+    padding: 5px;
+    background: var(--surface-2);
+    gap: 2px;
+  }
+
+  .enquiries-page button, .enquiries-page summary { cursor: pointer; }
+  .enquiries-page :is(a, button, summary) { min-height: 44px; font-size: 14px; font-weight: 550; }
+  .enquiries-bar button { padding-inline: 20px; border-radius: 999px; transition: color .2s, background .2s; }
+  .enquiries-bar button[aria-pressed="true"] { background: var(--btn-bg); color: var(--btn-fg); }
+  .enquiries-page a, .enquiries-empty button { color: var(--accent-text); width: fit-content; }
+  .enquiries-card, .enquiries-empty, .enquiries-page dialog {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 24px;
+  }
+
+  .enquiries-empty {
+    margin-top: 24px;
+    padding: clamp(28px, 6vw, 70px) 24px;
+    text-align: center;
+  }
+
+  .enquiries-empty p { margin: 12px auto; max-width: 50ch; }
+  .enquiries-empty a { margin-inline: auto; }
+  .enquiries-page h2 { font: 550 clamp(23px, 3vw, 30px)/1.15 var(--font-display); letter-spacing: -.035em; }
+  .enquiries-card {
+    display: grid;
+    grid-template-columns: 30% minmax(0, 1fr);
+    overflow: hidden;
+  }
+
+  .enquiries-photo { position: relative; }
+  .enquiries-photo img { object-fit: cover; }
+  .enquiries-body { padding: clamp(18px, 3vw, 32px); }
+  .enquiries-meta { font-size: 13px; color: var(--muted); }
+  .enquiries-meta strong { background: var(--surface-2); color: var(--ink); padding: 5px 13px; border-radius: 999px; }
+  .enquiries-body h2 { margin-block: 16px 8px; }
+  .enquiries-body p + p { margin-top: 8px; }
+  .enquiries-body .enquiries-action { color: var(--accent-text); font-weight: 550; }
+  .enquiries-body details { margin-top: 18px; border-block: 1px solid var(--line); }
+  .enquiries-page summary { justify-content: space-between; padding-block: 8px; }
+  .enquiries-page details[open] summary svg { transform: rotate(180deg); }
+  .enquiries-body details > div { padding-block: 14px; border-top: 1px solid var(--line); }
+  .enquiries-body details h3 { font-weight: 600; margin-bottom: 5px; }
+  .enquiries-actions { margin-top: 14px; flex-wrap: wrap; justify-content: space-between; }
+  .enquiries-actions button { color: var(--muted); }
+  .enquiries-page dialog { width: min(420px, 92vw); margin: auto; padding: 26px; color: var(--ink); }
+  .enquiries-page dialog::backdrop { background: rgb(0 0 0 / 55%); backdrop-filter: blur(5px); }
+  .enquiries-page dialog p { margin-block: 14px; }
+  .enquiries-page dialog button { width: 100%; border: 1px solid var(--line); border-radius: 999px; margin-top: 10px; }
+  .enquiries-page dialog button:last-child { background: var(--btn-bg); color: var(--btn-fg); }
+  html:has(.enquiries-page dialog[open]) { overflow: hidden; }
+
+  @media (hover: hover) {
+    .enquiries-page a:hover, .enquiries-actions button:hover { text-decoration: underline; text-underline-offset: 4px; }
+    .enquiries-bar button[aria-pressed="false"]:hover { color: var(--accent-text); }
+  }
+
+  @media (max-width: 700px) {
+    .enquiries-bar { margin-block: 22px 12px; gap: 6px; }
+    .enquiries-bar > div { width: 100%; }
+    .enquiries-bar button { flex: 1; padding-inline: 4px; font-size: 13px; }
+    .enquiries-card { grid-template-columns: minmax(0, 1fr); }
+    .enquiries-photo { height: clamp(140px, 40vw, 230px); }
+    .enquiries-actions { gap: 0 12px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .enquiries-bar button { transition: none; }
+  }
+}

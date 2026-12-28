@@ -7,6 +7,7 @@ import { routes } from "../../../features/header/content";
 import { ArrowRightIcon, CheckIcon, ShieldCheckIcon } from "../../../features/header/icons";
 
 import { sampleReference } from "./sample";
+import { BackLink } from "../../../features/back-link/BackLink";
 
 const sample = { reference: sampleReference, mobile: "9000000000", code: "482916" };
 type Step = "details" | "code" | "complete";
@@ -55,6 +56,7 @@ export function TrackEnquiry() {
 
   return (
     <main className="track-page">
+      <BackLink href={routes.home}>Home</BackLink>
       <section className="track-intro">
         <h1>Track your <em>enquiry.</em></h1>
         <p>Use the reference on your receipt and the mobile number linked to your enquiry. You can track it as a guest.</p>

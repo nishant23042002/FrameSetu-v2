@@ -75,6 +75,8 @@ test("hero switches credited photos and returns focus after search", async ({ pa
 });
 
 test("header: search, Discover panel, menu and theme switch work from the keyboard", async ({ page, isMobile }) => {
+  // A local production build cannot sign anyone in and answers the session check with 403. That is not the header's doing.
+  await page.route("**/api/v1/customer/auth", (route) => route.fulfill({ json: { status: "guest" } }));
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => {
@@ -291,8 +293,10 @@ test("all creators: choices filter the gallery, and every card leads to that cre
   const main = page.getByRole("main");
   const status = main.getByRole("status");
   const names = main.locator(".creator-card h2");
-  await expect(status).toHaveText("10 creators in Raigad and nearby");
+  await expect(status).toHaveText("10 creators");
   await expect(names.first()).toHaveText("Bharat Thakre");
+  // The call for creators goes straight to the join page.
+  await expect(main.getByRole("link", { name: "Join as a Creator" })).toHaveAttribute("href", "/creator/application");
   const cut = await main.locator(".creator-card h2, .creator-card-price strong").evaluateAll((all) =>
     all.filter((text) => text.scrollWidth > text.clientWidth).map((text) => text.textContent));
   expect(cut).toEqual([]);
@@ -326,7 +330,7 @@ test("all creators: choices filter the gallery, and every card leads to that cre
   await expect(jetty.getByRole("img")).toHaveAccessibleName(/confetti/);
 
   await jetty.getByRole("link", { name: "View portfolio of Blue Jetty Pictures" }).click();
-  await expect(page.getByRole("heading", { name: "Blue Jetty Pictures" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Blue Jetty Pictures", exact: true })).toBeVisible();
   await expect(page.getByText("Sample · Stock photos")).toBeVisible();
   await expect(page.getByRole("button", { name: "Wedding 3", exact: true })).toHaveAttribute("aria-pressed", "true");
   await page.goBack();
@@ -336,11 +340,11 @@ test("all creators: choices filter the gallery, and every card leads to that cre
   await page.goto("/creators?craft=Makeup+artist&town=Karjat");
   await expect(status).toHaveText("0 creators");
   await main.getByRole("button", { name: "Without Karjat (3)" }).click();
-  await expect(status).toHaveText("3 creators in Raigad and nearby");
+  await expect(status).toHaveText("3 creators");
   await main.getByRole("button", { name: "Photography", exact: true }).click();
-  await expect(status).toHaveText("5 creators in Raigad and nearby");
+  await expect(status).toHaveText("5 creators");
   await main.getByRole("button", { name: "Everyone" }).click();
-  await expect(status).toHaveText("10 creators in Raigad and nearby");
+  await expect(status).toHaveText("10 creators");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
@@ -516,7 +520,7 @@ test("Locations shows who can come to a town, and what one service costs", async
   await page.goto("/");
   await page.getByRole("contentinfo").getByRole("link", { name: "Locations" }).click();
   await expect(page).toHaveURL(/#locations$/);
-  const area = page.getByRole("region", { name: "Raigad first." });
+  const area = page.getByRole("region", { name: "Near you." });
   const service = area.getByRole("button", { name: /^Service/ });
   const answer = area.getByRole("status");
   await area.getByRole("radio", { name: "Alibag" }).check();
@@ -547,7 +551,7 @@ test("Locations previews an unlisted town without sending a request", async ({ p
   await page.emulateMedia({ reducedMotion: "reduce" });
   if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("/#locations");
-  const area = page.getByRole("region", { name: "Raigad first." });
+  const area = page.getByRole("region", { name: "Near you." });
   const preview = page.getByRole("dialog", { name: "Area request" });
   const review = area.getByRole("button", { name: "Preview request" });
   await area.getByRole("radio", { name: "Town not listed?" }).check();
@@ -581,13 +585,21 @@ test("Trust links open the guide and visitors can explore verification", async (
   await main.getByRole("link", { name: "Before you enquire" }).click();
   await expect(page).toHaveURL(/#trust$/);
   const guide = page.getByRole("region", { name: "Before you enquire" });
-  await expect(guide.getByText("No account needed")).toBeInViewport();
-  await expect(guide.locator("details[open]")).toHaveCount(1);
-  for (const title of ["Prices are estimates", "Reviews follow real work", "What Verified means"]) {
-    const summary = guide.getByText(title, { exact: true });
-    if (isMobile) await summary.tap();
-    else await summary.press("Enter");
-    await expect(guide.locator("details[open] > summary")).toHaveText(title);
+  await expect(guide.getByRole("tab", { name: "No account needed" })).toBeInViewport();
+  await expect(guide.getByRole("tabpanel")).toContainText("up to three creators");
+  const height = (await guide.boundingBox())?.height;
+  for (const [title, answer] of [
+    ["Prices are estimates", "not a quote"],
+    ["Reviews follow real work", "once per booking"],
+    ["What Verified means", "not a promise"],
+  ] as const) {
+    const tab = guide.getByRole("tab", { name: title });
+    if (isMobile) await tab.tap();
+    else await tab.press("Enter");
+    await expect(tab).toHaveAttribute("aria-selected", "true");
+    // One answer at a time, in the same space, so the page never moves.
+    await expect(guide.getByRole("tabpanel")).toContainText(answer);
+    expect((await guide.boundingBox())?.height).toBe(height);
   }
   await guide.getByText("How verification works", { exact: true }).click();
   await expect(guide.getByText(/two independent approvals/)).toBeVisible();
@@ -613,8 +625,16 @@ test("creator invitation shows the offer and leads to the join page without regi
   await expect(page).toHaveURL(/\/creator\/application$/);
   const main = page.getByRole("main");
   await expect(main.getByRole("heading", { level: 1, name: "Join as a Creator" })).toBeVisible();
-  await expect(main).toContainText("Applications aren’t open yet");
+  await expect(main).toContainText("Applications opening soon");
   await expect(main).toContainText("₹999/month");
+  for (const [craft, count] of [["Photography", 14], ["Films", 7], ["Makeup", 9]] as const) {
+    await main.getByRole("button", { name: craft, exact: true }).click();
+    const services = main.getByRole("button", { name: `View ${count} ${craft.toLowerCase()} services` });
+    await services.click();
+    await expect(main.getByRole("dialog").getByRole("listitem")).toHaveCount(count);
+    await page.keyboard.press("Escape");
+    await expect(services).toBeFocused();
+  }
   // Nothing is collected until applications open.
   await expect(main.locator("input, textarea, select, form")).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -633,8 +653,6 @@ test("every doorway in the header and footer opens a page", async ({ page, reque
   // Clicked, not only fetched: a link can point at a real page and still be caught on the way there.
   const footer = page.getByRole("contentinfo");
   for (const [group, name, path] of [
-    ["For customers", "Sign in", "/sign-in"],
-    ["For customers", "My enquiries", "/sign-in"],
     ["FrameSetu", "Join as a Creator", "/creator/application"],
     ["FrameSetu", "Creator sign-in", "/creator/sign-in"],
   ] as const) {
@@ -877,7 +895,7 @@ test("compare creators switches matching work and keeps bookmarks on removal", a
 });
 
 test("private pages fail closed and unimplemented endpoints reject requests", async ({ request }) => {
-  for (const path of ["/account/enquiries", "/creator/leads", "/admin/reviews", "/track/example", "/creators/nobody"]) {
+  for (const path of ["/account/enquiries", "/account/saved", "/account/settings", "/account/devices", "/creator/dashboard", "/creator/application/account", "/creator/leads", "/admin/reviews", "/track/example", "/creators/nobody"]) {
     expect((await request.get(path)).status()).toBe(404);
   }
   for (const path of ["/api/v1/staff", "/api/v1/creator", "/api/v1/customer", "/api/v1/guest", "/api/webhooks/razorpay", "/api/webhooks/msg91"]) {
@@ -1009,6 +1027,165 @@ test("footer opens guest tracking and the demo code reveals no private data", as
   await expect(main.getByLabel("Mobile number")).toHaveValue("");
   await expect(main.getByRole("link", { name: /Contact support/ })).toHaveAttribute("href", "/contact");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("My Enquiries only shows explicitly saved samples", async ({ page, isMobile }) => {
+  test.skip(process.env.FRAMESETU_LOCAL_AUTH !== "1", "Needs the local dummy OTP server and PostgreSQL");
+  if (isMobile) await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/help");
+  const footer = page.getByRole("navigation", { name: "Footer" });
+  if (isMobile) await footer.getByRole("button", { name: "For customers" }).click();
+  await footer.getByRole("button", { name: "My enquiries" }).click();
+  const modal = page.locator(".customer-entry");
+  await modal.getByLabel("Mobile number").fill(String(9000000000 + Math.floor(Math.random() * 9999999)));
+  await modal.getByText("Send code").click();
+  await modal.getByLabel("Six-digit code").fill(await modal.locator("#demo-code strong").innerText());
+  await modal.getByRole("checkbox").check();
+  await modal.getByText("Create account").click();
+  const main = page.getByRole("main");
+  await expect(main).toContainText("No linked enquiries yet");
+  await main.getByText("Add a guest enquiry").click();
+  await main.getByText("Use sample details").click();
+  await main.getByText("Preview verification").click();
+  await main.getByLabel("Six-digit code").fill("482916");
+  await main.getByText("Check demo code").click();
+  await main.getByText("Open sample enquiry").click();
+  await main.getByText("Save sample to My Enquiries").click();
+  await page.getByRole("dialog").getByRole("button", { name: "Save sample" }).click();
+  await main.getByText("View My Enquiries").click();
+  await main.getByText("Replies and history").click();
+  await expect(main).toContainText("₹42,000");
+  await main.getByRole("button", { name: "Closed" }).click();
+  await expect(main).toContainText("No closed enquiries");
+  await main.getByText("Show all").click();
+  await main.getByText("Remove from My Enquiries").click();
+  await page.getByRole("dialog").getByText("Remove enquiry").click();
+  await expect(main).toContainText("No linked enquiries yet");
+});
+
+test("customer access opens in place and returns focus on dismissal", async ({ page, isMobile }) => {
+  await page.goto("/help");
+  const footer = page.getByRole("navigation", { name: "Footer" });
+  const header = page.getByRole("banner");
+  await header.getByRole("button", { name: "Sign in", exact: true }).click();
+  const modal = page.getByRole("dialog", { name: "Sign in" });
+  await expect(modal.getByLabel("Mobile number")).toBeVisible();
+  // Creators are offered their own way in, without a chooser in front of everyone else.
+  await expect(modal.getByRole("link", { name: "Creator sign-in" })).toHaveAttribute("href", "/creator/sign-in");
+  await page.keyboard.press("Escape");
+  await expect(modal).toHaveCount(0);
+  if (isMobile) await footer.getByRole("button", { name: "For customers" }).click();
+  for (const name of ["Sign in", "My enquiries"]) {
+    const trigger = footer.getByRole("button", { name, exact: true });
+    await trigger.click();
+    await modal.getByText("Continue as guest").click();
+    await expect(trigger).toBeFocused();
+    await expect(page).toHaveURL(/\/help$/);
+  }
+});
+
+test("the sixth digit of a sign-in code sends it without another press", async ({ page }) => {
+  let sent: string | undefined;
+  await page.route("**/api/v1/customer/auth", (route) => {
+    const body = route.request().postDataJSON();
+    if (body.action === "verify") sent = body.code;
+    const replies: Record<string, string> = { status: "guest", start: "ok", verify: "wrong" };
+    return route.fulfill({ json: { status: replies[body.action] } });
+  });
+  await page.goto("/help");
+  await page.getByRole("banner").getByRole("button", { name: "Sign in", exact: true }).click();
+  const modal = page.locator(".customer-entry");
+  await modal.getByLabel("Mobile number").fill("9000000001");
+  await modal.getByRole("button", { name: "Send code" }).click();
+  const code = modal.getByLabel("Six-digit code");
+  await expect(code).toBeFocused();
+  await code.pressSequentially("12345");
+  expect(sent).toBeUndefined();
+  await code.pressSequentially("6");
+  await expect(modal.getByRole("alert")).toContainText("match");
+  expect(sent).toBe("123456");
+});
+
+test("completion and review require confirmed work and publication consent", async ({ page, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/track/preview/completion");
+  const main = page.getByRole("main");
+  await main.getByRole("link", { name: "Track enquiry" }).click();
+  await main.getByText("Use sample details").click();
+  await main.getByText("Preview verification").click();
+  await main.getByLabel("Six-digit code").fill("482916");
+  await main.getByText("Check demo code").click();
+  await main.getByText("Open sample enquiry").click();
+  await expect(main.getByText("Completion and review")).toHaveCount(0);
+  await main.getByText("Review booking").click();
+  await main.getByLabel("Yes").check();
+  await main.getByLabel("Prefer not to say").first().check();
+  await main.getByLabel("Prefer not to say").last().check();
+  await main.getByText("Save response").click();
+  await main.getByRole("link", { name: "Back to enquiry" }).first().click();
+  await main.getByText("Completion and review").click();
+  await main.getByLabel("No, there’s a problem").check();
+  await main.getByText("Record problem").click();
+  await expect(main.getByText("Completion disputed")).toBeVisible();
+  await expect(main.getByText("Write a review")).toHaveCount(0);
+  await main.getByLabel("Yes, completed").check();
+  await main.getByText("Confirm completion").click();
+  await main.getByText("Write a review").click();
+  await main.getByLabel("4 out of 5").check();
+  await main.getByLabel("Your experience").fill("Lovely portraits");
+  await main.getByText("Submit review").click();
+  await expect(main.getByRole("checkbox")).toBeFocused();
+  await main.getByRole("checkbox").check();
+  await main.getByText("Submit review").click();
+  await expect(main.getByText("A customer in Alibag")).toBeVisible();
+  await main.getByText("Edit review").click();
+  await main.getByLabel("Public name").fill("Guest");
+  await main.getByRole("checkbox").check();
+  await main.getByText("Submit revision").click();
+  await expect(main.getByText("Guest", { exact: true })).toBeVisible();
+  await main.getByRole("button", { name: "Withdraw review" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Withdraw review" }).click();
+  await expect(main.getByText("Lovely portraits")).toHaveCount(0);
+  await main.getByText("Return to enquiry").click();
+  await expect(main.getByRole("article").getByText("Review withdrawn")).toBeVisible();
+});
+
+test("booking response separates confirmation, corrections and cancellation", async ({ page, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/track");
+  const main = page.getByRole("main");
+  await main.getByRole("button", { name: "Use sample details" }).click();
+  await main.getByRole("button", { name: "Preview verification" }).click();
+  await main.getByLabel("Six-digit code").fill("482916");
+  await main.getByRole("button", { name: "Check demo code" }).click();
+  await main.getByRole("button", { name: "Open sample enquiry" }).click();
+  await main.getByRole("link", { name: "Review booking" }).click();
+  await main.getByLabel("Not yet").check();
+  await main.getByRole("button", { name: "Decide later" }).click();
+  await expect(main.getByRole("status")).toHaveText("Awaiting confirmation");
+  await main.getByRole("button", { name: "Answer now" }).click();
+  await main.getByLabel("No", { exact: true }).check();
+  await main.getByLabel("What happened?").fill("Sample dispute");
+  await main.getByRole("button", { name: "Record dispute" }).click();
+  await expect(main.getByRole("status")).toHaveText("Booking disputed");
+  await main.getByRole("button", { name: "Correct my response" }).click();
+  await main.getByLabel("Yes").check();
+  await main.getByRole("group", { name: /22 March/ }).getByLabel("Correct").check();
+  await main.getByRole("group", { name: /total of/ }).getByLabel("Different").check();
+  await main.getByRole("button", { name: "Save correction" }).click();
+  await expect(main.getByRole("status")).toHaveText("Booking confirmed");
+  await expect(main).toContainText("Different");
+  await main.getByText("Earlier responses").click();
+  await expect(main).toContainText("Sample dispute");
+  await main.getByRole("button", { name: "Report a cancellation" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Record cancellation" }).click();
+  await expect(main.getByRole("status")).toHaveText("Cancellation reported");
+  await main.getByRole("link", { name: "Back to enquiry" }).first().click();
+  await expect(main).toContainText("Cancellation reported");
+  await main.getByRole("link", { name: "View booking response" }).click();
+  await expect(main.getByRole("status")).toHaveText("Cancellation reported");
+  await page.reload();
+  await expect(main.getByRole("link", { name: "Track enquiry" })).toBeVisible();
 });
 
 test("sample enquiry isolates withdrawals and requires a new tracking preview after refresh", async ({ page, isMobile }) => {

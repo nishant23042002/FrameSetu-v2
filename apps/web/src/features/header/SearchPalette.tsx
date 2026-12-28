@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
   useCallback,
@@ -12,36 +13,75 @@ import {
   type KeyboardEvent,
   type SVGProps,
 } from "react";
-import type { HeaderCopy, SearchSuggestion } from "./content";
+import { craftNames, parseSearch, countFor } from "../creators/directory";
+import { crafts, type Craft, type Photo } from "../creators/creators";
+import { routes, type HeaderCopy, type SearchSuggestion } from "./content";
+import { popularTowns, resultsHref, searchSite, someCreators, type Choice, type CreatorHit } from "./siteSearch";
 import {
   ArrowRightIcon,
+  BrushIcon,
   CameraIcon,
   CloseIcon,
   CornerDownLeftIcon,
+  FilmIcon,
   PaletteIcon,
   PinIcon,
   SearchIcon,
 } from "./icons";
 import { NAV_ICONS } from "./nav-icons";
 
-type Kind = "jump" | "popular" | "services" | "styles" | "places";
-type Row = { key: string; group: string; label: string; kind: Kind; iconId?: string; href: string };
-type JumpLink = { id: string; label: string; href: string };
 type IconComponent = ComponentType<SVGProps<SVGSVGElement>>;
-
-const KIND_ICONS: Record<Exclude<Kind, "jump">, IconComponent> = {
-  popular: SearchIcon,
-  services: CameraIcon,
-  styles: PaletteIcon,
-  places: PinIcon,
+type JumpLink = { id: string; label: string; href: string };
+type Recent = { label: string; href: string };
+type Row = {
+  key: string;
+  label: string;
+  /** Nowhere to go: the row forgets the recent searches. */
+  href?: string;
+  meta?: string;
+  note?: string;
+  photo?: Photo;
+  icon?: IconComponent;
+  /** Kept under Recent once chosen. */
+  remember?: string;
 };
+type Section = { title: string; layout: "lead" | "rows" | "chips"; rows: Row[] };
+
+const GROUP_ICONS: Record<Exclude<Choice["group"], "services">, IconComponent> = { styles: PaletteIcon, places: PinIcon };
+/** Each craft's services carry its own sign. */
+const serviceIcon = (name: string) => (/makeup|hair|draping/i.test(name) ? BrushIcon : /film|video/i.test(name) ? FilmIcon : CameraIcon);
+const RECENT_KEY = "fs-recent-searches";
+const rupees = new Intl.NumberFormat("en-IN");
+
+const people = (copy: HeaderCopy, count: number) => (count === 1 ? copy.oneCreator : copy.manyCreators.replace("{n}", String(count)));
+
+/** Recent searches stay on this device. Anything unexpected in storage is dropped. */
+function readRecent(): Recent[] {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(RECENT_KEY) ?? "[]");
+    return Array.isArray(value)
+      ? value.filter((item): item is Recent => typeof item?.label === "string" && typeof item?.href === "string" && item.href.startsWith(routes.creators)).slice(0, 5)
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function keepRecent(list: Recent[]) {
+  try {
+    if (list.length) localStorage.setItem(RECENT_KEY, JSON.stringify(list));
+    else localStorage.removeItem(RECENT_KEY);
+  } catch {
+    // Storage is blocked: searching still works, it just is not remembered.
+  }
+}
 
 /**
- * The search palette (Ctrl or Cmd K, "/" or the search button). It is a native modal dialog, so the
- * browser handles the focus trap, Escape and the inert page behind it. It offers the same real service,
- * style and place names as the home search; choosing one, or typing and pressing Enter, opens the creator
- * list. It is also a quick way to jump to any section or page. An example search cycles inside the empty
- * box. Opened from the keyboard it appears at once (no animation for something used many times a day).
+ * The search window (Ctrl or Cmd K, "/" or the search button). It is a native modal dialog, so the
+ * browser handles the focus trap, Escape and the inert page behind it. Before anything is typed it offers
+ * recent and popular searches, a few creators, towns and pages. While typing it reads the words as the
+ * creator list does, forgives spelling, shows who matches and how to narrow or widen the search. Opened from
+ * the keyboard it appears at once (no animation for something used many times a day).
  */
 export function SearchPalette({
   instant,
@@ -50,7 +90,6 @@ export function SearchPalette({
   suggestions,
   popular,
   jump,
-  searchHref,
   onClose,
 }: {
   instant: boolean;
@@ -59,14 +98,16 @@ export function SearchPalette({
   suggestions: SearchSuggestion[];
   popular: string[];
   jump: readonly JumpLink[];
-  searchHref: string;
   onClose: () => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const listId = useId();
   const [query, setQuery] = useState(initialQuery);
-  const [active, setActive] = useState(0);
+  const [scope, setScope] = useState<Craft>();
+  const [active, setActive] = useState(initialQuery.trim() ? 0 : -1);
+  const [recent, setRecent] = useState(readRecent);
   const [sample, setSample] = useState(0);
   const [closing, setClosing] = useState(false);
   const closeTimer = useRef(0);
@@ -87,6 +128,9 @@ export function SearchPalette({
   useEffect(() => {
     const dialog = dialogRef.current;
     if (dialog && !dialog.open) dialog.showModal();
+    // A search carried over from the page is selected, so typing replaces it.
+    inputRef.current?.focus();
+    inputRef.current?.select();
   }, []);
 
   // Example searches that cycle in the empty box (still when the visitor asks for less motion).
@@ -102,55 +146,116 @@ export function SearchPalette({
   }, [examples, query]);
   const example = examples.length ? examples[sample % examples.length] : undefined;
 
-  const rows: Row[] = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const jumps: Row[] = jump
-      .filter((j) => !q || j.label.toLowerCase().includes(q))
-      .map((j) => ({
-        key: `j-${j.id}`,
-        group: copy.jumpTo,
-        label: j.label,
-        href: j.href,
-        kind: "jump",
-        iconId: j.id,
-      }));
-    const results = (text: string) => `${searchHref}?q=${encodeURIComponent(text)}`;
-    if (!q) {
-      return [
-        ...jumps,
-        ...popular.map((label): Row => ({
-          key: `p-${label}`,
-          group: copy.groupPopular,
-          label,
-          kind: "popular",
-          href: results(label),
-        })),
+  const typed = query.trim();
+  const found = useMemo(() => searchSite(typed, scope), [typed, scope]);
+
+  const sections = useMemo(() => {
+    const person = (hit: CreatorHit): Row => ({
+      key: `c-${hit.slug}`,
+      label: hit.name,
+      href: `${routes.creators}/${hit.slug}`,
+      remember: hit.name,
+      photo: hit.photo,
+      meta: [crafts[hit.craft], hit.base, hit.visits && copy.travelsTo.replace("{town}", hit.visits), hit.sample && copy.sample]
+        .filter(Boolean).join(" · "),
+      note: copy.fromPrice.replace("{price}", `₹${rupees.format(hit.from)}`),
+    });
+    const choice = (item: Choice): Row => ({
+      key: `${item.group}-${item.label}`,
+      label: item.label,
+      href: resultsHref(item.query, scope),
+      remember: item.query,
+      icon: item.group === "services" ? serviceIcon(item.label) : GROUP_ICONS[item.group],
+      meta: String(item.count),
+    });
+    const words = typed.toLowerCase();
+    const pages: Row[] = jump
+      .filter((link) => !words || link.label.toLowerCase().includes(words))
+      .map((link) => ({ key: `j-${link.id}`, label: link.label, href: link.href, icon: NAV_ICONS[link.id] }));
+    let list: Section[];
+
+    if (!typed) {
+      list = [
+        {
+          title: copy.groupRecent,
+          layout: "chips",
+          rows: recent.length
+            ? [
+              ...recent.map((item): Row => ({ key: `r-${item.href}`, label: item.label, href: item.href, remember: item.label, icon: SearchIcon })),
+              { key: "forget", label: copy.forgetRecent, icon: CloseIcon },
+            ]
+            : [],
+        },
+        {
+          title: copy.groupPopular,
+          layout: "chips",
+          rows: popular
+            .filter((label) => !scope || countFor({ ...parseSearch(label), craft: scope }) > 0)
+            .map((label) => ({ key: `p-${label}`, label, href: resultsHref(label, scope), remember: label })),
+        },
+        { title: copy.creatorsToKnow, layout: "rows", rows: someCreators(scope).map(person) },
+        { title: copy.byTown, layout: "chips", rows: popularTowns(scope).map(choice) },
+        { title: copy.jumpTo, layout: "chips", rows: pages },
+      ];
+    } else {
+      // What was typed comes first, so Enter searches for exactly that.
+      const lead: Row = {
+        key: "typed",
+        label: found.total ? copy.seeCreators.replace("{people}", people(copy, found.total)) : copy.searchFor.replace("{q}", typed),
+        href: resultsHref(found.query || typed, scope),
+        remember: found.query || typed,
+        meta: found.total ? found.understood.join(" · ") || copy.matching.replace("{q}", found.query) : copy.noMatch,
+      };
+      const wider: Row[] = found.relaxed
+        ? [{
+          key: "wider",
+          label: copy.without.replace("{part}", found.relaxed.without),
+          href: resultsHref(found.relaxed.query, scope),
+          remember: found.relaxed.query,
+          meta: people(copy, found.relaxed.total),
+          icon: ArrowRightIcon,
+        }]
+        : [];
+      const group = (kind: Choice["group"], title: string): Section =>
+        ({ title, layout: "chips", rows: found.matches.filter((item) => item.group === kind).map(choice) });
+      list = [
+        { title: copy.search, layout: "lead", rows: [lead] },
+        { title: copy.closest, layout: "rows", rows: wider },
+        { title: copy.groupCreators, layout: "rows", rows: found.hits.map(person) },
+        { title: copy.narrow, layout: "chips", rows: found.narrow.map(choice) },
+        group("services", copy.groupServices),
+        group("styles", copy.groupStyles),
+        group("places", copy.groupPlaces),
+        { title: copy.jumpTo, layout: "chips", rows: pages },
       ];
     }
-    const pick = (group: SearchSuggestion["group"], title: string): Row[] =>
-      suggestions
-        .filter((s) => s.group === group && s.label.toLowerCase() !== q && s.label.toLowerCase().includes(q))
-        .slice(0, 4)
-        .map((s) => ({ key: `${group}-${s.label}`, group: title, label: s.label, kind: group, href: results(s.label) }));
-    // What was typed comes first, so Enter searches for exactly that.
-    const typed: Row[] = [{ key: "typed", group: copy.search, label: query.trim(), kind: "popular", href: results(query.trim()) }];
-    return [
-      ...typed,
-      ...jumps,
-      ...pick("services", copy.groupServices),
-      ...pick("styles", copy.groupStyles),
-      ...pick("places", copy.groupPlaces),
-    ];
-  }, [query, jump, popular, suggestions, copy, searchHref]);
+    return list.filter((section) => section.rows.length);
+  }, [typed, scope, found, recent, popular, jump, copy]);
 
-  const selected = Math.min(active, Math.max(rows.length - 1, 0));
+  const rows = sections.flatMap((section) => section.rows);
+  const selected = Math.min(active, rows.length - 1);
 
   useEffect(() => {
-    document.getElementById(`${listId}-${selected}`)?.scrollIntoView({ block: "nearest" });
+    if (selected >= 0) document.getElementById(`${listId}-${selected}`)?.scrollIntoView({ block: "nearest" });
   }, [selected, listId]);
+
+  function write(value: string) {
+    setQuery(value);
+    setActive(value.trim() ? 0 : -1);
+  }
 
   function activate(row: Row | undefined) {
     if (!row) return;
+    if (!row.href) {
+      keepRecent([]);
+      setRecent([]);
+      setActive(-1);
+      inputRef.current?.focus();
+      return;
+    }
+    if (row.remember) {
+      keepRecent([{ label: row.remember, href: row.href }, ...recent.filter((item) => item.href !== row.href)].slice(0, 5));
+    }
     router.push(row.href);
     requestClose();
   }
@@ -158,22 +263,17 @@ export function SearchPalette({
   function onKey(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === "ArrowDown") {
       event.preventDefault();
-      setActive(rows.length ? (selected + 1) % rows.length : 0);
+      setActive(rows.length ? (selected + 1) % rows.length : -1);
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
-      setActive(rows.length ? (selected - 1 + rows.length) % rows.length : 0);
+      setActive(selected > 0 ? selected - 1 : rows.length - 1);
     } else if (event.key === "Enter") {
       event.preventDefault();
-      activate(rows[selected]);
+      activate(rows[selected] ?? (typed ? rows[0] : undefined));
     }
   }
 
-  const groups: { title: string; items: { row: Row; index: number }[] }[] = [];
-  rows.forEach((row, index) => {
-    const last = groups[groups.length - 1];
-    if (last && last.title === row.group) last.items.push({ row, index });
-    else groups.push({ title: row.group, items: [{ row, index }] });
-  });
+  let index = -1;
 
   return (
     <dialog
@@ -192,9 +292,10 @@ export function SearchPalette({
     >
       <div className="hdr-pal-card" data-lenis-prevent data-ph={example && !query ? "" : undefined}>
         <div className="hdr-pal-top">
-          <SearchIcon strokeWidth={1.5} />
+          <SearchIcon width={20} height={20} strokeWidth={1.7} />
           <div className="hdr-pal-field">
             <input
+              ref={inputRef}
               className="hdr-pal-input"
               type="text"
               role="combobox"
@@ -202,16 +303,14 @@ export function SearchPalette({
               aria-expanded="true"
               aria-controls={listId}
               aria-autocomplete="list"
-              aria-activedescendant={rows.length ? `${listId}-${selected}` : undefined}
+              aria-activedescendant={selected >= 0 ? `${listId}-${selected}` : undefined}
               autoComplete="off"
+              spellCheck={false}
+              enterKeyHint="search"
               maxLength={100}
-              autoFocus
-              placeholder={copy.searchPlaceholder}
+              placeholder={copy.searchAnything}
               value={query}
-              onChange={(event) => {
-                setQuery(event.target.value);
-                setActive(0);
-              }}
+              onChange={(event) => write(event.target.value)}
               onKeyDown={onKey}
             />
             {example && !query ? (
@@ -220,62 +319,83 @@ export function SearchPalette({
               </span>
             ) : null}
           </div>
+          {query ? (
+            <button type="button" className="hdr-pal-clear" aria-label={copy.searchClear} onClick={() => { write(""); inputRef.current?.focus(); }}>
+              {copy.recentClear}
+            </button>
+          ) : null}
           <button type="button" className="hdr-ico" onClick={requestClose}>
             <span className="sr-only">{copy.searchClose}</span>
             <CloseIcon strokeWidth={1.5} />
           </button>
         </div>
 
+        <div className="hdr-pal-scope" role="group" aria-label={copy.scope}>
+          {[undefined, ...craftNames].map((craft) => (
+            <button
+              key={craft ?? "all"}
+              type="button"
+              aria-pressed={scope === craft}
+              // Keep focus, and a phone's keyboard, where it is.
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => { setScope(craft); setActive(typed ? 0 : -1); }}
+            >
+              {craft ? crafts[craft] : copy.scopeAll}
+            </button>
+          ))}
+        </div>
+
+        {typed && found.corrected ? (
+          <p className="hdr-pal-note">{copy.showingFor.replace("{q}", found.query)}</p>
+        ) : null}
+
         <div id={listId} role="listbox" aria-label={copy.search} className="hdr-pal-list">
-          {groups.map((group) => (
-            <div key={group.title} role="group" aria-label={group.title}>
-              <p className="hdr-pal-h" aria-hidden="true">
-                {group.title}
-              </p>
-              {group.items.map(({ row, index }) => {
-                const Icon =
-                  row.kind === "jump"
-                    ? row.iconId
-                      ? NAV_ICONS[row.iconId]
-                      : undefined
-                    : KIND_ICONS[row.kind];
-                return (
-                  <div
-                    key={row.key}
-                    id={`${listId}-${index}`}
-                    role="option"
-                    aria-selected={index === selected}
-                    className="hdr-pal-opt"
-                    // Keep focus in the input while a mouse picks a row.
-                    onMouseDown={(event) => event.preventDefault()}
-                    onMouseMove={() => setActive(index)}
-                    onClick={() => activate(row)}
-                  >
-                    <span className="ic" aria-hidden="true">
-                      {Icon ? (
-                        <Icon width={18} height={18} strokeWidth={1.5} />
-                      ) : (
-                        <ArrowRightIcon width={18} height={18} strokeWidth={1.5} />
-                      )}
-                    </span>
-                    <span className="t">{row.label}</span>
-                    {index === selected ? (
-                      <CornerDownLeftIcon
-                        className="go"
-                        width={16}
-                        height={16}
-                        strokeWidth={1.5}
-                        aria-hidden="true"
-                      />
-                    ) : null}
-                  </div>
-                );
-              })}
+          {sections.map((section) => (
+            <div key={section.title} role="group" aria-label={section.title} className="hdr-pal-group" data-layout={section.layout}>
+              {section.layout !== "lead" ? <p className="hdr-pal-h" aria-hidden="true">{section.title}</p> : null}
+              <div className="hdr-pal-items">
+                {section.rows.map((row) => {
+                  const at = ++index;
+                  const id = `${listId}-${at}`;
+                  const Icon = row.icon;
+                  return (
+                    <div
+                      key={row.key}
+                      id={id}
+                      role="option"
+                      aria-selected={at === selected}
+                      aria-labelledby={`${id}-name`}
+                      aria-describedby={row.meta ? `${id}-meta` : undefined}
+                      className={section.layout === "chips" ? "hdr-pal-chip" : "hdr-pal-opt"}
+                      // Keep focus in the input while a mouse picks a row.
+                      onMouseDown={(event) => event.preventDefault()}
+                      onMouseMove={() => setActive(at)}
+                      onClick={() => activate(row)}
+                    >
+                      {row.photo ? (
+                        <Image className="pic" src={row.photo.src} alt="" width={44} height={44} style={{ objectPosition: row.photo.position }} />
+                      ) : Icon ? (
+                        <Icon className="ic" width={15} height={15} strokeWidth={1.7} aria-hidden="true" />
+                      ) : null}
+                      <span className="t">
+                        <span id={`${id}-name`}>{row.label}</span>
+                        {row.meta ? <small id={`${id}-meta`}>{row.meta}</small> : null}
+                      </span>
+                      {row.note ? <span className="note">{row.note}</span> : null}
+                      {section.layout === "lead" ? (
+                        <span className="arrow" aria-hidden="true"><ArrowRightIcon width={18} height={18} /></span>
+                      ) : section.layout === "rows" && at === selected ? (
+                        <CornerDownLeftIcon className="go" width={15} height={15} strokeWidth={1.6} aria-hidden="true" />
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           ))}
         </div>
 
-
+        <p className="sr-only" role="status">{typed ? people(copy, found.total) : ""}</p>
         <p className="hdr-pal-keys" aria-hidden="true">
           <span>
             <kbd>↑</kbd>

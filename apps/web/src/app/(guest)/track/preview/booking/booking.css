@@ -1,0 +1,119 @@
+@layer components {
+  .booking-page { max-width: 1100px; }
+  .booking-page header p:first-child { color: var(--accent-text); font-weight: 550; }
+  .booking-page h1 { outline: none; scroll-margin-top: 110px; }
+  .booking-layout {
+    display: grid;
+    grid-template-columns: minmax(0, .85fr) minmax(0, 1.25fr);
+    gap: clamp(28px, 6vw, 76px);
+    margin-top: 36px;
+    align-items: start;
+  }
+
+  .booking-layout aside {
+    padding: clamp(20px, 3vw, 32px);
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 24px;
+  }
+
+  .booking-layout aside h2 { font-size: 22px; }
+  .booking-facts { margin-block: 18px; }
+  .booking-facts div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-block: 14px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .booking-facts dd { text-align: right; font-weight: 550; }
+  .booking-layout aside .booking-facts div:nth-child(2) dd {
+    font: 600 28px/1.2 var(--font-display);
+    letter-spacing: -.035em;
+  }
+
+  .booking-layout aside p { font-size: 14px; }
+  .booking-answer fieldset { min-width: 0; margin-bottom: 26px; }
+  .booking-answer legend {
+    font: 550 22px/1.25 var(--font-display);
+    letter-spacing: -.025em;
+    margin-bottom: 14px;
+  }
+
+  .booking-options {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .booking-options label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 52px;
+    padding: 10px;
+    border-radius: 14px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background .2s, border-color .2s;
+  }
+
+  .booking-options input { accent-color: var(--accent-text); width: 16px; height: 16px; flex-shrink: 0; }
+  .booking-options label:has(:checked) { border-color: var(--accent-text); background: var(--surface-2); }
+  .booking-options label:has(:focus-visible) { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+  .booking-note { display: block; margin-block: 18px; font-weight: 550; }
+  .booking-note span { display: block; font-size: 13px; font-weight: 400; color: var(--muted); }
+  .booking-page :is(textarea, select) {
+    display: block;
+    width: 100%;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px;
+    margin-top: 8px;
+    font-size: 16px;
+    font-weight: 400;
+    background: var(--surface);
+  }
+
+  .booking-page textarea { resize: vertical; }
+  .booking-tools { display: flex; flex-wrap: wrap; gap: 0 24px; }
+  .booking-answer button:not(.quote-action), .booking-answer summary {
+    color: var(--accent-text);
+    font-size: 14px;
+    font-weight: 550;
+  }
+
+  .booking-answer details { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 10px; }
+  .booking-answer summary { padding-block: 10px; }
+  .booking-answer details > div { padding-block: 10px; }
+  .booking-answer .request-link { font-size: 14px; }
+  .booking-page .request-dialog { max-height: 90dvh; overflow-y: auto; }
+
+  @media (hover: hover) {
+    .booking-options label:hover { border-color: var(--field-border); }
+    .booking-answer button:not(.quote-action):hover { text-decoration: underline; text-underline-offset: 4px; }
+  }
+
+  @media (max-width: 840px) {
+    .booking-layout { grid-template-columns: minmax(0, 1fr); margin-top: 24px; }
+    .booking-facts div { padding-block: 9px; }
+    .booking-layout aside .booking-facts div:nth-child(2) dd { font-size: 23px; }
+  }
+
+  @media (max-width: 520px) {
+    .booking-options label { font-size: 13px; padding: 9px 5px; gap: 5px; }
+    .booking-options:has(input[value="Different"]) { grid-template-columns: 1fr 1fr; }
+    .booking-options:has(input[value="Different"]) label:last-child { grid-column: 1/-1; }
+    .booking-answer legend { font-size: 20px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .booking-page * { transition: none; }
+  }
+}

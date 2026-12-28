@@ -4,13 +4,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
 import { routes } from "../header/content";
-import { ArrowLeftIcon, ArrowRightIcon, CloseIcon } from "../header/icons";
+import { ArrowRightIcon, CloseIcon } from "../header/icons";
 import { isSample, priceRange, type Creator, type Service } from "../creators/creators";
 import { towns } from "../creators/directory";
 import type { Preview } from "./Confirmation";
 import { EnquirySlip } from "./EnquirySlip";
 import { EnquiryTrack } from "./EnquiryTrack";
 import "./enquiry.css";
+import { BackLink } from "../back-link/BackLink";
 
 export type EnquiryProps = { recipients: Creator[]; unavailable?: boolean; initialService?: string; initialTown?: string };
 
@@ -95,6 +96,7 @@ export function Enquiry({ recipients, unavailable, initialService, initialTown, 
 
   if (!chosen.length) return (
     <Container className="enquiry-page">
+      {!quick && <BackLink href={routes.creators}>All creators</BackLink>}
       <div className="enquiry-empty">
         <h1>{unavailable ? "Selection unavailable" : "Choose a creator"}</h1>
         <p>Start from a profile or select up to three saved creators.</p>
@@ -153,9 +155,9 @@ export function Enquiry({ recipients, unavailable, initialService, initialTown, 
     <Container className="enquiry-page">
       <div className="enquiry-top">
         {!quick && (
-          <Link className="enquiry-back" href={recipients.length > 1 ? routes.shortlist : `/creators/${chosen[0]?.slug}`}>
-            <ArrowLeftIcon width={17} height={17} /> {recipients.length > 1 ? "Saved creators" : "Creator profile"}
-          </Link>
+          <BackLink href={recipients.length > 1 ? routes.shortlist : `/creators/${chosen[0]?.slug}`}>
+            {recipients.length > 1 ? "Saved creators" : "Creator profile"}
+          </BackLink>
         )}
         <EnquiryTrack at={review.length ? 1 : 0} />
       </div>

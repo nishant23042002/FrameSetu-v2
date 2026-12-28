@@ -8,10 +8,14 @@
     "start": "next start --hostname 127.0.0.1"
   },
   "dependencies": {
+    "@aws-sdk/client-lambda": "3.1197.0",
     "@framesetu/contracts": "workspace:*",
-    "@framesetu/ui": "workspace:*",
+    "@framesetu/functions": "workspace:*",
     "@framesetu/operations-contracts": "workspace:*",
+    "@framesetu/ui": "workspace:*",
+    "@vercel/oidc-aws-credentials-provider": "4.0.8",
     "next": "16.5.3",
+    "qrcode.react": "4.2.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "0.0.1",

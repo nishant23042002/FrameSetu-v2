@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useId, useState, type ReactNode } from "react";
+import { SignInButton } from "../customer/CustomerAccess";
+import { useCreatorSession } from "../creators/CreatorSession";
 import { copy, DISCOVER_IDS, links, routes } from "../header/content";
 import { ArrowUpRightIcon } from "../header/icons";
 
@@ -16,17 +18,14 @@ const groups = [
     items: [
       { label: "Saved creators", href: routes.shortlist },
       { label: "Track enquiry", href: routes.track },
-      // The account page is private and stays closed until sign-in exists, so this leads to sign-in.
-      { label: "My enquiries", href: "/sign-in" },
-      { label: copy.signIn, href: routes.signIn },
+      { label: "My enquiries", href: null },
+      { label: copy.signIn, href: null },
     ],
   },
   {
     title: "FrameSetu",
     items: [
       ...links.filter(({ id }) => !DISCOVER_IDS.includes(id)).reverse(),
-      { label: copy.join, href: routes.join },
-      { label: "Creator sign-in", href: "/creator/sign-in" },
     ],
   },
 ];
@@ -51,6 +50,7 @@ function FooterGroup({ title, defaultOpen = false, children }: { title: string; 
 }
 
 export function FooterNavigation({ year }: { year: number }) {
+  const creator = useCreatorSession();
   return (
     <>
       <nav aria-label="Footer" className="footer-nav">
@@ -58,14 +58,21 @@ export function FooterNavigation({ year }: { year: number }) {
           <FooterGroup key={title} title={title} defaultOpen={defaultOpen}>
             <ul>
               {items.map(({ href, label }) => (
-                // Keyed by label: "My enquiries" and "Sign in" lead to the same page for now.
                 <li key={label}>
-                  <Link href={href} prefetch={false}>
+                  {href ? <Link href={href} prefetch={false}>
                     <span>{label}</span>
                     <ArrowUpRightIcon width={16} height={16} />
-                  </Link>
+                  </Link> : <SignInButton enquiries={label === "My enquiries"} />}
                 </li>
               ))}
+              {title === "FrameSetu" && <>
+                <li><Link href={creator.href} prefetch={false}>
+                  <span>{creator.label}</span><ArrowUpRightIcon width={16} height={16} />
+                </Link></li>
+                {!creator.signedIn && <li><Link href={routes.creatorSignIn} prefetch={false}>
+                  <span>Creator sign-in</span><ArrowUpRightIcon width={16} height={16} />
+                </Link></li>}
+              </>}
             </ul>
           </FooterGroup>
         ))}

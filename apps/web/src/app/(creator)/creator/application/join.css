@@ -1,0 +1,558 @@
+/* The angle of the light that circles the sign-in button. Registered so that it can be animated. */
+@property --studio-turn {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 210deg;
+}
+
+@layer components {
+  .join-page {
+    width: min(1240px, 92%);
+    margin-inline: auto;
+    padding-block: clamp(14px, 2.4vw, 30px) clamp(56px, 8vw, 104px);
+    --gap: clamp(60px, 8vw, 112px);
+  }
+  .join-page h1, .join-page h2, .join-page h3 {
+    font-family: var(--font-display);
+    font-weight: 550;
+    line-height: 1.1;
+    letter-spacing: -.04em;
+    text-wrap: balance;
+  }
+  .join-page h2 { font-size: clamp(31px, 3.8vw, 50px); }
+  .join-page h3 { color: var(--ink); font-size: 21px; letter-spacing: -.025em; }
+  .join-page em { font: italic 400 1.12em/1 var(--font-accent); color: var(--accent-text); }
+  .join-page p, .join-page li { color: var(--muted); font-size: 15px; line-height: 1.6; }
+  .join-page svg { width: 18px; height: 18px; flex: none; }
+  .join-page :is(button, a, summary) { min-height: 44px; cursor: pointer; font-weight: 550; font-size: 15px; }
+  .join-page :is(a, .join-services) { display: inline-flex; align-items: center; gap: 9px; }
+
+  /* The one gold-on-ink button, used at the top and the bottom. */
+  .join-page .join-primary {
+    justify-content: space-between;
+    gap: 18px;
+    min-height: 56px;
+    padding: 6px 6px 6px 24px;
+    border-radius: 999px;
+    background: var(--btn-bg);
+    color: var(--btn-fg);
+  }
+  .join-arrow {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--golden-hour);
+    color: #16130d;
+  }
+
+  /* Hero: a dark studio, the same in both themes, so the work is what glows. */
+  .join-hero {
+    /* Keeps the sign-in button's halo above this panel's background. */
+    isolation: isolate;
+    --accent-text: #f4736d;
+    --muted: var(--mist);
+    --btn-bg: var(--on-midnight);
+    --btn-fg: var(--midnight);
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+    align-items: center;
+    gap: clamp(28px, 5vw, 72px);
+    padding: clamp(20px, 4vw, 52px);
+    border: 1px solid rgb(255 255 255 / 8%);
+    border-radius: clamp(28px, 3.4vw, 44px);
+    background:
+      radial-gradient(90% 70% at 100% 0%, rgb(209 174 124 / 15%), transparent 62%),
+      radial-gradient(70% 60% at 0% 100%, rgb(161 32 28 / 16%), transparent 70%),
+      var(--midnight);
+    color: var(--on-midnight);
+    box-shadow: var(--shadow-panel);
+  }
+  .join-hero :focus-visible { outline-color: var(--gh-2); }
+  .join-copy { min-width: 0; }
+  .join-page .join-location {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 14px 7px 12px;
+    border: 1px solid rgb(255 255 255 / 16%);
+    border-radius: 999px;
+    font-size: 13px;
+    color: var(--on-midnight);
+  }
+  .join-location svg { color: var(--gh-2); }
+  .join-page h1 { font-size: clamp(46px, 6.4vw, 92px); line-height: 1; margin-block: 22px 20px; }
+  .join-page h1 em { display: block; }
+  .join-page .join-lead { max-width: 44ch; font-size: clamp(15.5px, 1.4vw, 18px); }
+  .join-page .join-status { display: flex; align-items: center; gap: 10px; margin-top: 26px; color: var(--on-midnight); font-size: 14px; }
+  .join-status::before {
+    content: "";
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #e8b04a;
+    box-shadow: 0 0 0 4px rgb(232 176 74 / 18%);
+  }
+  .join-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; margin-top: 16px; }
+  .join-page .join-primary .join-arrow svg { transition: transform .2s; }
+  .join-hero .join-primary .join-arrow svg { transform: rotate(90deg); }
+
+  /*
+   * Creator sign-in: two jade lights circling opposite each other, with a soft halo. Deliberately unlike the gold
+   * glow (which breathes) and the sapphire one (a single quiet light on a hairline). The button itself must not get
+   * a transform or z-index, or the halo would paint over it.
+   */
+  .join-page .join-secondary {
+    --glow: 72 201 166;
+    --glow-light: 210 251 238;
+    position: relative;
+    justify-content: space-between;
+    gap: 18px;
+    min-height: 56px;
+    padding: 6px 6px 6px 24px;
+    border-radius: 999px;
+    background: #191c1f;
+    color: var(--on-midnight);
+  }
+  .join-secondary::before, .join-secondary::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: conic-gradient(from var(--studio-turn),
+      rgb(var(--glow) / .3), rgb(var(--glow-light)) 11%, rgb(var(--glow)) 16%, rgb(var(--glow) / .3) 30%,
+      rgb(var(--glow) / .3) 50%, rgb(var(--glow-light)) 61%, rgb(var(--glow)) 66%, rgb(var(--glow) / .3) 80%, rgb(var(--glow) / .3));
+    pointer-events: none;
+  }
+  /* The rim: everything but a thin edge is masked away. */
+  .join-secondary::before {
+    padding: 1.5px;
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  }
+  /* The halo: the same lights, blurred, behind the button. */
+  .join-secondary::after { z-index: -1; filter: blur(14px); opacity: .62; }
+  .join-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgb(var(--glow) / .17);
+    color: rgb(var(--glow-light));
+  }
+
+  /* The stage */
+  .join-showcase { min-width: 0; }
+  /* On a short laptop screen the whole hero should still be in view. */
+  @media (min-width: 921px) {
+    .join-frame { max-height: max(380px, 100dvh - var(--hdr-h) - 190px); }
+    .join-hero { padding-block: clamp(20px, 3.2vw, 44px); }
+  }
+  .join-frame {
+    position: relative;
+    isolation: isolate;
+    container-type: inline-size;
+    aspect-ratio: 1 / 1.04;
+    border-radius: clamp(20px, 2.4vw, 30px);
+    overflow: hidden;
+    background: #0b0b0d;
+    color: white;
+  }
+  .join-frame figure { position: absolute; inset: 0; opacity: 0; visibility: hidden; }
+  .join-frame figure[data-active="true"] { z-index: 1; opacity: 1; visibility: visible; }
+  .join-frame img { object-fit: cover; }
+  .join-frame figure::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgb(0 0 0 / 52%), transparent 24%, transparent 55%, rgb(0 0 0 / 78%));
+  }
+  .join-frame figcaption {
+    position: absolute;
+    z-index: 1;
+    top: 18px;
+    right: 24px;
+    font-size: 12.5px;
+    line-height: 44px;
+    text-shadow: 0 1px 4px black;
+  }
+  .join-frame figcaption a { font-size: inherit; font-weight: 450; gap: 4px; }
+  .join-focus { position: absolute; z-index: 2; inset: 14px; pointer-events: none; }
+  .join-focus::before, .join-focus::after {
+    content: "";
+    position: absolute;
+    width: 34px;
+    height: 34px;
+    border: solid var(--gh-2);
+  }
+  .join-focus::before { top: 0; left: 0; border-width: 2px 0 0 2px; border-radius: 12px 0 0; }
+  .join-focus::after { right: 0; bottom: 0; border-width: 0 2px 2px 0; border-radius: 0 0 12px; }
+
+  .join-switch {
+    position: absolute;
+    z-index: 3;
+    inset: auto 26px 26px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: 5px;
+    border: 1px solid rgb(255 255 255 / 22%);
+    border-radius: 999px;
+    background: rgb(16 16 18 / 62%);
+    backdrop-filter: blur(16px);
+  }
+  .join-tile {
+    position: absolute;
+    top: 5px;
+    bottom: 5px;
+    left: 5px;
+    width: calc((100% - 10px) / 3);
+    border-radius: 999px;
+    background: white;
+    transform: translateX(calc(var(--at) * 100%));
+  }
+  .join-page .join-switch button {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    border-radius: 999px;
+    color: white;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .join-page .join-switch button[aria-pressed="true"] { color: var(--midnight); }
+
+  .join-offered { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px 16px; margin-top: 14px; }
+  .join-offered ul { display: flex; flex-wrap: wrap; gap: 7px; min-width: 0; }
+  .join-offered li {
+    padding: 4px 11px;
+    border: 1px solid rgb(255 255 255 / 16%);
+    border-radius: 999px;
+    color: var(--mist);
+    font-size: 12.5px;
+  }
+  .join-page .join-services { flex: none; min-height: 44px; margin-top: -6px; color: var(--on-midnight); font-size: 14px; }
+
+  .join-page dialog {
+    margin: auto;
+    width: min(580px, 92vw);
+    max-height: 86dvh;
+    padding: clamp(18px, 4vw, 32px);
+    border-radius: 24px;
+    background: var(--card);
+    color: var(--ink);
+    overscroll-behavior: contain;
+  }
+  .join-hero dialog { --muted: initial; --accent-text: initial; }
+  .join-page dialog::backdrop { background: rgb(0 0 0 / 58%); backdrop-filter: blur(6px); }
+  html:has(.join-page dialog[open]) { overflow: hidden; }
+  .join-dialog-title { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .join-page .join-dialog-title h2 { font-size: clamp(23px, 4vw, 30px); }
+  .join-page .join-dialog-title button { display: grid; flex: none; place-items: center; width: 44px; border-radius: 50%; background: var(--surface-2); }
+  .join-page dialog ul { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-block: 22px; }
+  .join-page dialog li { display: flex; gap: 8px; color: var(--ink); font-size: 14px; line-height: 1.45; }
+  .join-page dialog li svg { width: 15px; height: 15px; margin-top: 3px; color: var(--ok); }
+  .join-page dialog p { color: var(--ink); opacity: .72; }
+
+  /* What you pay, stage by stage */
+  .join-price, .join-prepare, .join-questions, .join-close { margin-top: var(--gap); }
+  .join-price-heading { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 32px; }
+  .join-price-heading h2 strong { display: block; font-weight: 650; white-space: nowrap; }
+  .join-price-heading p { max-width: 36ch; }
+  .join-price-card {
+    margin-top: 26px;
+    padding: clamp(10px, 1.6vw, 18px);
+    border: 1px solid var(--line);
+    border-radius: clamp(26px, 3vw, 36px);
+    background: var(--card);
+    box-shadow: var(--shadow-panel);
+  }
+  .join-stages { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding-block: 8px 12px; }
+  .join-stages::before, .join-stages::after {
+    content: "";
+    position: absolute;
+    top: 23px;
+    left: 12.5%;
+    height: 2px;
+    border-radius: 2px;
+  }
+  .join-stages::before { width: 75%; background: var(--line); }
+  .join-stages::after { width: calc(var(--at) * 25%); background: var(--golden-hour); }
+  .join-page .join-stages button {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: 10px;
+    min-height: 62px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .join-stages button > span {
+    display: block;
+    width: 14px;
+    height: 14px;
+    margin-top: 9px;
+    border: 2px solid var(--field-border);
+    border-radius: 50%;
+    background: var(--card);
+  }
+  .join-stages button[data-passed="true"] > span { border-color: var(--gh-3); background: var(--gh-2); }
+  .join-stages button[aria-selected="true"] > span { box-shadow: 0 0 0 6px rgb(209 174 124 / 30%); }
+  .join-page .join-stages button[aria-selected="true"] { color: var(--ink); font-weight: 650; }
+  .join-stage { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); align-items: stretch; gap: clamp(16px, 3vw, 40px); }
+  .join-page .join-amount {
+    display: grid;
+    align-content: center;
+    gap: 4px;
+    min-height: 168px;
+    padding: 22px 28px;
+    border-radius: clamp(20px, 2.2vw, 26px);
+    background: radial-gradient(120% 100% at 100% 0%, rgb(209 174 124 / 24%), transparent 60%), var(--midnight);
+  }
+  .join-amount strong {
+    font: 600 clamp(56px, 7vw, 88px)/1 var(--font-display);
+    letter-spacing: -.05em;
+    font-variant-numeric: tabular-nums;
+    color: var(--on-midnight);
+  }
+  .join-amount span { color: var(--mist); font-size: 14px; }
+  .join-stage > div { align-self: center; padding-block: 8px; padding-right: 16px; }
+  .join-stage h3 { margin-bottom: 8px; }
+  .join-stage > div p { max-width: 52ch; }
+
+  /* Are you ready? */
+  .join-prepare { scroll-margin-top: calc(var(--hdr-h) + 20px); }
+  .join-prepare-heading { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 18px 40px; }
+  .join-prepare-heading > div { max-width: 54ch; }
+  .join-prepare-heading h2 { margin-bottom: 12px; }
+  .join-page .join-meter {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 7px 20px 7px 7px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--card);
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 550;
+  }
+  .join-meter > span {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, var(--card) 80%, transparent 82%), conic-gradient(var(--gh-2) calc(var(--done) * 120deg), var(--line) 0);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+  .join-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 26px; }
+  .join-cards > li {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: clamp(20px, 2.4vw, 28px);
+    border: 1px solid var(--line);
+    border-radius: 28px;
+    background: var(--card);
+    box-shadow: var(--shadow-card);
+  }
+  .join-cards > li[data-ready="true"] {
+    border-color: var(--gh-2);
+    background: linear-gradient(170deg, rgb(209 174 124 / 17%), transparent 55%), var(--card);
+  }
+  .join-card-icon {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    margin-bottom: 18px;
+    border-radius: 16px;
+    background: var(--surface-2);
+    color: var(--ink);
+  }
+  .join-cards li[data-ready="true"] .join-card-icon { background: var(--golden-hour); color: #16130d; }
+  .join-page .join-card-icon svg { width: 22px; height: 22px; }
+  .join-cards ul { display: grid; gap: 9px; margin-block: 14px 22px; }
+  .join-cards ul li { position: relative; padding-left: 18px; font-size: 14.5px; line-height: 1.5; }
+  .join-cards ul li::before { content: ""; position: absolute; top: .55em; left: 0; width: 6px; height: 6px; border-radius: 50%; background: var(--gh-3); }
+  .join-page .join-cards button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 52px;
+    margin-top: auto;
+    padding: 6px 18px 6px 7px;
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 1px var(--field-border);
+  }
+  .join-cards button > span {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: var(--surface-2);
+  }
+  .join-cards button > span svg { visibility: hidden; }
+  .join-cards button[aria-pressed="true"] > span svg { visibility: visible; }
+  .join-page .join-cards button[aria-pressed="true"] { background: var(--btn-bg); color: var(--btn-fg); box-shadow: none; }
+  .join-cards button[aria-pressed="true"] > span { background: var(--golden-hour); color: #16130d; }
+  .join-page .join-note { margin-top: 14px; font-size: 13.5px; }
+
+  /* Questions */
+  .join-questions { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); align-items: start; gap: 26px clamp(32px, 6vw, 88px); }
+  .join-questions > div:first-child a { margin-top: 14px; color: var(--accent-text); }
+  .join-questions details { border: 1px solid var(--line); border-radius: 22px; background: var(--card); }
+  .join-questions details + details { margin-top: 10px; }
+  .join-page .join-questions summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    min-height: 68px;
+    padding: 12px 12px 12px 22px;
+    border-radius: inherit;
+    font-size: 16px;
+    list-style: none;
+  }
+  .join-questions summary::-webkit-details-marker { display: none; }
+  .join-questions summary > span { display: grid; flex: none; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--surface-2); }
+  .join-questions details[open] summary > span { background: var(--golden-hour); color: #16130d; }
+  .join-questions details[open] summary svg { transform: rotate(180deg); }
+  .join-questions details p { padding: 0 22px 22px; }
+
+  /* Closing */
+  .join-close {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px 40px;
+    padding: clamp(24px, 4.5vw, 56px);
+    border-radius: clamp(28px, 3.4vw, 44px);
+    background: var(--surface-2);
+  }
+  .join-close h2 { margin-bottom: 10px; }
+  .join-close p { max-width: 46ch; }
+
+  @media (max-width: 920px) {
+    .join-hero { grid-template-columns: minmax(0, 1fr); }
+    .join-page { max-width: 660px; --gap: 64px; }
+    .join-page h1 em { display: inline; }
+    .join-cards { grid-template-columns: minmax(0, 1fr); }
+    .join-questions { grid-template-columns: minmax(0, 1fr); }
+    .join-frame { aspect-ratio: 4 / 4.6; }
+  }
+  @media (max-width: 540px) {
+    .join-page { width: auto; margin-inline: 10px; padding-top: 10px; }
+    .join-price, .join-prepare, .join-questions { padding-inline: 8px; }
+    /* On phones the whole panel aims to fit one screen: a one-line title, the two buttons side by side, a squarer photo. */
+    .join-hero { padding: 14px 12px 12px; gap: 14px; border-radius: 26px; }
+    .join-copy { padding-inline: 4px; }
+    .join-page .join-location { padding: 4px 11px 4px 9px; font-size: 12px; }
+    .join-page h1 { font-size: clamp(34px, 10.4vw, 50px); margin-block: 10px 8px; }
+    .join-page .join-lead { font-size: 14px; line-height: 1.55; }
+    .join-page .join-status { margin-top: 12px; font-size: 13px; }
+    .join-actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin-top: 12px; }
+    .join-page .join-primary, .join-page .join-secondary { justify-content: center; gap: 8px; min-height: 48px; padding: 4px 10px; font-size: 14px; text-align: center; }
+    .join-actions :is(.join-arrow, .join-icon) { display: none; }
+    .join-frame { aspect-ratio: 1; border-radius: 20px; }
+    .join-frame figcaption { top: 14px; right: 20px; }
+    .join-focus { inset: 10px; }
+    .join-switch { inset: auto 12px 12px; }
+    .join-page .join-switch button { font-size: 13px; gap: 5px; }
+    .join-switch svg { width: 15px; height: 15px; }
+    .join-offered { flex-direction: column; align-items: stretch; gap: 0; margin-top: 10px; padding-inline: 2px; }
+    .join-offered ul { gap: 6px; }
+    .join-offered li { padding: 3px 10px; font-size: 12px; }
+    .join-page .join-services { justify-content: center; margin-top: 0; }
+    .join-page dialog ul { grid-template-columns: 1fr; }
+    .join-price-card { margin-inline: -8px; }
+    .join-page .join-stages button { font-size: 13px; }
+    .join-stage { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+    .join-page .join-amount { min-height: 140px; padding: 18px 22px; }
+    .join-stage > div { padding: 10px 12px 8px; }
+    .join-cards, .join-note { margin-inline: -8px; }
+    .join-page .join-note { padding-inline: 8px; }
+    .join-questions details, .join-questions > div:last-child { margin-inline: -8px; }
+    .join-questions > div:last-child details { margin-inline: 0; }
+    .join-page .join-questions summary { padding-left: 18px; font-size: 15px; }
+    .join-questions details p { padding-inline: 18px; }
+    .join-close { flex-direction: column; align-items: stretch; text-align: center; margin-inline: 0; }
+    .join-close p { margin-inline: auto; }
+    .join-close .join-primary { justify-content: space-between; }
+  }
+  /* The craft names must fit whatever the photo's width is, not the screen's. */
+  @container (max-width: 390px) {
+    .join-switch svg { display: none; }
+    .join-switch { inset: auto 18px 18px; }
+  }
+  @container (max-width: 300px) {
+    .join-switch { inset: auto 12px 14px; }
+    .join-page .join-switch button { font-size: 12px; }
+  }
+  @media (hover: hover) {
+    .join-secondary:hover::after { opacity: 1; filter: blur(17px); }
+    .join-secondary:hover .join-icon { background: rgb(var(--glow)); color: var(--midnight); }
+    .join-secondary:hover .join-icon svg { transform: translateX(3px); }
+    .join-page .join-services:hover, .join-questions > div:first-child a:hover { text-decoration: underline; text-underline-offset: 4px; }
+    .join-page .join-switch button[aria-pressed="false"]:hover { background: rgb(255 255 255 / 12%); }
+    .join-cards > li:hover { box-shadow: var(--shadow-lift); transform: translateY(-4px); }
+    .join-page .join-cards button[aria-pressed="false"]:hover { background: var(--surface-2); }
+    .join-page .join-stages button:hover { color: var(--ink); }
+    .join-questions summary:hover > span { background: var(--golden-hour); color: #16130d; }
+    .join-page .join-primary:hover .join-arrow svg { transform: translateX(3px); }
+    .join-hero .join-primary:hover .join-arrow svg { transform: rotate(90deg) translateX(3px); }
+  }
+  @media (forced-colors: active) {
+    .join-page :is(.join-primary, .join-secondary, .join-switch button[aria-pressed="true"], .join-cards button) { border: 1px solid ButtonText; }
+    .join-secondary::before, .join-secondary::after { display: none; }
+    .join-tile { display: none; }
+    .join-page :is(.join-switch button, .join-cards button)[aria-pressed="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+    .join-stages button[aria-selected="true"] > span { border-color: Highlight; background: Highlight; }
+    .join-stages::after { background: Highlight; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .join-page { interpolate-size: allow-keywords; }
+    /* The old photo stays put while the new one comes in over it and pulls into focus: no flash in between. */
+    .join-frame figure { transition: opacity 0s .6s, visibility 0s .6s; }
+    .join-frame figure[data-active="true"] { transition: opacity .35s ease; }
+    .join-frame figure[data-active="true"] img { animation: join-rack .75s var(--ease-out); }
+    .join-focus { animation: join-lock .6s var(--ease-out); }
+    .join-tile { transition: transform .45s var(--ease-out); }
+    .join-secondary::before, .join-secondary::after { animation: studio-orbit 4.5s linear infinite; }
+    .join-secondary::after { transition: opacity .3s, filter .3s; }
+    .join-icon, .join-icon svg { transition: background-color .25s, color .25s, transform .25s; }
+    .join-page .join-switch button { transition: color .3s; }
+    .join-offered li { animation: join-rise .4s var(--ease-out) backwards; animation-delay: calc(var(--i) * 50ms); }
+    .join-stages::after { transition: width .45s var(--ease-out); }
+    .join-stages button > span { transition: background-color .25s, box-shadow .25s; }
+    .join-amount > *, .join-stage > div { animation: join-rise .4s var(--ease-out) backwards; }
+    .join-cards > li { transition: transform .3s var(--ease-out), box-shadow .3s, border-color .3s; }
+    .join-questions summary svg { transition: transform .25s ease; }
+    .join-questions details::details-content { block-size: 0; overflow: hidden; transition: block-size .3s ease, content-visibility .3s allow-discrete; }
+    .join-questions details[open]::details-content { block-size: auto; }
+    .join-page dialog[open] { animation: join-rise .22s ease-out; }
+  }
+
+  @keyframes studio-orbit { to { --studio-turn: 570deg; } }
+  @keyframes join-rack { from { filter: blur(14px); transform: scale(1.08); } }
+  @keyframes join-lock {
+    from { inset: 36px; opacity: .25; }
+    60% { inset: 8px; opacity: 1; }
+  }
+  @keyframes join-rise { from { opacity: 0; transform: translateY(8px); } }
+}

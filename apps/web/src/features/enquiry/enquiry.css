@@ -17,7 +17,7 @@
     gap: 4px 20px;
   }
 
-  .enquiry-back, .enquiry-actions a {
+  .enquiry-actions a {
     display: inline-flex;
     align-items: center;
     gap: 7px;
@@ -495,7 +495,7 @@
     .enquiry-primary:hover { opacity: .92; transform: translateY(-2px); }
     .service-options label:hover, .enquiry-chips button:hover { border-color: var(--field-border); }
     .enquiry-form :is(input, textarea):hover { border-color: var(--field-border); }
-    .enquiry-back:hover, .enquiry-actions a:hover { text-decoration: underline; text-underline-offset: 4px; }
+    .enquiry-actions a:hover { text-decoration: underline; text-underline-offset: 4px; }
   }
 
   /* On narrower screens the dock takes the foot of the screen, so the floating buttons make way. */

@@ -66,6 +66,8 @@
     cursor: pointer;
   }
 
+  .invite-copy > p + .invite-action { margin-top: 24px; }
+
   .invite-action .arr {
     display: grid;
     place-items: center;

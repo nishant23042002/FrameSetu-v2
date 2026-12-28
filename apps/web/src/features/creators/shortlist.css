@@ -18,8 +18,52 @@
   .shortlist-page header {
     justify-content: space-between;
     flex-wrap: wrap;
-    margin-bottom: 36px;
+    margin-bottom: 18px;
   }
+
+  .saved-sync, .saved-sync span {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .saved-sync {
+    flex-wrap: wrap;
+    gap: 0 22px;
+    margin-bottom: 26px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  .saved-sync span { min-height: 44px; }
+  .saved-sync span svg { color: var(--ok); }
+  .saved-sync a { min-height: 44px; font-weight: 550; color: var(--accent-text); }
+  .saved-import {
+    width: min(440px, 92vw);
+    max-height: 88dvh;
+    overflow-y: auto;
+    margin: auto;
+    padding: 26px;
+    border-radius: 24px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--ink);
+  }
+
+  html:has(.saved-import[open]) { overflow: hidden; }
+  .saved-import::backdrop { background: rgb(0 0 0 / .55); backdrop-filter: blur(5px); }
+  .saved-import ul { margin-block: 18px; }
+  .saved-import li { border-top: 1px solid var(--line); padding-block: 10px; font-size: 15px; }
+  .saved-import button {
+    justify-content: center;
+    width: 100%;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    margin-top: 8px;
+  }
+
+  .saved-import button:last-child { background: var(--btn-bg); color: var(--btn-fg); }
+  .saved-sync button:hover { text-decoration: underline; text-underline-offset: 4px; }
 
   .shortlist-page h1 {
     font: 550 clamp(40px, 5.5vw, 72px)/1.05 var(--font-display);
@@ -220,6 +264,8 @@
   }
 
   @media (max-width: 600px) {
+    .saved-sync { margin-bottom: 14px; gap: 0 14px; }
+    .saved-sync a, .saved-sync button, .saved-sync span { font-size: 13px; }
     .shortlist-layout aside {
       padding: 16px;
     }

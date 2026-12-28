@@ -2,28 +2,55 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useRef } from "react";
+import { useCustomer } from "../customer/CustomerAccess";
 import { routes } from "../header/content";
 import { ArrowRightIcon, ArrowUpRightIcon, BookmarkIcon, CheckIcon, CloseIcon } from "../header/icons";
 import { creators, describe, isSample, priceRange } from "./creators";
 import { enquiryHref } from "./enquiryHref";
 import { selectionLimit, useShortlist } from "./useShortlist";
 import "./shortlist.css";
+import { BackLink } from "../back-link/BackLink";
 
 const bySlug = new Map(creators.map((creator) => [creator.slug, creator]));
 
-export function Shortlist() {
-  const { saved, selected, select, toggle, clearSelection, ready, error } = useShortlist();
+export function Shortlist({ account = false }: { account?: boolean }) {
+  const { saved, selected, select, toggle, clearSelection, ready, error, busy, signedIn, importable, importGuest, retry } = useShortlist();
+  const { open, sessionReady } = useCustomer();
+  const dialog = useRef<HTMLDialogElement>(null);
   const full = selected.length === selectionLimit;
   return (
     <main className="shortlist-page">
+      <BackLink href={routes.home}>Home</BackLink>
       <header>
         <div>
           <h1>Saved <em>creators</em></h1>
-          <p>Your bookmarks and selections stay on this device.</p>
+          <p>{signedIn ? "Bookmarks sync across devices. Your comparison picks stay in this session." : "Your bookmarks and selections stay on this device."}</p>
         </div>
         <Link href={routes.creators}>Browse all creators <ArrowRightIcon width={18} height={18} /></Link>
       </header>
-      {error && <p role="alert">Check your browser storage settings. Your saved list could not be updated.</p>}
+      {!sessionReady ? <p>Loading saved creators…</p> : account && !signedIn ? (
+        <button type="button" onClick={() => open()}>Sign in to view saved creators</button>
+      ) : (
+        <>
+      <div className="saved-sync">
+        {signedIn ? (
+          <>
+            <span><CheckIcon width={17} height={17} /> {busy ? "Updating…" : "Customer account"}</span>
+            {importable.length > 0 && (
+              <button type="button" disabled={busy} onClick={() => dialog.current?.showModal()}>
+                Import {importable.length} from this device <ArrowRightIcon width={16} height={16} />
+              </button>
+            )}
+            {!account && <Link href={routes.saved}>View account saves <ArrowRightIcon width={16} height={16} /></Link>}
+          </>
+        ) : (
+          <button type="button" onClick={() => open()}>Sign in to sync bookmarks <ArrowRightIcon width={16} height={16} /></button>
+        )}
+      </div>
+      {error && <p role="alert">{signedIn ? "Your account bookmarks could not be updated." : "Check your browser storage settings. Your saved list could not be updated."}</p>}
+      {error && signedIn && <button type="button" onClick={retry}>Try again</button>}
+      {!ready && !error && <p>Loading saved creators…</p>}
       {ready && !saved.length && !error && (
         <section className="shortlist-empty">
           <BookmarkIcon width={36} height={36} />
@@ -84,13 +111,25 @@ export function Shortlist() {
                       </button>
                     </>
                   ) : <p>This saved profile is no longer available.</p>}
-                  <button type="button" className="shortlist-remove" onClick={() => toggle(slug)}
+                  <button type="button" className="shortlist-remove" disabled={busy} onClick={() => toggle(slug)}
                     aria-label={creator ? `Remove ${creator.name}` : "Remove unavailable profile"}>Remove</button>
                 </li>
               );
             })}
           </ul>
         </div>
+      )}
+      <dialog className="saved-import" ref={dialog} aria-labelledby="import-title">
+        <h2 id="import-title">Import device bookmarks?</h2>
+        <p>These creators will be added to your account. Your device list and comparison picks stay intact.</p>
+        <ul>{importable.map((slug) => <li key={slug}>{bySlug.get(slug)?.name}</li>)}</ul>
+        <button type="button" onClick={() => dialog.current?.close()}>Cancel</button>
+        <button type="button" disabled={busy || !importable.length} onClick={() => {
+          dialog.current?.close();
+          void importGuest();
+        }}>Import bookmarks</button>
+      </dialog>
+        </>
       )}
     </main>
   );

@@ -12,7 +12,7 @@ export function Footer() {
             <Wordmark label={copy.wordmark} className="footer-wordmark" />
           </a>
           <p className="footer-tagline">Every moment<br />deserves its <em>frame.</em></p>
-          <p className="footer-place"><PinIcon width={18} height={18} />Raigad, Maharashtra</p>
+          <p className="footer-place"><PinIcon width={18} height={18} />Mumbai, Raigad &amp; beyond</p>
           <address className="footer-contact">
             <a href="mailto:admin@velocityventuresgroup.in"><MailIcon width={18} height={18} />admin@velocityventuresgroup.in</a>
             <a href="tel:+917743931331"><PhoneIcon width={18} height={18} />+91 77439 31331</a>

@@ -33,8 +33,6 @@ type Props = {
   searchIcon: ReactNode;
   links: HeaderLink[];
   joinHref: string | null;
-  /** Where "Sign in" points (it opens the modal); null when sign-in is not offered. */
-  signInHref: string | null;
   /** Where the phone menu's craft tiles go, or null to leave them out. */
   craftHref: string | null;
   /** The creator list's and the category pages' addresses, when the browsing pages exist. */
@@ -87,7 +85,6 @@ export function HeaderBar({
   searchIcon,
   links,
   joinHref,
-  signInHref,
   craftHref,
   craftBase,
   copy,
@@ -394,6 +391,8 @@ export function HeaderBar({
       return;
     }
     if (target.closest("[data-mega] a")) setDrop(false);
+    // The Sign in button stays in the bar while the menu is open: its panel replaces the menu.
+    if (target.closest(".hdr-signin")) setMenuOpen(false);
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -445,6 +444,7 @@ export function HeaderBar({
     if (kbdRef.current)
       kbdRef.current.dataset.hint = /Mac|iPhone|iPad/.test(navigator.userAgent) ? "⌘K" : "Ctrl K";
     function onKey(event: globalThis.KeyboardEvent) {
+      if (document.querySelector("dialog[open]")) return;
       if (typeof event.key !== "string") return;
       const key = event.key.toLowerCase();
       const typing = (event.target as HTMLElement | null)?.closest?.(
@@ -585,7 +585,7 @@ export function HeaderBar({
             current={current}
             copy={copy}
             joinHref={joinHref}
-            signInHref={signInHref}
+            onAccount={() => closeMenu()}
             craftHref={craftHref}
             craftBase={craftBase}
             onNavigate={() => closeMenu(false)}

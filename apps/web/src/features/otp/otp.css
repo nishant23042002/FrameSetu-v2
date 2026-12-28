@@ -1,0 +1,83 @@
+/* Six boxes, with the one real input lying invisibly over them. */
+@layer components {
+  .otp {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 9px;
+  }
+
+  .otp input {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: transparent;
+    caret-color: transparent;
+    font-size: 16px; /* stops phones zooming in on focus */
+    outline: none;
+    cursor: text;
+  }
+
+  .otp input::selection { background: transparent; }
+  .otp input:-webkit-autofill { -webkit-text-fill-color: transparent; transition: background-color 9999s; }
+
+  .otp > span {
+    display: grid;
+    place-items: center;
+    height: 60px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--card);
+    color: var(--ink);
+    font: 600 25px/1 var(--font-display);
+    font-variant-numeric: tabular-nums;
+    transition: border-color .18s, box-shadow .18s, background-color .18s;
+  }
+
+  .otp > span[data-filled] { border-color: var(--field-border); }
+  .otp:focus-within > span[data-active] { border-color: var(--ink); box-shadow: 0 0 0 4px rgb(209 174 124 / .34); }
+  .otp:focus-within > span[data-active]:not([data-filled])::after {
+    content: "";
+    width: 2px;
+    height: 24px;
+    border-radius: 2px;
+    background: var(--ink);
+  }
+
+  .otp[data-invalid] > span { border-color: var(--danger); }
+  .otp[data-invalid]:focus-within > span[data-active] {
+    border-color: var(--danger);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--danger) 22%, transparent);
+  }
+
+  .otp input:disabled ~ span { opacity: .5; }
+
+  @media (max-width: 540px) {
+    .otp { gap: 7px; }
+  }
+
+  @media (forced-colors: active) {
+    /* Forced colours repaint the invisible text, so the input itself has to be hidden. */
+    .otp input { opacity: 0; }
+    .otp > span { border: 1px solid ButtonText; }
+    .otp:focus-within > span[data-active] { border: 3px solid Highlight; }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .otp:focus-within > span[data-active]:not([data-filled])::after { animation: otp-caret 1.1s steps(1) infinite; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .otp > span { transition: none; }
+  }
+
+  @keyframes otp-caret {
+    50% { opacity: 0; }
+  }
+}
