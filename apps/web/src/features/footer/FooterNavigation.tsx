@@ -6,6 +6,7 @@ import { SignInButton } from "../customer/CustomerAccess";
 import { useCreatorSession } from "../creators/CreatorSession";
 import { copy, DISCOVER_IDS, links, routes } from "../header/content";
 import { ArrowUpRightIcon } from "../header/icons";
+import { showcase } from "../../showcase";
 
 const groups = [
   // Open from the start on phones: browsing is what a visitor at the end of the page most likely wants next.
@@ -17,8 +18,10 @@ const groups = [
     title: "For customers",
     items: [
       { label: "Saved creators", href: routes.shortlist },
-      { label: "Track enquiry", href: routes.track },
-      { label: "My enquiries", href: null },
+      ...(showcase ? [{ label: "Compare creators", href: routes.compare }, { label: "Help & support", href: routes.help }] : [
+        { label: "Track enquiry", href: routes.track },
+        { label: "My enquiries", href: null },
+      ]),
       { label: copy.signIn, href: null },
     ],
   },

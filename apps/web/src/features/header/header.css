@@ -183,6 +183,13 @@
     justify-self: end;
     gap: 2px;
   }
+  .hdr-ico.showcase-theme { display: none; }
+  @media (min-width: 1100px) {
+    .hdr-ico.showcase-theme { display: inline-grid; }
+  }
+  @media (min-width: 1100px) and (max-width: 1160px) {
+    .hdr-right:has(.showcase-theme) { gap: 2px; }
+  }
   @media (min-width: 1100px) {
     .hdr-right {
       gap: 8px;

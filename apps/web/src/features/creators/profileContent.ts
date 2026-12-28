@@ -1,4 +1,4 @@
-import { crafts, isSample, type Creator, type Photo } from "./creators";
+import { crafts, usesStock, type Creator, type Photo } from "./creators";
 import { previewCollections, type Collection, type PortfolioItem } from "./portfolio";
 
 /** A video on an approved provider. Only its ID is kept: a creator can never paste embed code. */
@@ -153,7 +153,7 @@ const realPortraits: Record<string, Photo> = {
 
 export function previewContent(creator: Creator): ProfileContent {
   const collections = previewCollections(creator);
-  const sample = isSample(creator);
+  const sample = usesStock(creator);
   return {
     collections,
     cover: coverFor(collections),

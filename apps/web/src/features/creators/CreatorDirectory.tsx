@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { showcase } from "../../showcase";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { ArrowRightIcon, BookmarkIcon, ChevronDownIcon, CloseIcon, SearchIcon } from "../header/icons";
 import { useSearch } from "../header/SearchProvider";
@@ -331,10 +332,12 @@ export function CreatorDirectory({ joinHref }: { joinHref: string }) {
         </div>
       )}
       <p className="directory-note">
-        {samples > 0 && `${samples} of these ${samples === 1 ? "is a sample profile" : "are sample profiles"} with stock photos. `}Prices are estimates.
+        {showcase ? "Preview listings use illustrative prices and service areas. Some portfolios use stock photos." : <>
+          {samples > 0 && `${samples} of these ${samples === 1 ? "is a sample profile" : "are sample profiles"} with stock photos. `}Prices are estimates.
+        </>}
       </p>
 
-      {quick && <QuickEnquiry {...quick} town={town} onDismiss={() => setQuick(undefined)} />}
+      {!showcase && quick && <QuickEnquiry {...quick} town={town} onDismiss={() => setQuick(undefined)} />}
       <dialog
         className="directory-sheet"
         ref={sheet}

@@ -1,4 +1,5 @@
 import { samples } from "./samples";
+import { showcase } from "../../showcase";
 
 /** What each creator is called, and the craft they are found under. */
 export const crafts = { Photographer: "Photography", Filmmaker: "Films", "Makeup artist": "Makeup" } as const;
@@ -191,14 +192,15 @@ export const creators: readonly Creator[] = [...takeTurns(members), ...takeTurns
 /** The homepage shows the first few however long the list grows. Everyone else is on /creators. */
 export const featured = creators.slice(0, 6);
 
-export const isSample = (creator: Creator) => samples.some(({ slug }) => slug === creator.slug);
+export const usesStock = (creator: Creator) => samples.some(({ slug }) => slug === creator.slug);
+export const isSample = (creator: Creator) => showcase || usesStock(creator);
 
 export function portfolioPhotos(creator: Creator) {
   return [...creator.services.map(({ photo }) => photo), ...(creator.more ?? [])];
 }
 
 /** Stock photographs are described, but never credited to a sample studio. */
-export const describe = (creator: Creator, { alt }: Photo) => (isSample(creator) ? alt : `${alt}, by ${creator.name}`);
+export const describe = (creator: Creator, { alt }: Photo) => (usesStock(creator) ? alt : `${alt}, by ${creator.name}`);
 
 const rupees = new Intl.NumberFormat("en-IN");
 

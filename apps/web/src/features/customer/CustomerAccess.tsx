@@ -1,11 +1,13 @@
 "use client";
 
-import { createContext, lazy, Suspense, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, lazy, Suspense, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { routes } from "../header/content";
 import type { Booking } from "../../app/(guest)/track/booking";
-import { ArrowUpRightIcon } from "../header/icons";
+import { ArrowUpRightIcon, CloseIcon, ShieldCheckIcon } from "../header/icons";
 import { useCreatorSession } from "../creators/CreatorSession";
+import { showcase } from "../../showcase";
+import Link from "next/link";
 
 const SignIn = lazy(() => import("./CustomerSignIn"));
 type Result = { status: string; devCode?: string; retryAfter?: number };
@@ -43,7 +45,7 @@ const Customer = createContext<{
 
 export function CustomerAccess({ children }: { children: ReactNode }) {
   const router = useRouter();
-  const [sessionReady, setSessionReady] = useState(false);
+  const [sessionReady, setSessionReady] = useState(showcase);
   const [signedIn, setSession] = useState(false);
   const [pending, setPending] = useState(false);
   const [linked, setLinked] = useState<LinkedPreview>();
@@ -61,6 +63,7 @@ export function CustomerAccess({ children }: { children: ReactNode }) {
       window.history.replaceState(null, "", url);
       setDialog("account");
     }
+    if (showcase) return;
     const refresh = () => {
       if (document.hidden) return;
       void customerRequest({ action: "status" }).then(({ status }) => {
@@ -84,8 +87,24 @@ export function CustomerAccess({ children }: { children: ReactNode }) {
   return (
     <Customer.Provider value={{ signedIn, pending, setPending, sessionReady, linked, setLinked, open, close: () => setDialog(undefined), setSignedIn }}>
       {children}
-      {dialog && <Suspense fallback={null}><SignIn enquiries={dialog === "enquiries"} /></Suspense>}
+      {dialog && (showcase ? <ShowcaseAccess /> : <Suspense fallback={null}><SignIn enquiries={dialog === "enquiries"} /></Suspense>)}
     </Customer.Provider>
+  );
+}
+
+function ShowcaseAccess() {
+  const { close } = useCustomer();
+  const panel = useRef<HTMLDialogElement>(null);
+  useEffect(() => { panel.current?.showModal(); }, []);
+  return (
+    <dialog ref={panel} className="showcase-access" aria-labelledby="showcase-access-title" onClose={close}>
+      <button type="button" aria-label="Close sign-in" onClick={() => panel.current?.close()}><CloseIcon /></button>
+      <ShieldCheckIcon />
+      <h2 id="showcase-access-title">Sign-in opens soon</h2>
+      <p>Explore portfolios, save creators on this device and compare services during the preview.</p>
+      <Link href={routes.shortlist} onClick={close}>View saved creators <ArrowUpRightIcon /></Link>
+      <Link href={routes.join} onClick={close}>Join as a Creator <ArrowUpRightIcon /></Link>
+    </dialog>
   );
 }
 

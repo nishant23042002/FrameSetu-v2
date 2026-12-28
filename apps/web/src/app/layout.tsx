@@ -12,12 +12,22 @@ import { AppearanceSwitcher } from "../features/appearance/AppearanceSwitcher";
 import { Snow } from "../features/snow/Snow";
 import { typeVariables } from "../features/appearance/type-fonts";
 import { readEnvironment } from "../server/environment";
+import { showcase } from "../showcase";
 import "./globals.css";
 
 export const metadata: Metadata = {
   // Turns the relative addresses in page previews and canonical links into full ones.
   metadataBase: new URL(readEnvironment(process.env).publicOrigin),
   title: "FrameSetu",
+  description: "Explore photography, films and makeup portfolios across Raigad and Mumbai. Save and compare creators in the FrameSetu preview.",
+  openGraph: {
+    title: "FrameSetu | Every moment deserves its frame.",
+    description: "Discover photography, films and makeup. Preview creator portfolios and compare services.",
+    siteName: "FrameSetu",
+    type: "website",
+    images: [{ url: "/media/share/framesetu.jpg", width: 1200, height: 630, alt: "FrameSetu · Every moment deserves its frame." }],
+  },
+  twitter: { card: "summary_large_image", images: ["/media/share/framesetu.jpg"] },
   icons: {
     icon: [
       { url: "/brand/icons/favicon.ico", sizes: "any" },
@@ -37,7 +47,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" data-theme="light" className={`${fontVariables} ${typeVariables}`} suppressHydrationWarning>
+    <html lang="en" data-theme="light" className={showcase ? fontVariables : `${fontVariables} ${typeVariables}`} suppressHydrationWarning>
       <head>
         <InlineScript html={THEME_SCRIPT} />
       </head>
@@ -46,7 +56,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <CustomerAccess><ShortlistProvider>{children}</ShortlistProvider></CustomerAccess>
         </CreatorProvider>
         <InstagramFloat />
-        <AppearanceSwitcher />
+        {!showcase && <AppearanceSwitcher />}
         <Snow />
       </body>
     </html>

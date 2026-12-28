@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { creators, isSample } from "../../../../features/creators/creators";
+import { creators, isSample, usesStock } from "../../../../features/creators/creators";
+import { showcase } from "../../../../showcase";
 import { CreatorProfile } from "../../../../features/creators/CreatorProfile";
 import { matchingService, readChoices } from "../../../../features/creators/directory";
 import { previewContent } from "../../../../features/creators/profileContent";
@@ -24,12 +25,13 @@ async function findCreator({ params }: Props) {
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const creator = await findCreator(props);
   const { name, craft, base, slug } = creator;
-  const description = `Browse ${name}’s portfolio, services and estimated prices. ${craft} based in ${base}.`;
+  const description = showcase ? `Explore ${name}’s sample listing. Prices and service areas are illustrative.`
+    : `Browse ${name}’s portfolio, services and estimated prices. ${craft} based in ${base}.`;
   // What an app shows under a shared link. The picture is made by `pnpm share:cards`.
   const preview = {
-    title: `${name}, ${craft.toLowerCase()} in ${base}`,
-    description: isSample(creator) ? `Sample profile with stock photos. ${description}` : description,
-    images: [{ url: `/media/share/${slug}.jpg`, width: 1200, height: 630, alt: `${name} on FrameSetu` }],
+    title: showcase ? `${name} · Sample listing` : `${name}, ${craft.toLowerCase()} in ${base}`,
+    description: isSample(creator) && usesStock(creator) ? `Stock photos. ${description}` : description,
+    images: [{ url: showcase && !usesStock(creator) ? "/media/share/framesetu.jpg" : `/media/share/${slug}.jpg`, width: 1200, height: 630, alt: `${name} on FrameSetu` }],
   };
   return {
     title: `${name} | FrameSetu`,

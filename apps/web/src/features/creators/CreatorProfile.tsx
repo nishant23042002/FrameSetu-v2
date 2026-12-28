@@ -17,6 +17,7 @@ import { useShortlist } from "./useShortlist";
 import "./creators.css";
 import "./profile.css";
 import { BackLink } from "../back-link/BackLink";
+import { showcase } from "../../showcase";
 
 type Props = {
   creator: Creator;
@@ -124,8 +125,8 @@ export function CreatorProfile({ creator, content, initialService, initialStyle,
         onOpen={open}
         actions={(
           <>
-            <Link className="profile-enquire enquiry-glow" href={enquire} prefetch={false}>
-              Enquire <ArrowUpRightIcon width={18} height={18} />
+            <Link className="profile-enquire enquiry-glow" href={showcase ? "#services" : enquire} prefetch={false}>
+              {showcase ? "Services" : "Enquire"} <ArrowUpRightIcon width={18} height={18} />
             </Link>
             <button type="button" className="profile-save" aria-label={`Save ${creator.name}`}
               aria-pressed={stored} onClick={() => toggle(creator.slug)}>
@@ -169,7 +170,7 @@ export function CreatorProfile({ creator, content, initialService, initialStyle,
               <a key={id} href={`#${id}`} aria-current={current === id ? "location" : undefined}>{label}</a>
             ))}
           </div>
-          <Link href={enquire} prefetch={false} className="profile-nav-enquire enquiry-glow">Enquire</Link>
+          {!showcase && <Link href={enquire} prefetch={false} className="profile-nav-enquire enquiry-glow">Enquire</Link>}
         </div>
       </nav>
 
@@ -213,7 +214,7 @@ export function CreatorProfile({ creator, content, initialService, initialStyle,
                   <h2 id={`chapter-${chapter.id}`}>{chapter.label}</h2>
                   {chapter.description && <p className="chapter-about">{chapter.description}</p>}
                   {service && <Price service={service} />}
-                  {service && (
+                  {service && !showcase && (
                     <Link className="chapter-ask" href={enquiryHref([creator.slug], service.name)} prefetch={false}
                       aria-label={`Ask about this: ${service.name}`}>
                       Ask about this <ArrowRightIcon width={16} height={16} />
@@ -268,7 +269,7 @@ export function CreatorProfile({ creator, content, initialService, initialStyle,
 
       <section id="services" className="profile-section profile-services" aria-labelledby="services-title">
         <h2 id="services-title">Services <em>&amp; prices</em></h2>
-        <p>Sample estimates for this preview. Confirm travel, extras and the final price with the creator.</p>
+        <p>{showcase ? "These examples illustrate how prices and packages will appear on FrameSetu." : "Sample estimates for this preview. Confirm travel, extras and the final price with the creator."}</p>
         <ul>
           {creator.services.map((service) => (
             <li key={service.name}>
@@ -277,9 +278,9 @@ export function CreatorProfile({ creator, content, initialService, initialStyle,
               {includes[service.name] && (
                 <ul>{includes[service.name]!.map((line) => <li key={line}>{line}</li>)}</ul>
               )}
-              <Link href={enquiryHref([creator.slug], service.name)} prefetch={false} aria-label={`Ask about this: ${service.name}`}>
+              {!showcase && <Link href={enquiryHref([creator.slug], service.name)} prefetch={false} aria-label={`Ask about this: ${service.name}`}>
                 Ask about this <ArrowRightIcon width={16} height={16} />
-              </Link>
+              </Link>}
             </li>
           ))}
         </ul>
@@ -308,7 +309,7 @@ export function CreatorProfile({ creator, content, initialService, initialStyle,
       <section className="profile-section profile-good" aria-label="Good to know">
         <div>
           <h2>Availability</h2>
-          {availability ? (
+          {showcase ? <p>Availability will appear when enquiries open.</p> : availability ? (
             <p>{availability.note} <small>Updated {day.format(new Date(availability.updated))}. Not a live calendar.</small></p>
           ) : <p>No dates listed yet. Confirm availability before making plans.</p>}
         </div>
@@ -324,10 +325,10 @@ export function CreatorProfile({ creator, content, initialService, initialStyle,
 
       <section className="profile-close" aria-labelledby="close-title">
         <div>
-          <h2 id="close-title">Have a date in mind?</h2>
-          <p>Tell {creator.name} about it. Asking does not book or reserve anything.</p>
+          <h2 id="close-title">{showcase ? "Keep exploring" : "Have a date in mind?"}</h2>
+          <p>{showcase ? "Save your favourite creators and compare their services." : `Tell ${creator.name} about it. Asking does not book or reserve anything.`}</p>
         </div>
-        <Link className="enquiry-glow on-dark" href={enquire} prefetch={false}>Check your date <ArrowRightIcon width={18} height={18} /></Link>
+        <Link className="enquiry-glow on-dark" href={showcase ? routes.shortlist : enquire} prefetch={false}>{showcase ? "View shortlist" : "Check your date"} <ArrowRightIcon width={18} height={18} /></Link>
       </section>
 
       {visible.length > 0 && <PortfolioViewer ref={viewer} creator={creator} first={first} items={visible} />}

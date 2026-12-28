@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { routes } from "../header/content";
+import { showcase } from "../../showcase";
 import { ArrowUpRightIcon, CloseIcon, PinIcon } from "../header/icons";
 import { creators, describe, isSample, priceRange, type Creator, type Service } from "./creators";
 import { previewCollections } from "./portfolio";
@@ -54,7 +55,8 @@ function ComparisonColumn({ creator, service, remove }: {
           <>
             <strong>{priceRange(service)}</strong>
             <p>{service.unit} · Estimate</p>
-            <Link href={enquiryHref([creator.slug], service.name)}>Ask for quote</Link>
+            {showcase ? <Link href={`/creators/${creator.slug}#services`}>View services</Link>
+              : <Link href={enquiryHref([creator.slug], service.name)}>Ask for quote</Link>}
           </>
         ) : <p>{creator.services.map(({ name }) => name).join(" · ")}</p>}
       </div>
@@ -125,7 +127,7 @@ export function CompareCreators() {
                 remove={() => { select(creator.slug); setOffset(undefined); }} />
             ))}
           </div>
-          <p className="compare-note">Prices and coverage are preview estimates. Confirm availability, travel and package inclusions with the creator.</p>
+          <p className="compare-note">{showcase ? "These sample prices and service areas illustrate how comparison works." : "Prices and coverage are preview estimates. Confirm availability, travel and package inclusions with the creator."}</p>
           {groups.some(([, offers]) => offers.size === 1) && (
             <details className="compare-other">
               <summary>Services offered by just one creator</summary>

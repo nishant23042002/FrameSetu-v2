@@ -6,13 +6,14 @@ import { resolve } from "node:path";
 import { parseEnv } from "node:util";
 import type { CustomerOperation, CustomerResult } from "@framesetu/operations-contracts";
 import { readEnvironment } from "./environment";
+import { showcase } from "../showcase";
 
 const environment = readEnvironment(process.env);
 const local = environment.environment === "local";
-const dev = local && process.env.NODE_ENV === "development" && !process.env.VERCEL_ENV;
+const dev = !showcase && local && process.env.NODE_ENV === "development" && !process.env.VERCEL_ENV;
 export const test = dev && process.env.FRAMESETU_OTP_MODE === "2factor-test";
 export const dummy = dev && (process.env.FRAMESETU_OTP_MODE ?? "dummy") === "dummy";
-export const enabled = dummy || test || (!local && process.env.FRAMESETU_OTP_MODE === "2factor");
+export const enabled = !showcase && (dummy || test || (!local && process.env.FRAMESETU_OTP_MODE === "2factor"));
 export const secure = !local;
 const prefix = secure ? "__Host-fs" : test ? "fs-sms-test" : "fs-dev";
 export const sessionName = prefix + "-customer";

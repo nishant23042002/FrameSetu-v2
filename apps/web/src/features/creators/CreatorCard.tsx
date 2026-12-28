@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { BookmarkIcon } from "../header/icons";
 import { describe, isSample, priceRange, type Creator } from "./creators";
 import { ready } from "./ready";
+import { showcase } from "../../showcase";
 
 type Props = {
   creator: Creator;
@@ -102,10 +103,11 @@ export function CreatorCard({ creator, query, town, service: wanted, early, save
         <Link className="creator-card-view" href={portfolio} prefetch={false} aria-label={`View portfolio of ${creator.name}`}>
           View portfolio
         </Link>
-        <button className="creator-card-enquire enquiry-glow" type="button" aria-haspopup="dialog"
+        {showcase ? <Link className="creator-card-enquire" href={portfolio + "#services"} prefetch={false}>Services</Link> :
+          <button className="creator-card-enquire enquiry-glow" type="button" aria-haspopup="dialog"
           aria-label={`Quick enquiry with ${creator.name}`} onClick={() => onEnquire(service.name)}>
           Quick enquiry
-        </button>
+        </button>}
       </div>
     </li>
   );

@@ -7,6 +7,7 @@ import { creators, isSample, priceRange, type Creator } from "../creators/creato
 import { countFor, findCreators, servicesOf } from "../creators/directory";
 import { ArrowRightIcon, ChevronDownIcon, CloseIcon } from "../header/icons";
 import { towns } from "./coverage";
+import { showcase } from "../../showcase";
 
 type Preview = { place: string; service: string };
 
@@ -137,12 +138,14 @@ export function AreaFinder() {
           <div className="finder-answer">
             {other ? (
               <>
+                {showcase ? <Link className="finder-action" href="/contact">Ask about coverage<i aria-hidden="true"><ArrowRightIcon /></i></Link> : <>
                 <div className="finder-fields">
                   <label>Town<input name="locality" required maxLength={80} pattern=".*\S.*" placeholder="Mahad" /></label>
                   <label>District<input name="district" required maxLength={80} pattern=".*\S.*" placeholder="Raigad" /></label>
                 </div>
                 <button className="finder-action" type="submit">Preview request<i aria-hidden="true"><ArrowRightIcon /></i></button>
                 <p className="finder-hint">Local preview only. No request will be sent.</p>
+                </>}
               </>
             ) : (
               <>
@@ -195,7 +198,7 @@ export function AreaFinder() {
               </>
             )}
           </div>
-          {sampled && <p className="finder-note">Counts include sample profiles with stock photos. Prices are estimates.</p>}
+          {sampled && <p className="finder-note">{showcase ? "Counts, locations and prices are illustrative." : "Counts include sample profiles with stock photos. Prices are estimates."}</p>}
         </div>
       </form>
 

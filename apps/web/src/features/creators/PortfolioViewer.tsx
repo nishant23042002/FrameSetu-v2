@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useRef, useState, type RefObject } from "react";
 import { ArrowLeftIcon, ArrowRightIcon, CloseIcon } from "../header/icons";
-import { describe, isSample, portfolioPhotos, type Creator } from "./creators";
+import { describe, usesStock, portfolioPhotos, type Creator } from "./creators";
 import { styleFor } from "./directory";
 import type { PortfolioItem } from "./portfolio";
 import { ready } from "./ready";
@@ -76,7 +76,7 @@ export function PortfolioViewer({ ref, creator, first, items }: Props) {
         />
         <div className="creator-caption">
           <div aria-live="polite">
-            <strong>{isSample(creator) ? "Sample · Stock photo" : creator.name}</strong>
+            <strong>{usesStock(creator) ? "Sample · Stock photo" : creator.name}</strong>
             {service && <span>{service}{style && ` · ${style}`}</span>}
             {item?.caption && <span>{item.caption}</span>}
             <span>Photo {index + 1} of {photos.length}</span>

@@ -1,3 +1,5 @@
+import { showcase } from "../../showcase";
+
 /**
  * Theme handling shared by the inline head script and the toggle button.
  * Light Editorial is the default (owner's decision 2026-12-20: always start light, remember the
@@ -25,4 +27,4 @@ export function paintBrowserBar() {
 }
 
 /** Runs in <head> while the HTML is parsed. Must stay tiny and dependency free. */
-export const THEME_SCRIPT = `(function(){try{var d=document.documentElement,t=localStorage.getItem("${THEME_STORAGE_KEY}"),p=localStorage.getItem("${PALETTE_STORAGE_KEY}"),f=localStorage.getItem("${TYPE_STORAGE_KEY}");if(t==="dark"||t==="light")d.setAttribute("data-theme",t);if(p==="classic")d.setAttribute("data-palette",p);if(${JSON.stringify(TYPE_PAIRINGS)}.indexOf(f)>-1)d.setAttribute("data-type",f);if(t||p)document.addEventListener("DOMContentLoaded",function(){var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",t==="dark"?"${THEME_COLOR.dark}":p==="classic"?"${CLASSIC_LIGHT_COLOR}":"${THEME_COLOR.light}")})}catch(e){}})();`;
+export const THEME_SCRIPT = `(function(){try{var d=document.documentElement,t=localStorage.getItem("${THEME_STORAGE_KEY}"),p=${showcase ? "null" : 'localStorage.getItem("' + PALETTE_STORAGE_KEY + '")'},f=${showcase ? "null" : 'localStorage.getItem("' + TYPE_STORAGE_KEY + '")'};if(t==="dark"||t==="light")d.setAttribute("data-theme",t);if(p==="classic")d.setAttribute("data-palette",p);if(${JSON.stringify(TYPE_PAIRINGS)}.indexOf(f)>-1)d.setAttribute("data-type",f);if(t||p)document.addEventListener("DOMContentLoaded",function(){var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",t==="dark"?"${THEME_COLOR.dark}":p==="classic"?"${CLASSIC_LIGHT_COLOR}":"${THEME_COLOR.light}")})}catch(e){}})();`;

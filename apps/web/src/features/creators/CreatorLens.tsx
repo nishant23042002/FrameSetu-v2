@@ -9,6 +9,7 @@ import { LensBarrel, LensHint, LensIris } from "./LensParts";
 import { calm, LensPrice } from "./LensPrice";
 import { enquiryHref } from "./enquiryHref";
 import { ready } from "./ready";
+import { showcase } from "../../showcase";
 import "./creators.css";
 
 const count = featured.length;
@@ -339,7 +340,8 @@ export function CreatorLens() {
             </div>
             <div className="lens-actions">
               <Link className="lens-view" href={`/creators/${creator.slug}?service=${encodeURIComponent(service.name)}`} prefetch={false}>View portfolio</Link>
-              <Link className="lens-quote enquiry-glow on-dark" href={enquiryHref([creator.slug], service.name)}>Get a quote</Link>
+              {showcase ? <Link className="lens-quote" href="/shortlist">View shortlist</Link> :
+                <Link className="lens-quote enquiry-glow on-dark" href={enquiryHref([creator.slug], service.name)}>Get a quote</Link>}
             </div>
           </div>
           <div className="lens-picker">
@@ -370,7 +372,7 @@ export function CreatorLens() {
           </div>
         </div>
       </div>
-      <p className="lens-note">Sample details. Prices are estimates, enquiries are free.</p>
+      <p className="lens-note">{showcase ? "Sample listings. Prices and locations are illustrative." : "Sample details. Prices are estimates, enquiries are free."}</p>
     </section>
   );
 }

@@ -86,6 +86,20 @@
     min-width: 0;
   }
 
+  .contact-channels { align-self: start; gap: 12px; }
+  .contact-channels h2 { font: 550 28px/1.2 var(--font-display); letter-spacing: -.035em; }
+  .contact-channels a {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    min-height: 52px;
+    border-top: 1px solid var(--line);
+    padding-block: 12px;
+    color: var(--accent-text);
+    overflow-wrap: anywhere;
+  }
+  .contact-channels svg { flex: none; }
+
   .contact-form small {
     float: right;
     font-size: 13px;

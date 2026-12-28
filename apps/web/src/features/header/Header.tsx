@@ -8,6 +8,8 @@ import { FrameContent } from "./FrameContent";
 import { resolveMenuArtwork } from "./menu-artwork";
 import { Wordmark } from "./Wordmark";
 import { CreatorHeaderLink } from "./CreatorHeaderLink";
+import { ThemeToggle } from "./ThemeToggle";
+import { showcase } from "../../showcase";
 
 /** "Find your *look*": the asterisk-marked word is set in the accent serif italic. */
 function Accent({ text }: { text: string }) {
@@ -76,6 +78,7 @@ export function Header() {
 
   const cta = (
     <>
+      {showcase && <ThemeToggle toDarkLabel={copy.toDark} toLightLabel={copy.toLight} className="hdr-ico showcase-theme" />}
       <AccountButton />
       <CreatorHeaderLink />
     </>

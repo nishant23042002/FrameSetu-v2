@@ -11,6 +11,7 @@ import { enquiryHref } from "./enquiryHref";
 import { selectionLimit, useShortlist } from "./useShortlist";
 import "./shortlist.css";
 import { BackLink } from "../back-link/BackLink";
+import { showcase } from "../../showcase";
 
 const bySlug = new Map(creators.map((creator) => [creator.slug, creator]));
 
@@ -44,7 +45,7 @@ export function Shortlist({ account = false }: { account?: boolean }) {
             )}
             {!account && <Link href={routes.saved}>View account saves <ArrowRightIcon width={16} height={16} /></Link>}
           </>
-        ) : (
+        ) : showcase ? <span>Saved on this device</span> : (
           <button type="button" onClick={() => open()}>Sign in to sync bookmarks <ArrowRightIcon width={16} height={16} /></button>
         )}
       </div>
@@ -71,7 +72,7 @@ export function Shortlist({ account = false }: { account?: boolean }) {
                 Compare selected <ArrowRightIcon width={18} height={18} />
               </Link>
             )}
-            {selected.length > 0 && (
+            {!showcase && selected.length > 0 && (
               <Link className="shortlist-compare enquiry-glow" href={enquiryHref(selected)}>Enquire selected <ArrowRightIcon width={18} height={18} /></Link>
             )}
             <ol>

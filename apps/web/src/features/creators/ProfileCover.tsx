@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useState, type ReactNode } from "react";
 import { PinIcon } from "../header/icons";
-import { describe, isSample, type Creator } from "./creators";
+import { describe, isSample, usesStock, type Creator } from "./creators";
 import type { Collection, PortfolioItem } from "./portfolio";
 
 type Props = {
@@ -23,7 +23,7 @@ export function ProfileCover({ creator, intro, cover, collections, onOpen, actio
   return (
     <header className="profile-cover" data-panels={cover.length}>
       <div className="cover-identity">
-        {isSample(creator) && <p className="profile-sample">Sample · Stock photos</p>}
+        {isSample(creator) && <p className="profile-sample">{usesStock(creator) ? "Sample · Stock photos" : "Sample listing · Illustrative prices and locations"}</p>}
         <h1>{creator.name}</h1>
         <p className="cover-craft"><PinIcon width={16} height={16} />{creator.craft} in {creator.base}</p>
         <p className="cover-intro">{intro}</p>

@@ -6,6 +6,8 @@ import { SearchProvider } from "../../../features/header/SearchProvider";
 import { routes } from "../../../features/header/content";
 import { ArrowRightIcon, ShieldCheckIcon } from "../../../features/header/icons";
 import { ReportForm } from "./ReportForm";
+import { showcase } from "../../../showcase";
+import { SupportChannels } from "../../../features/footer/SupportChannels";
 import "../contact/contact.css";
 import "./report.css";
 import { BackLink } from "../../../features/back-link/BackLink";
@@ -31,7 +33,11 @@ export default function ReportPage() {
               <p>Keep private links, sign-in codes and other people’s contact details out of your report.</p>
             </aside>
           </div>
-          <ReportForm />
+          {showcase ? <section className="contact-form contact-channels">
+            <h2>Report to FrameSetu</h2>
+            <p>Include the page link and a short description of the problem. For an image, mention the creator and collection.</p>
+            <SupportChannels report />
+          </section> : <ReportForm />}
         </main>
       </SearchProvider>
       <Footer />

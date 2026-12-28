@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { showcase } from "../../../showcase";
 import { routes } from "../../../features/header/content";
 import { ArrowRightIcon, ChevronDownIcon, SearchIcon } from "../../../features/header/icons";
 
@@ -47,11 +48,19 @@ const questions = [
   },
 ];
 
+const previewQuestions = [
+  { topic: "Customers", title: "Can I book a creator?", answer: "This preview lets you explore portfolios, compare services and save creators on your device. Enquiries and bookings open later.", link: { href: routes.creators, label: "Explore creators" } },
+  { topic: "Customers", title: "Are these prices and locations confirmed?", answer: "Prices and coverage are examples. Some portfolios use stock photography to illustrate the experience." },
+  { topic: "Customers", title: "Where are my saved creators?", answer: "Your shortlist stays in this browser on this device. Clearing site data removes the saved list.", link: { href: routes.shortlist, label: "View shortlist" } },
+  { topic: "Creators", title: "How can I join?", answer: "Applications open later. Read about the steps, free month and manual renewal while you prepare.", link: { href: routes.join, label: "Join as a Creator" } },
+  { topic: "Creators", title: "How do I report a listing or image?", answer: "Send the page URL and a description to the FrameSetu team.", link: { href: routes.report, label: "Report a problem" } },
+];
+
 export function HelpQuestions() {
   const [topic, setTopic] = useState<(typeof topics)[number]>("All questions");
   const [query, setQuery] = useState("");
   const words = query.trim().toLowerCase().split(/\s+/);
-  const results = questions.filter(({ title, answer, topic: audience }) =>
+  const results = (showcase ? previewQuestions : questions).filter(({ title, answer, topic: audience }) =>
     (topic === "All questions" || audience === topic || audience === "Account")
     && words.every((word) => `${title} ${answer}`.toLowerCase().includes(word)),
   );

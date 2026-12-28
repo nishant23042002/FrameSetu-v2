@@ -1,0 +1,19 @@
+@layer components {
+  html:has(.showcase-access[open]) { overflow: hidden; }
+  .showcase-access {
+    margin: auto;
+    padding: 32px;
+    width: min(440px, 91vw);
+    border-radius: 26px;
+    background: var(--card);
+    color: var(--ink);
+    box-shadow: var(--shadow-panel);
+  }
+  .showcase-access::backdrop { background: rgb(0 0 0 / 48%); backdrop-filter: blur(5px); }
+  .showcase-access > svg { width: 26px; height: 26px; color: var(--accent-text); }
+  .showcase-access button { position: absolute; top: 16px; right: 16px; width: 44px; height: 44px; display: grid; place-items: center; background: var(--surface-2); border-radius: 50%; cursor: pointer; }
+  .showcase-access h2 { font: 550 34px/1.1 var(--font-display); letter-spacing: -.045em; margin-block: 20px 12px; }
+  .showcase-access p { color: var(--muted); line-height: 1.6; margin-bottom: 20px; }
+  .showcase-access a { display: flex; align-items: center; gap: 10px; justify-content: center; min-height: 48px; font-size: 15px; font-weight: 550; color: var(--accent-text); }
+  .showcase-access a:first-of-type { border-radius: 999px; background: var(--btn-bg); color: var(--btn-fg); }
+}
