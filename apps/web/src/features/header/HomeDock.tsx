@@ -1,24 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type CSSProperties, type MouseEvent } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
 import { useShortlist } from "../creators/useShortlist";
 import { AccountButton } from "./AccountButton";
 import { routes } from "./content";
 import { BookmarkIcon, HomeIcon, PaletteIcon, SearchIcon } from "./icons";
 import { useSearch } from "./SearchProvider";
 
-const photos = {
-  home: { icon: HomeIcon, colour: "linear-gradient(140deg, #f7dca6, #e8708a)" },
-  styles: { icon: PaletteIcon, colour: "linear-gradient(140deg, #b9a7e6, #5b3f8f)" },
-};
-
-/** The original mobile dock follows the visible section, including after a swipe or a deep link. */
+/** Follow the visible section, including after a swipe or a deep link. */
 export function HomeDock() {
-  const [active, setActive] = useState<keyof typeof photos>("home");
+  const [active, setActive] = useState<"home" | "styles">("home");
+  const [overTools, setOverTools] = useState(false);
   const openSearch = useSearch();
   const { saved } = useShortlist();
-  const { icon: PhotoIcon, colour } = photos[active];
 
   useEffect(() => {
     const section = document.getElementById("feed");
@@ -27,6 +22,17 @@ export function HomeDock() {
       setActive(entry?.isIntersecting ? "styles" : "home");
     }, { rootMargin: "-60px 0px -45% 0px" });
     observer.observe(section);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const tools = document.querySelector(".hero-tools");
+    if (!tools) return;
+    // Keep the floating buttons away from the search and category row while it's in view.
+    const observer = new IntersectionObserver(([entry]) => {
+      setOverTools(Boolean(entry?.isIntersecting));
+    });
+    observer.observe(tools);
     return () => observer.disconnect();
   }, []);
 
@@ -41,34 +47,26 @@ export function HomeDock() {
   }
 
   return (
-    <nav aria-label="Quick navigation" className="dock">
-      <div className="dock-track" style={{ "--i": active === "home" ? 0 : 1 } as CSSProperties}>
-        <span className="dock-slot" aria-hidden="true">
-          <span key={active} className="dock-pol" data-tilt={active === "styles" ? "r" : "l"}>
-            <span className="dock-pimg" style={{ "--dev": colour } as CSSProperties}>
-              <PhotoIcon width={20} height={20} strokeWidth={1.8} />
-            </span>
-          </span>
-        </span>
+    <nav aria-label="Quick navigation" className="dock" data-section={active} data-over-tools={overTools}>
+      <div className="dock-track">
         <a href="#page-top" className="dock-tab" aria-current={active === "home" ? "location" : undefined}
           onClick={(event) => jump(event, "page-top")}>
-          <span className="dock-ico"><HomeIcon width={22} height={22} strokeWidth={1.5} /></span>
+          <HomeIcon />
           Home
         </a>
         <a href="#styles" className="dock-tab" aria-current={active === "styles" ? "location" : undefined}
           onClick={(event) => jump(event, "styles")}>
-          <span className="dock-ico"><PaletteIcon width={22} height={22} strokeWidth={1.5} /></span>
+          <PaletteIcon />
           Styles
         </a>
-        <button type="button" className="dock-tab" aria-label="Search creators" aria-haspopup="dialog"
+        <button type="button" className="dock-tab dock-search" aria-label="Search creators" aria-haspopup="dialog"
           onClick={(event) => openSearch(false, event.currentTarget)}>
-          <span className="dock-ico"><SearchIcon width={22} height={22} strokeWidth={1.5} /></span>
-          Search
+          <SearchIcon width={22} height={22} strokeWidth={1.8} />
         </button>
         <Link href={routes.shortlist} className="dock-tab">
           <span className="dock-ico">
-            <BookmarkIcon width={22} height={22} strokeWidth={1.5} />
-            {saved.length > 0 && <b className="dock-badge">{saved.length}</b>}
+            <BookmarkIcon />
+            {saved.length > 0 && <b className="dock-badge">{saved.length > 99 ? "99+" : saved.length}</b>}
           </span>
           Shortlist
         </Link>

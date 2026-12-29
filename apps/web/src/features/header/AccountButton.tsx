@@ -77,7 +77,7 @@ export function AccountButton({ onOpen, dock = false }: { onOpen?: () => void; d
         aria-haspopup="dialog" data-in={anyone ? "" : undefined}>
         {dock ? (
           <>
-            <span className="dock-ico"><UserIcon width={22} height={22} strokeWidth={1.5} /></span>
+            <UserIcon />
             <span>{anyone ? "Account" : "Sign in"}</span>
           </>
         ) : (
