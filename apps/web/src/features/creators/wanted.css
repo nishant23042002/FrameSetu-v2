@@ -98,31 +98,36 @@
     text-wrap: balance;
   }
 
-  /* The frames grow to fill a tall tile, like photographs still to be hung. */
+  /* Keep the four crafts balanced in two rows until the labels fit side by side. */
   .wanted-frames {
     display: grid;
     flex: 1 1 auto;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(2, 1fr);
     gap: 8px;
     width: 100%;
     max-width: 520px;
-    min-height: 104px;
-    max-height: 230px;
+    min-height: 220px;
+    max-height: 290px;
   }
 
   .wanted-frames li {
     position: relative;
     isolation: isolate;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 40px minmax(2.5em, auto);
+    justify-items: center;
+    align-content: center;
+    gap: 8px;
     min-width: 0;
-    padding: 14px 4px;
+    padding: 14px 8px;
     border-radius: 16px;
     background: rgb(255 255 255 / 0.045);
     font: 600 12px/1.25 var(--font-sans);
+    text-align: center;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
   }
 
   /* Viewfinder corners, as around the logo. */
@@ -232,20 +237,19 @@
     text-wrap: balance;
   }
 
-  /* One narrow column: the longest craft still fits its frame. */
+  /* One narrow column. */
   @container wanted (max-width: 339px) {
     .wanted {
       padding-inline: 12px;
     }
 
     .wanted-frames {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 6px;
     }
 
     .wanted-frames li {
-      padding-inline: 0;
-      font-size: clamp(10.5px, 3.9cqi, 12px);
+      padding-inline: 6px;
+      font-size: clamp(11px, 3.9cqi, 12px);
       letter-spacing: -0.01em;
     }
   }
@@ -258,11 +262,27 @@
 
     .wanted-frames {
       gap: 12px;
-      min-height: 124px;
     }
 
     .wanted-frames li {
       font-size: 13px;
+    }
+  }
+
+  /* A full-width invitation shares its space with the copy at 820px. */
+  @container wanted (min-width: 560px) {
+    .wanted-frames {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-rows: 1fr;
+      min-height: 124px;
+      max-height: 230px;
+    }
+  }
+
+  @container wanted (min-width: 820px) and (width < 1160px) {
+    .wanted-frames {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: repeat(2, 1fr);
     }
   }
 

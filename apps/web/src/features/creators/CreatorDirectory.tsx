@@ -63,13 +63,31 @@ function Menu({ name, label, value, set, open, onToggle, children }: {
   onToggle: () => void;
   children: ReactNode;
 }) {
+  const panel = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const element = panel.current;
+    if (!open || !element) return;
+    // The sticky bar can sit below the heading or directly below the header.
+    const fit = () => {
+      const available = window.innerHeight - element.getBoundingClientRect().top - 16;
+      element.style.maxHeight = `${Math.max(160, available)}px`;
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    window.addEventListener("scroll", fit, { passive: true });
+    return () => {
+      window.removeEventListener("resize", fit);
+      window.removeEventListener("scroll", fit);
+    };
+  }, [open]);
+
   return (
     <div className="directory-menu" data-menu={name} data-open={open} data-set={set}>
       <button type="button" aria-expanded={open} onClick={onToggle}>
         <small>{label}</small>
         <span>{value}<ChevronDownIcon width={14} height={14} strokeWidth={2.2} /></span>
       </button>
-      {open && <div className="directory-panel">{children}</div>}
+      {open && <div ref={panel} className="directory-panel">{children}</div>}
     </div>
   );
 }
