@@ -1,7 +1,7 @@
 # Customer pilot readiness review
 
 31 December 2026. Review and local rehearsal for [the hosted customer test](customer-pilot.md). Nothing was
-committed, deployed or changed in any cloud account, and no OTP was sent.
+deployed or changed in any cloud account, and no OTP was sent.
 
 **Verdict: not ready to deploy.** The database setup is now fixed and rehearsed locally. The pilot database,
 provider accounts, region evidence and hosting settings are still missing.
@@ -29,7 +29,7 @@ The rehearsal passed 52 of 52. After the fixes: lint, types, boundaries, 51 unit
 PostgreSQL 18 and 17 passed. No application code changed, so the browser tests from earlier the same day
 (79 local, 41 showcase, 3 sign-in, 2 pilot) were not run again.
 
-## Database problems fixed (not committed)
+## Database problems fixed
 
 | Problem | Fix |
 |---|---|
@@ -65,7 +65,7 @@ Accounts, sessions, devices and codes have no row security. Only the application
 | 2Factor | No pilot key, sender or template. Local test key is not to be reused | DLT entity, template and a pilot key |
 | Turnstile | No keys | Widget limited to `www.framesetu.in` |
 | Vercel settings | Only the environment and two addresses | 12 values: pilot flag, residency, region, review, database URL, OTP mode, test number, 2Factor key and template, two Turnstile keys, auth secret |
-| Code to deploy | Pilot support is uncommitted. `main` holds only the showcase | A reviewed commit |
+| Code to deploy | Pilot support is on `feat/operations-and-pilot`, not pushed. `main` holds only the showcase | Your review, then a merge |
 | Signed-in access | Not confirmed | Open the protected site with your Vercel account |
 
 ## Not verified
