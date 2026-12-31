@@ -1,0 +1,153 @@
+/*
+ * The Business identity step: extra bases, photo frames and the profile preview. The frame, the fields, the town
+ * chips and the bar come from the application's shared styles. business.css beside this still dresses the steps that are not redone.
+ */
+@layer components {
+  .biz { min-width: 0; }
+  .biz .apply-fields:first-child { margin-top: 0; }
+
+  .biz-areas { margin-top: 22px; }
+
+  .biz-more { margin-top: 26px; border: 1px solid var(--line); border-radius: 18px; }
+  .biz-more > summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 64px;
+    padding: 10px 16px;
+    border-radius: 18px;
+    list-style: none;
+    font-size: 14px;
+    font-weight: 550;
+    cursor: pointer;
+  }
+  .biz-more > summary::-webkit-details-marker { display: none; }
+  .biz-more > summary span { flex: 1; }
+  .biz-more > summary small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
+  .biz-more > summary em { font-style: normal; font-weight: 400; font-size: 12px; color: var(--muted); text-align: right; }
+  .biz-more[open] > summary svg { transform: rotate(180deg); }
+  .biz-more .apply-chips { padding: 4px 16px 16px; }
+  .biz-more .add-place { margin: 0; padding: 0 16px 12px; }
+
+  /* ---------- photos ---------- */
+  .biz-formats { margin: -8px 0 16px; }
+  .biz-photos { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 16px; align-items: start; }
+  .biz-photo { min-width: 0; }
+  .biz-drop {
+    position: relative;
+    display: grid;
+    place-items: center;
+    height: 176px;
+    overflow: hidden;
+    border: 1.5px dashed var(--field-border);
+    border-radius: 18px;
+    background: var(--surface);
+    text-align: center;
+    cursor: pointer;
+  }
+  .biz-drop input { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 0; }
+  .biz-drop input:disabled { cursor: default; }
+  .biz-drop:has(:focus-visible) { outline: 2px solid var(--accent-text); outline-offset: 3px; }
+  .biz-drop-copy { display: grid; justify-items: center; gap: 4px; padding: 12px; }
+  .apply .biz-drop-copy svg { width: 26px; height: 26px; color: var(--accent-text); }
+  .biz-drop-copy strong { font-size: 14px; font-weight: 550; }
+  .biz-drop-copy small { font-size: 12px; color: var(--muted); }
+  .biz-drop-copy .press-loader { width: 22px; height: 22px; color: var(--accent-text); }
+
+  .biz-shot { position: absolute; inset: 0; }
+  .biz-shot img { object-fit: cover; }
+  /* The portrait is seen as a circle on the profile, so it is shown as one here. */
+  .biz-photo[data-kind="portrait"] .biz-shot { inset: 12px auto auto 50%; width: 116px; height: 116px; translate: -50% 0; overflow: hidden; border-radius: 50%; }
+  .biz-photo[data-filled] .biz-drop { border-style: solid; border-color: var(--line); }
+  .biz-photo[data-filled] .biz-drop-copy {
+    position: absolute;
+    bottom: 10px;
+    left: 50%;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    width: max-content;
+    max-width: calc(100% - 16px);
+    padding: 7px 13px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--hdr-glass-strong);
+    translate: -50% 0;
+  }
+  .biz-photo[data-filled] .biz-drop-copy strong { font-size: 12px; }
+  .biz-photo[data-filled] .biz-drop-copy small { display: none; }
+  .apply .biz-photo[data-filled] .biz-drop-copy svg { width: 15px; height: 15px; }
+  .biz-photo[data-filled] .biz-drop-copy .press-loader { width: 12px; height: 12px; }
+  .biz-photo[data-over] .biz-drop { border-color: var(--gh-3); box-shadow: var(--ring); }
+  .biz-photo[data-invalid] .biz-drop { border-color: var(--danger); }
+  .biz-photo-meta { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-top: 8px; }
+  .biz-photo-meta p { font-size: 12px; line-height: 1.55; color: var(--muted); }
+  .biz-photo-meta button { flex: none; min-height: 32px; font-size: 13px; font-weight: 550; color: var(--accent-text); cursor: pointer; }
+  .biz-photo-meta button:disabled { cursor: default; opacity: .6; }
+
+  /* ---------- what customers will see ---------- */
+  .biz-preview {
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    background: var(--card);
+    box-shadow: var(--shadow-card);
+    overflow-wrap: anywhere;
+  }
+  .biz-preview-cover {
+    position: relative;
+    aspect-ratio: 2.1;
+    background: linear-gradient(130deg, var(--surface-2), var(--card) 48%, var(--hdr-glow));
+  }
+  .biz-preview img { object-fit: cover; }
+  .biz-preview-cover > span {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: var(--hdr-glass-strong);
+    font-size: 12px;
+    font-weight: 550;
+  }
+  .biz-preview-copy { padding: 0 20px 20px; }
+  .biz-preview-portrait {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 80px;
+    height: 80px;
+    margin-top: -40px;
+    overflow: hidden;
+    border: 3px solid var(--card);
+    border-radius: 50%;
+    background: var(--surface-2);
+    box-shadow: 0 0 0 1.5px var(--gh-2);
+    color: var(--muted);
+  }
+  .apply .biz-preview-portrait svg { width: 26px; height: 26px; }
+  .biz-preview h2 { margin: 14px 0 6px; font: 550 25px/1.15 var(--font-display); letter-spacing: -.03em; }
+  .biz-preview p { margin-top: 10px; font-size: 14px; line-height: 1.6; color: var(--muted); }
+  .biz-preview [data-empty] { color: color-mix(in srgb, var(--muted) 80%, var(--card)); }
+  .biz-preview .biz-preview-town, .biz-preview .biz-preview-private { display: flex; align-items: center; gap: 7px; font-size: 13px; }
+  .biz-preview .biz-preview-town { margin-top: 0; color: var(--accent-text); }
+  .biz-preview .biz-preview-private { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .apply .biz-preview :is(.biz-preview-town, .biz-preview-private) svg { width: 15px; height: 15px; }
+
+  /* The wide photo column is half the step on a narrower form. */
+  @media (min-width: 1180px) and (max-width: 1239px) {
+    .biz-photos { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 560px) {
+    .biz-photos { grid-template-columns: minmax(0, 1fr); }
+  }
+
+  @media (hover: hover) {
+    .biz-more > summary:hover { background: var(--surface); }
+    .biz fieldset:not(:disabled) .biz-drop:hover { border-color: var(--gh-3); }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .biz-drop { transition: border-color .18s, box-shadow .2s, background-color .18s, color .18s; }
+    .biz-more > summary svg { transition: transform .2s var(--swift); }
+  }
+}

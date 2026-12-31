@@ -1,0 +1,102 @@
+/*
+ * The Services & coverage step: the service picker and what is particular to a service. The frame, the fields, the
+ * cards, the preview and the bar come from the application's shared styles.
+ */
+@layer components {
+  .svc { min-width: 0; }
+  .svc-intro { margin: -8px 0 16px; }
+
+  .svc .add-place { margin-top: 10px; }
+  .svc .apply-control textarea { min-height: 84px; }
+
+  .svc-prices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 8px; }
+  .svc-prices label { display: block; margin-bottom: 6px; font-size: 12px; color: var(--muted); }
+
+  /* ---------- choosing a service ---------- */
+  .svc-add { min-width: 0; }
+  .svc-picker { margin-top: 20px; }
+  .svc-picker h3 { font-size: 14px; font-weight: 550; }
+  .svc-picker .apply-label { align-items: center; min-height: 32px; }
+  .svc-picker .apply-label button { min-height: 32px; font-size: 13px; font-weight: 550; color: var(--accent-text); cursor: pointer; }
+  .apply-entries:empty + .svc-add .svc-picker { margin-top: 0; }
+  /* Three equal columns. A long name takes a second line on a phone before any tab drops to a new row. */
+  .svc-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 22px; background: var(--surface); }
+  .svc-subcategories, .svc-custom { margin-top: 16px; }
+  .svc-subcategories label, .svc-custom summary { font-size: 14px; font-weight: 550; }
+  .svc-subcategories select, .svc-custom input {
+    width: 100%;
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 16px;
+  }
+  .svc-subcategories select { margin-top: 8px; }
+  .svc-custom summary { color: var(--accent-text); cursor: pointer; padding-block: 12px; }
+  .svc-custom > div { display: flex; gap: 8px; margin-top: 12px; }
+  .svc-custom button { flex: none; padding-inline: 16px; background: var(--btn-bg); color: var(--btn-fg); border-radius: 14px; }
+  .svc-options button { overflow-wrap: anywhere; }
+  @media (max-width: 520px) {
+    .svc-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .svc-custom button { padding-inline: 10px; font-size: 13px; }
+  }
+  .svc-tabs button { min-height: 44px; padding: 4px 6px; border-radius: 18px; font-size: 13px; font-weight: 550; line-height: 1.25; text-wrap: balance; cursor: pointer; }
+  .svc-tabs button[aria-pressed="true"] { background: var(--btn-bg); color: var(--btn-fg); }
+  /* Tiles in even columns, as many as fit, so the longest family stays within one screen. */
+  .svc-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 6px; margin-top: 12px; }
+  .svc-options button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    min-height: 44px;
+    padding: 6px 10px 6px 8px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--card);
+    font-size: 13px;
+    line-height: 1.25;
+    text-align: left;
+    cursor: pointer;
+  }
+  .svc-options i {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--surface-2);
+    font-style: normal;
+    font-size: 14px;
+    line-height: 1;
+  }
+  .svc-options button[data-added] { border-color: var(--gh-2); background: color-mix(in srgb, var(--gh-2) 14%, var(--card)); font-weight: 550; }
+  .svc-options button[data-added] i { background: var(--golden-hour); color: #16130d; }
+  .apply .svc-options i svg { width: 12px; height: 12px; }
+  .svc fieldset:disabled button { cursor: default; }
+
+  .apply-sheet .svc-preview-towns { display: flex; align-items: flex-start; gap: 6px; }
+  .apply .svc-preview-towns svg { width: 14px; height: 14px; margin-top: 3px; color: var(--accent-text); }
+
+  @media (max-width: 560px) {
+    .svc-tabs button { font-size: 12px; padding-inline: 3px; }
+  }
+
+  @media (max-width: 360px) {
+    .svc-prices { grid-template-columns: minmax(0, 1fr); }
+  }
+
+  @media (hover: hover) {
+    .svc-options button:hover { border-color: var(--gh-3); }
+    .svc-tabs button:not([aria-pressed="true"]):hover { background: var(--surface-2); }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .svc-tabs button, .svc-options button { transition: border-color .18s, background-color .18s, color .18s, box-shadow .2s; }
+  }
+  @media (forced-colors: active) {
+    .svc-tabs button[aria-pressed="true"], .svc-options button[data-added] { border: 2px solid Highlight; }
+  }
+}

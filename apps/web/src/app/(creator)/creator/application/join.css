@@ -199,7 +199,7 @@
     z-index: 3;
     inset: auto 26px 26px;
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     padding: 5px;
     border: 1px solid rgb(255 255 255 / 22%);
     border-radius: 999px;
@@ -211,7 +211,7 @@
     top: 5px;
     bottom: 5px;
     left: 5px;
-    width: calc((100% - 10px) / 3);
+    width: calc((100% - 10px) / 4);
     border-radius: 999px;
     background: white;
     transform: translateX(calc(var(--at) * 100%));
@@ -474,7 +474,7 @@
     .join-focus { inset: 10px; }
     .join-switch { inset: auto 12px 12px; }
     .join-page .join-switch button { font-size: 13px; gap: 5px; }
-    .join-switch svg { width: 15px; height: 15px; }
+    .join-switch svg { display: none; }
     .join-offered { flex-direction: column; align-items: stretch; gap: 0; margin-top: 10px; padding-inline: 2px; }
     .join-offered ul { gap: 6px; }
     .join-offered li { padding: 3px 10px; font-size: 12px; }

@@ -220,6 +220,8 @@
   }
 
   .town-note:empty { display: none; }
+  .enquiry-form input[aria-invalid="true"] { border-color: var(--danger); }
+  .enquiry-form label:has(input[aria-invalid="true"]) + .town-note { color: var(--danger); }
 
   .enquiry-page label, .enquiry-page summary {
     min-width: 0;

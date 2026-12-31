@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { creators } from "../../apps/web/src/features/creators/creators";
 
-test("preview renders the animated logo and fits the viewport", async ({ page }) => {
+const showcase = process.env.FRAMESETU_SHOWCASE === "1";
+
+test("preview renders the animated logo and fits the viewport", { tag: "@shared" }, async ({ page }) => {
   const response = await page.goto("/");
   expect(response?.headers()["x-robots-tag"]).toContain("noindex");
   await expect(page.getByRole("heading", { name: "Find your creative team." })).toBeVisible();
@@ -9,7 +12,7 @@ test("preview renders the animated logo and fits the viewport", async ({ page })
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test("hero countdown pauses and advances to the previewed style", async ({ page }) => {
+test("hero countdown pauses and advances to the previewed style", { tag: "@shared" }, async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
   const line = page.locator(".hero-countdown path");
@@ -32,7 +35,7 @@ test("hero countdown pauses and advances to the previewed style", async ({ page 
   await expect(line).toBeHidden();
 });
 
-test("hero switches credited photos and returns focus after search", async ({ page, isMobile }) => {
+test("hero switches credited photos and returns focus after search", { tag: "@shared" }, async ({ page, isMobile }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("/");
@@ -57,7 +60,7 @@ test("hero switches credited photos and returns focus after search", async ({ pa
   await expect(currentStyle).toHaveText(nextStyle);
   await deck.press("ArrowLeft");
   await expect(currentStyle).toHaveText(first);
-  for (const label of ["Films", "Makeup", "Photography"]) {
+  for (const label of ["Films", "Makeup", "Artists", "Photography"]) {
     const picker = hero.getByRole("button", { name: label, exact: true });
     await picker.click();
     await expect(picker).toHaveAttribute("aria-pressed", "true");
@@ -122,6 +125,7 @@ test("header: search, Discover panel, menu and theme switch work from the keyboa
   await expect(close).toHaveAttribute("aria-expanded", "true");
   const sheet = page.locator("#hdr-sheet");
   await expect(sheet.getByRole("link", { name: "Creators", exact: true })).toHaveAttribute("href", "/creators");
+  await expect(sheet.getByRole("link", { name: "Artists", exact: true })).toHaveAttribute("href", "/creators?q=Artists");
   await expect(sheet.getByRole("button", { name: /Search/ })).toHaveCount(0);
   await expect(sheet.getByRole("navigation").getByRole("link").first()).toBeFocused();
   const photos = page.locator("#hdr-sheet .hdr-frame img");
@@ -160,7 +164,7 @@ test("header: search, Discover panel, menu and theme switch work from the keyboa
   expect(errors).toEqual([]);
 });
 
-test("Inspiration brings work into focus and returns focus after viewing a photo", async ({ page, isMobile }) => {
+test("Inspiration brings work into focus and returns focus after viewing a photo", { tag: "@shared" }, async ({ page, isMobile }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("/");
@@ -240,7 +244,7 @@ test("the creator lens changes service and creator, opens the portfolio and open
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test("legacy Discover links redirect to creators with search and filters intact", async ({ page }) => {
+test("legacy Discover links redirect to creators with search and filters intact", { tag: "@shared" }, async ({ page }) => {
   await page.goto("/discover?q=Wedding+Photography&town=Alibag&max=22000&sort=price");
   const url = new URL(page.url());
   expect(url.pathname).toBe("/creators");
@@ -250,7 +254,7 @@ test("legacy Discover links redirect to creators with search and filters intact"
   await expect(page.locator(".creator-card h2")).toHaveText(["Tamarind Lane Studio", "Blue Jetty Pictures"]);
 });
 
-test("homepage search opens creators with shareable filters and a device shortlist", async ({ page, isMobile }) => {
+test("homepage search opens creators with shareable filters and a device shortlist", { tag: "@shared" }, async ({ page, isMobile }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   await page.getByRole("button", { name: "Search styles, services or towns" }).click();
@@ -281,19 +285,24 @@ test("homepage search opens creators with shareable filters and a device shortli
   await page.reload();
   await expect(names).toHaveText(["Window Light Beauty"]);
   await main.getByRole("button", { name: "Clear all" }).click();
-  await expect(names).toHaveCount(10);
+  await expect(names).toHaveCount(creators.length);
 });
 
-test("all creators: choices filter the gallery, and every card leads to that creator's portfolio", async ({ page, isMobile }) => {
+test("all creators: choices filter the gallery, and every card leads to that creator's portfolio", { tag: "@shared" }, async ({ page, isMobile }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("/#creators");
-  await page.getByRole("region", { name: "Meet your creators" }).getByRole("link", { name: "See all 10" }).click();
+  await page.getByRole("region", { name: "Meet your creators" }).getByRole("link", { name: `See all ${creators.length}` }).click();
   await expect(page).toHaveURL(/\/creators$/);
   const main = page.getByRole("main");
   const status = main.getByRole("status");
   const names = main.locator(".creator-card h2");
-  await expect(status).toHaveText("10 creators");
+  await expect(status).toHaveText(`${creators.length} creators`);
+  await expect(names).toHaveCount(creators.length);
+  for (const creator of creators) {
+    const link = main.getByRole("link", { name: `View portfolio of ${creator.name}`, exact: true });
+    await expect(link).toHaveAttribute("href", `/creators/${creator.slug}`);
+  }
   await expect(names.first()).toHaveText("Bharat Thakre");
   // The call for creators goes straight to the join page.
   await expect(main.getByRole("link", { name: "Join as a Creator" })).toHaveAttribute("href", "/creator/application");
@@ -344,7 +353,7 @@ test("all creators: choices filter the gallery, and every card leads to that cre
   await main.getByRole("button", { name: "Photography", exact: true }).click();
   await expect(status).toHaveText("5 creators");
   await main.getByRole("button", { name: "Everyone" }).click();
-  await expect(status).toHaveText("10 creators");
+  await expect(status).toHaveText(`${creators.length} creators`);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
@@ -385,7 +394,7 @@ test("creator profiles keep search context and connect photos, services and quot
   await expect(page.locator(".creator-card")).toHaveCount(2);
 });
 
-test("creator portfolios open on their work, and leave out what a creator has not added", async ({ page }) => {
+test("creator portfolios open on their work, and leave out what a creator has not added", { tag: "@shared" }, async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/creators/bharat-thakre");
   const main = page.getByRole("main");
@@ -406,7 +415,7 @@ test("creator portfolios open on their work, and leave out what a creator has no
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test("a creator's profile can be shared to other apps, and the link carries a preview", async ({ page, request }) => {
+test("a creator's profile can be shared to other apps, and the link carries a preview", { tag: "@shared" }, async ({ page, request }) => {
   await page.goto("/creators/monsoon-reel");
   const trigger = page.getByRole("main").getByRole("button", { name: "Share" });
   await trigger.click();
@@ -425,7 +434,8 @@ test("a creator's profile can be shared to other apps, and the link carries a pr
   await expect(trigger).toBeFocused();
 
   const picture = await page.locator('meta[property="og:image"]').getAttribute("content");
-  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", "Monsoon Reel, filmmaker in Panvel");
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content",
+    showcase ? "Monsoon Reel · Sample listing" : "Monsoon Reel, filmmaker in Panvel");
   // The address names the public site; the file is asked of the server under test.
   const file = await request.get(new URL(picture!).pathname);
   expect(file.headers()["content-type"]).toBe("image/jpeg");
@@ -481,7 +491,7 @@ test("the creator lens closes over the old photo, turns by its ring and swipes t
   await expect(lens.getByText("Swipe the photo for the next creator")).toHaveCount(0);
 });
 
-test("a finger along the lens ring turns it without moving the page, and across it scrolls", async ({ page, isMobile }) => {
+test("a finger along the lens ring turns it without moving the page, and across it scrolls", { tag: "@shared" }, async ({ page, isMobile }) => {
   test.skip(!isMobile, "needs a touch screen");
   await page.goto("/#creators");
   const section = page.getByRole("region", { name: "Meet your creators" });
@@ -514,7 +524,7 @@ test("a finger along the lens ring turns it without moving the page, and across 
   await expect(section.getByRole("status")).toContainText("Portrait Photography");
 });
 
-test("Locations shows who can come to a town, and what one service costs", async ({ page, isMobile }) => {
+test("Locations shows who can come to a town, and what one service costs", { tag: "@shared" }, async ({ page, isMobile }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("/");
@@ -568,7 +578,7 @@ test("Locations previews an unlisted town without sending a request", async ({ p
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test("Trust links open the guide and visitors can explore verification", async ({ page, isMobile }) => {
+test("Trust links open the guide and visitors can explore verification", { tag: "@shared" }, async ({ page, isMobile }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   const footer = page.getByRole("navigation", { name: "Footer" });
@@ -665,7 +675,7 @@ test("every doorway in the header and footer opens a page", async ({ page, reque
   }
 });
 
-test("Our Story opens from navigation, search and footer and changes the vision photograph", async ({ page, isMobile }) => {
+test("Our Story opens from navigation, search and footer and changes the vision photograph", { tag: "@shared" }, async ({ page, isMobile }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   if (isMobile) await page.setViewportSize({ width: 320, height: 660 });
   await page.goto("/");
@@ -840,7 +850,7 @@ test("privacy policy links to device saves and the privacy request preview", asy
   await expect(main.getByRole("combobox", { name: "Privacy request", exact: true })).toBeVisible();
 });
 
-test("shortlist keeps legacy bookmarks and limits selections independently", async ({ page, isMobile }) => {
+test("shortlist keeps legacy bookmarks and limits selections independently", { tag: "@shared" }, async ({ page, isMobile }) => {
   if (isMobile) await page.setViewportSize({ width: 320, height: 660 });
   await page.goto("/shortlist");
   await page.evaluate(() => localStorage.setItem("framesetu:shortlist", JSON.stringify([
@@ -863,7 +873,7 @@ test("shortlist keeps legacy bookmarks and limits selections independently", asy
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test("compare creators switches matching work and keeps bookmarks on removal", async ({ page, isMobile }) => {
+test("compare creators switches matching work and keeps bookmarks on removal", { tag: "@shared" }, async ({ page, isMobile }) => {
   if (isMobile) await page.setViewportSize({ width: 320, height: 660 });
   await page.goto("/shortlist");
   await page.evaluate(() => localStorage.setItem("framesetu:shortlist", JSON.stringify([
@@ -880,9 +890,16 @@ test("compare creators switches matching work and keeps bookmarks on removal", a
   await main.getByRole("button", { name: "View work by Bharat Thakre" }).click();
   await expect(page.getByRole("dialog")).toContainText("Pre-wedding");
   await page.keyboard.press("Escape");
-  await main.getByRole("link", { name: "Ask for quote" }).first().click();
-  await expect(page).toHaveURL(/\/enquire\?/);
-  await expect(main).toContainText("₹8,000–₹18,000");
+  if (showcase) {
+    await expect(main.getByRole("link", { name: "Ask for quote" })).toHaveCount(0);
+    await main.getByRole("link", { name: "View services" }).first().click();
+    await expect(page).toHaveURL(/\/creators\/bharat-thakre#services$/);
+    await expect(main.locator("#services")).toBeVisible();
+  } else {
+    await main.getByRole("link", { name: "Ask for quote" }).first().click();
+    await expect(page).toHaveURL(/\/enquire\?/);
+    await expect(main).toContainText("₹8,000–₹18,000");
+  }
   await page.goBack();
   await main.getByRole("button", { name: "Remove Jay Satve from comparison" }).click();
   await main.getByRole("link", { name: "Go to saved creators" }).click();
@@ -894,9 +911,19 @@ test("compare creators switches matching work and keeps bookmarks on removal", a
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test("private pages fail closed and unimplemented endpoints reject requests", async ({ request }) => {
-  for (const path of ["/account/enquiries", "/account/saved", "/account/settings", "/account/devices", "/creator/dashboard", "/creator/application/account", "/creator/leads", "/admin/reviews", "/track/example", "/creators/nobody"]) {
-    expect((await request.get(path)).status()).toBe(404);
+test("private pages fail closed and unimplemented endpoints reject requests", { tag: "@shared" }, async ({ request }) => {
+  const saved = await request.get("/account/saved", { maxRedirects: 0 });
+  if (showcase) {
+    expect(saved.status()).toBe(307);
+    expect(saved.headers().location).toBe("/shortlist");
+    const destination = await request.get("/account/saved");
+    expect(new URL(destination.url()).pathname).toBe("/shortlist");
+    expect(destination.status()).toBe(200);
+  } else {
+    expect(saved.status()).toBe(404);
+  }
+  for (const path of ["/account/enquiries", "/account/settings", "/account/devices", "/creator/dashboard", "/creator/application/account", "/creator/leads", "/admin/reviews", "/track/example", "/creators/nobody"]) {
+    expect((await request.get(path)).status(), path).toBe(404);
   }
   for (const path of ["/api/v1/staff", "/api/v1/creator", "/api/v1/customer", "/api/v1/guest", "/api/webhooks/razorpay", "/api/webhooks/msg91"]) {
     const response = await request.post(path, { data: { example: true } });
@@ -904,6 +931,19 @@ test("private pages fail closed and unimplemented endpoints reject requests", as
     expect(response.headers()["cache-control"]).toContain("no-store");
     expect((await response.json()).error.code).toBe("NOT_IMPLEMENTED");
   }
+});
+
+test("staff sign-in stays closed outside the local staff host", { tag: "@shared" }, async ({ request }) => {
+  expect((await request.get("/admin")).status()).toBe(404);
+  expect((await request.get("/admin/sign-in")).status()).toBe(404);
+  expect((await request.get("/admin/reviews")).status()).toBe(404);
+  expect((await request.get("/admin/moderation")).status()).toBe(404);
+  expect((await request.post("/api/v1/staff/moderation", { data: { action: "moderation" } })).status()).toBe(404);
+  expect((await request.get("/admin/reviews/00000000-0000-4000-8000-000000000001/1")).status()).toBe(404);
+  expect((await request.post("/api/v1/staff/reviews", { data: { action: "queue" } })).status()).toBe(404);
+  const response = await request.post("/api/v1/staff/auth", { data: { action: "logout" } });
+  expect(response.status()).toBe(404);
+  expect(response.headers()["cache-control"]).toContain("no-store");
 });
 
 test("enquiry reviews and edits a mixed shortlist without sending details", async ({ page }) => {
@@ -1030,7 +1070,7 @@ test("footer opens guest tracking and the demo code reveals no private data", as
 });
 
 test("My Enquiries only shows explicitly saved samples", async ({ page, isMobile }) => {
-  test.skip(process.env.FRAMESETU_LOCAL_AUTH !== "1", "Needs the local dummy OTP server and PostgreSQL");
+  test.skip(process.env.FRAMESETU_LOCAL_AUTH !== "1", "Run pnpm test:auth with disposable PostgreSQL");
   if (isMobile) await page.setViewportSize({ width: 320, height: 640 });
   await page.goto("/help");
   const footer = page.getByRole("navigation", { name: "Footer" });
@@ -1249,7 +1289,7 @@ test("sample enquiry isolates withdrawals and requires a new tracking preview af
   await expect(main).not.toContainText("FS-DEMO-1042");
 });
 
-test("homepage categories link to matching creator services", async ({ page, isMobile }) => {
+test("homepage categories link to matching creator services", { tag: "@shared" }, async ({ page, isMobile }) => {
   if (isMobile) await page.setViewportSize({ width: 320, height: 640 });
   await page.goto("/#categories");
   const section = page.getByRole("region", { name: /Browse by category/ });
@@ -1261,7 +1301,7 @@ test("homepage categories link to matching creator services", async ({ page, isM
   await expect(page.locator(".creator-card h2")).toHaveText(["Long Take Films"]);
 });
 
-test("homepage service index exposes the full catalogue without broadening empty searches", async ({ page, isMobile }) => {
+test("homepage service index exposes the full catalogue without broadening empty searches", { tag: "@shared" }, async ({ page, isMobile }) => {
   if (isMobile) await page.setViewportSize({ width: 320, height: 640 });
   await page.goto("/#categories");
   const section = page.getByRole("region", { name: /Browse by category/ });

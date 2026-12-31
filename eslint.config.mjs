@@ -28,7 +28,12 @@ export default [
   },
   {
     files: ["apps/web/src/**/*.{ts,tsx}", "packages/ui/src/**/*.{ts,tsx}"],
+    ignores: ["apps/web/src/server/environment.ts"],
     rules: restrictImports(["@framesetu/database*", "@framesetu/core*", "@framesetu/functions*", "pg", "kysely", "sharp", "**/packages/database/**", "**/apps/functions/**"]),
+  },
+  {
+    files: ["apps/web/src/server/environment.ts"],
+    rules: restrictImports(["@framesetu/database*", "@framesetu/core*",  "pg", "kysely", "sharp", "**/packages/database/**", "**/apps/functions/**"]),
   },
   {
     files: ["apps/web/src/features/**/*.{ts,tsx}", "packages/ui/src/**/*.{ts,tsx}"],

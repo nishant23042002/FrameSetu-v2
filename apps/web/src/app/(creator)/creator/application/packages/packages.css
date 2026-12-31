@@ -1,0 +1,111 @@
+/*
+ * The Packages step: choosing the service a package is for and what is particular to a package. The frame, the
+ * fields, the cards, the preview and the bar come from the application's shared styles.
+ */
+@layer components {
+  .pkg { min-width: 0; }
+  .pkg-intro { margin: -8px 0 16px; }
+  .pkg .apply-control textarea { min-height: 112px; }
+
+  .pkg-mode { margin-top: 10px; }
+  /* One price and its unit share a row; a range takes the row for its two figures and puts the unit beneath. */
+  .pkg-prices { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 12px; margin-top: 12px; }
+  .pkg-prices[data-range] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pkg-prices label { display: block; margin-bottom: 6px; font-size: 12px; color: var(--muted); }
+
+  .pkg-coverage { display: flex; align-items: flex-start; gap: 6px; margin-top: 12px; font-size: 13px; line-height: 1.55; }
+  .apply .pkg-coverage svg { width: 15px; height: 15px; margin-top: 2px; color: var(--accent-text); }
+  .pkg-coverage[data-empty] { color: var(--danger); }
+  .pkg-coverage a { font-weight: 550; text-decoration: underline; text-underline-offset: 3px; }
+
+  /* ---------- the optional parts, folded away ---------- */
+  .pkg-extras { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .pkg-extra { border: 1px solid var(--line); border-radius: 16px; }
+  .pkg-extra summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    padding: 8px 14px;
+    border-radius: 16px;
+    font-size: 14px;
+    font-weight: 550;
+    list-style: none;
+    cursor: pointer;
+  }
+  .pkg-extra summary::-webkit-details-marker { display: none; }
+  .pkg-extra summary span { flex: 1; min-width: 0; }
+  .pkg-extra summary small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
+  .pkg-extra[open] summary svg { transform: rotate(180deg); }
+  .pkg-extra > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 14px; border-top: 1px solid var(--line); }
+  .pkg .pkg-extra textarea { min-height: 76px; }
+  .pkg .pkg-extra .pkg-details { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+  .pkg .pkg-details input { min-height: 48px; padding-right: 14px; }
+
+  .pkg-manage { display: flex; flex-direction: row-reverse; align-items: center; flex-wrap: wrap; gap: 8px 16px; }
+  .apply-entry-copy:disabled { opacity: .45; }
+
+  /* ---------- choosing a service ---------- */
+  .pkg-add { min-width: 0; }
+  .pkg-picker { margin-top: 20px; }
+  .apply-entries:empty + .pkg-add .pkg-picker { margin-top: 0; }
+  .pkg-picker h3 { font-size: 14px; font-weight: 550; }
+  .pkg-picker .apply-label { align-items: center; min-height: 32px; }
+  .pkg-picker .apply-label button { min-height: 32px; font-size: 13px; font-weight: 550; color: var(--accent-text); cursor: pointer; }
+  .pkg-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; margin-top: 12px; }
+  .pkg-choices button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    min-height: 56px;
+    padding: 8px 12px 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--card);
+    font-size: 14px;
+    font-weight: 550;
+    line-height: 1.3;
+    text-align: left;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+  .pkg-choices span { min-width: 0; }
+  .pkg-choices small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .pkg-choices i {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--surface-2);
+    font-style: normal;
+    font-size: 15px;
+    line-height: 1;
+  }
+
+  .pkg-empty { padding: 20px; border: 1px dashed var(--field-border); border-radius: 18px; font-size: 14px; line-height: 1.6; }
+  .pkg-empty a, .pkg-review { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-weight: 550; color: var(--accent-text); }
+  .pkg-empty a { margin-top: 6px; }
+  .pkg-review { justify-self: start; font-size: 13px; }
+
+  .pkg-sheet-list { display: grid; gap: 6px; margin-top: 10px; list-style: none; font-size: 13.5px; line-height: 1.5; }
+  .pkg-sheet-list li { display: flex; gap: 8px; }
+  .apply .pkg-sheet-list svg { width: 14px; height: 14px; margin-top: 3px; color: var(--ok); }
+
+  @media (max-width: 560px) {
+    .pkg-prices, .pkg-prices[data-range] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .pkg-prices:not([data-range]), .pkg-prices[data-range] .pkg-unit { grid-template-columns: minmax(0, 1fr); }
+    .pkg-prices[data-range] .pkg-unit { grid-column: 1 / -1; }
+    .pkg-choices { grid-template-columns: minmax(0, 1fr); }
+  }
+
+  @media (hover: hover) {
+    .pkg-choices button:not(:disabled):hover, .pkg-extra:hover { border-color: var(--gh-3); }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .pkg-choices button, .pkg-extra { transition: border-color .18s, background-color .18s; }
+    .pkg-extra summary svg { transition: transform .2s var(--swift); }
+  }
+}

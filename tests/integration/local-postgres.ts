@@ -1,6 +1,8 @@
+import { disposablePostgres } from "./postgres.ts";
 import { existsSync } from "node:fs";
 import { loadEnvFile } from "node:process";
 import { createDatabase, sql } from "../../packages/database/src/index.ts";
+import { migrate, readMigrations } from "../../packages/database/src/migrations.ts";
 
 if (existsSync(".env")) loadEnvFile(".env");
 const password = process.env.FRAMESETU_LOCAL_DB_PASSWORD;
@@ -8,7 +10,8 @@ if (!password || (process.env.FRAMESETU_ENV ?? "local") !== "local") {
   throw new Error("A local development password and local environment are required.");
 }
 
-const db = createDatabase({
+const disposable = process.argv.includes("--disposable") ? await disposablePostgres() : undefined;
+const db = disposable?.db ?? createDatabase({
   host: "127.0.0.1", port: 15432, database: "framesetu_local", user: "framesetu_local",
   password, connectionTimeoutMillis: 5000, max: 1,
 });
@@ -20,10 +23,15 @@ try {
     `.execute(trx);
   });
   const row = result.rows[0];
-  if (!row || !row.version.startsWith("17.") || row.database !== "framesetu_local") {
+  if (!row || !row.version.startsWith((disposable?.major ?? "17") + ".") || row.database !== (disposable ? "framesetu_phase0" : "framesetu_local")) {
     throw new Error("Unexpected local PostgreSQL instance.");
   }
   console.log("Local database verified", row);
+  if (process.argv.includes("--migrate")) {
+    const applied = await migrate(db, await readMigrations());
+    console.log("Applied migrations:", applied.length, applied.join(", "));
+  }
 } finally {
-  await db.destroy();
+  if (disposable) await disposable.close();
+  else await db.destroy();
 }

@@ -14,6 +14,7 @@
 @import "../features/appearance/type-options.css";
 @import "../features/snow/snow.css";
 @import "../features/header/home-dock.css";
+@import "../features/press/press.css";
 @source "../../../../packages/ui/src";
 
 /* Light or dark is chosen by data-theme on <html> (the header's switch), not by the device setting. */
@@ -42,4 +43,14 @@
     outline: 2px solid var(--accent-text);
     outline-offset: 3px;
   }
+}
+
+.pilot-notice {
+  padding: 8px 16px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1.5;
+  background: var(--btn-bg);
+  color: var(--btn-fg);
 }

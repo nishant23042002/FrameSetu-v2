@@ -1,11 +1,17 @@
 import { EventEmitter } from "node:events";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 const execute = vi.fn();
 const sms = vi.fn();
 vi.mock("node:https", () => ({ request: sms }));
-vi.mock("@framesetu/functions", () => ({ customerOperation: execute, localDatabase: () => ({}), issueCreatorCode: execute }));
+vi.mock("@framesetu/functions", () => ({ customerOperation: execute, localDatabase: () => ({}), hostedDatabase: () => ({}), allowRequest: () => true, issueCreatorCode: execute }));
+
+beforeEach(() => {
+  vi.stubEnv("FRAMESETU_PILOT", undefined);
+  vi.stubEnv("FRAMESETU_PUBLIC_ORIGIN", undefined);
+  vi.stubEnv("FRAMESETU_STAFF_ORIGIN", undefined);
+});
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -71,4 +77,55 @@ it("never enables dummy OTP in a production build", async () => {
   const auth = await import("./customer-auth");
   expect(auth.enabled).toBe(false);
   expect(auth.dummy).toBe(false);
+});
+
+function hostedPilot() {
+  vi.stubEnv("NODE_ENV", "production");
+  vi.stubEnv("FRAMESETU_ENV", "production");
+  vi.stubEnv("VERCEL_ENV", "production");
+  vi.stubEnv("FRAMESETU_PILOT", "1");
+  vi.stubEnv("NEXT_PUBLIC_FRAMESETU_SHOWCASE", "0");
+  vi.stubEnv("FRAMESETU_SHOWCASE", "0");
+  vi.stubEnv("FRAMESETU_PUBLIC_ORIGIN", "https://www.framesetu.in");
+  vi.stubEnv("FRAMESETU_STAFF_ORIGIN", "https://staff.example.test");
+  vi.stubEnv("FRAMESETU_OTP_MODE", "2factor");
+  vi.stubEnv("FRAMESETU_TEST_PHONE", "+919000000000");
+  vi.stubEnv("FRAMESETU_AUTH_SECRET", "test".repeat(10));
+  vi.stubEnv("FRAMESETU_INDIA_RESIDENCY", "verified");
+  vi.stubEnv("DATABASE_URL", "postgresql://fs_customer:fixture@ep-test-pooler.ap-south-1.aws.neon.tech/fixture?sslmode=require");
+  vi.stubEnv("TWO_FACTOR_TEMPLATE", "test");
+  vi.stubEnv("TURNSTILE_SECRET_KEY", "fixture");
+  vi.stubEnv("NEXT_PUBLIC_TURNSTILE_SITE_KEY", "fixture");
+  vi.stubEnv("TWO_FACTOR_API_KEY", "test-key");
+}
+
+it("refuses other numbers before contacting the hosted pilot database or SMS provider", async () => {
+  hostedPilot();
+  const auth = await import("./customer-auth");
+  expect(auth.enabled).toBe(true);
+  expect(auth.dummy).toBe(false);
+  expect(auth.allowedOrigin("https://www.framesetu.in")).toBe(true);
+  expect(auth.allowedOrigin("https://framesetu.in")).toBe(false);
+  expect(await auth.start("9000000001", "test", "test")).toEqual({ status: "blocked" });
+  expect(sms).not.toHaveBeenCalled();
+});
+
+it("requires a single-use Turnstile result for the exact action and hostname before hosted OTP dispatch", async () => {
+  hostedPilot();
+  const check = vi.fn();
+  vi.stubGlobal("fetch", check);
+  const { verifyBot } = await import("./turnstile");
+  const request = new Request("https://www.framesetu.in/api/v1/customer/auth", {
+    headers: { "x-vercel-forwarded-for": "192.0.2.1", "x-turnstile-token": "fixture" },
+  });
+  const result = { success: true, action: "customer", hostname: "www.framesetu.in" };
+  for (const change of [{ success: false }, { hostname: "example.test" }, { action: "creator" }]) {
+    check.mockResolvedValueOnce(Response.json({ ...result, ...change }));
+    expect(await verifyBot(request, "customer")).toBe(false);
+  }
+  check.mockResolvedValueOnce(Response.json(result));
+  expect(await verifyBot(request, "customer")).toBe(true);
+  expect(await verifyBot(new Request(request.url), "customer")).toBe(false);
+  expect(check).toHaveBeenCalledTimes(4);
+  expect(sms).not.toHaveBeenCalled();
 });

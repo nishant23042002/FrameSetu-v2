@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import { ArrowRightIcon, BrushIcon, CameraIcon, FilmIcon } from "../header/icons";
+import { ArrowRightIcon, BrushIcon, CameraIcon, FilmIcon, PaletteIcon } from "../header/icons";
 import { JoinGlow } from "../header/JoinGlow";
 import "./wanted.css";
 
@@ -8,6 +8,7 @@ const roles = [
   { name: "Photographers", Icon: CameraIcon },
   { name: "Filmmakers", Icon: FilmIcon },
   { name: "Makeup artists", Icon: BrushIcon },
+  { name: "Artists", Icon: PaletteIcon },
 ] as const;
 
 /**
@@ -32,7 +33,7 @@ export function CreatorsWanted({ href, label, signedIn, full, style }: {
           <p className="wanted-text">
             {signedIn
               ? "Review your application checklist and account status."
-              : "Do you photograph, film or do makeup? Wherever you’re based, show your work to people looking for you."}
+              : "Show your photography, films, makeup or artwork to customers in the places you serve."}
           </p>
         </div>
         {!signedIn && (

@@ -8,18 +8,21 @@
     scroll-margin-top: var(--hdr-h, 88px);
   }
 
+  /* The way to everyone sits under the introduction on a phone, level with the title once both fit on a line,
+     and at the foot of the introduction on a wide screen. */
   .browse-categories header {
-    display: flex;
-    align-items: end;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 4px 20px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "title title" "intro intro" "every every";
+    gap: 6px 16px;
     border-top: 1px solid var(--line);
     padding-top: var(--section-gap);
     margin-bottom: clamp(18px, 2.5vw, 28px);
   }
 
   .browse-categories h2 {
+    grid-area: title;
+    align-self: center;
     font: 550 clamp(28px, 6.4cqi, 54px)/1.08 var(--font-display);
     letter-spacing: -.045em;
   }
@@ -31,20 +34,51 @@
   }
 
   .browse-categories header p {
-    flex-basis: 100%;
+    grid-area: intro;
     color: var(--muted);
     font-size: 15px;
     line-height: 1.55;
   }
 
   .browse-categories header a {
+    grid-area: every;
+    justify-self: start;
+    position: relative;
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    min-height: 44px;
-    color: var(--accent-text);
-    font-size: 15px;
-    font-weight: 550;
+    gap: 10px;
+    min-height: 40px;
+    margin-top: 8px;
+    padding: 0 4px 0 16px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--card);
+    box-shadow: var(--shadow-card);
+    font-size: 13.5px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  /* The pill stays slim to the eye and takes taps over 48px. */
+  .browse-categories header a::after { content: ""; position: absolute; inset: -4px 0; }
+  .browse-categories header a > span {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--golden-hour);
+    color: #16130d;
+  }
+
+  @container (min-width: 400px) {
+    .browse-categories header { grid-template-areas: "title every" "intro intro"; }
+    .browse-categories header a { justify-self: end; align-self: center; margin-top: 0; }
+  }
+
+  @container (min-width: 720px) {
+    .browse-categories header { grid-template-areas: "title every" "intro every"; }
+    .browse-categories header a { align-self: end; }
   }
 
   /* Three tabs sharing one pill, which slides to the chosen one. */
@@ -89,6 +123,8 @@
 
   .category-tabs button[aria-pressed="true"] { color: var(--btn-fg); }
   .category-tabs .tab-title, .category-tabs small { display: none; }
+  .category-index h3 { font-size: 13.5px; font-weight: 600; color: var(--accent-text); margin: 10px 14px 8px; }
+  .category-tabs button { font-size: clamp(11px, 3.5cqi, 13px); }
 
   .category-deck { position: relative; }
 
@@ -217,28 +253,76 @@
   }
 
   .category-index[open] summary svg { rotate: 180deg; }
+  /* Every service at once, two to a row on a phone. A number says how many creators offer it. */
   .category-index ul {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 255px), 1fr));
-    column-gap: 20px;
-    padding: 0 16px 8px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding: 0 10px 10px;
+    list-style: none;
   }
 
+  .category-index li { min-width: 0; }
   .category-index a {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    position: relative;
+    display: flex;
     align-items: center;
-    gap: 3px 12px;
-    min-height: 64px;
-    padding-block: 12px;
-    border-top: 1px solid var(--line);
-    font-size: 14px;
-    font-weight: 550;
-    line-height: 1.4;
+    justify-content: space-between;
+    gap: 8px;
+    height: 100%;
+    min-height: 44px;
+    padding: 7px 8px 7px 12px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.35;
+    overflow-wrap: break-word;
   }
 
-  .category-index small { color: var(--muted); font-size: 12px; font-weight: 450; }
-  .category-index a svg { grid-area: 1 / 2 / 3 / 3; color: var(--muted); }
+  .category-index a > span { min-width: 0; }
+  .category-index a[data-listed] { border-color: transparent; background: var(--surface-2); color: var(--ink); font-weight: 600; }
+  .category-index a b {
+    display: grid;
+    place-items: center;
+    flex: none;
+    min-width: 26px;
+    height: 26px;
+    padding-inline: 6px;
+    border-radius: 999px;
+    background: var(--golden-hour);
+    color: #16130d;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .category-index li.category-none {
+    grid-column: 1 / -1;
+    padding: 10px 4px 2px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .category-index ul > li.category-none:first-child { padding-top: 0; }
+
+  /* Read out, not shown: the rest of a shortened name, and what a number counts. */
+  .category-unsaid { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  /* The narrowest phones give the names the room, so that none breaks inside a word. */
+  @container (max-width: 350px) {
+    .category-index ul { padding-inline: 8px; }
+    .category-index a { gap: 4px; padding: 7px 5px 7px 9px; font-size: 12.5px; }
+    .category-index a b { min-width: 22px; height: 22px; padding-inline: 4px; font-size: 11.5px; }
+  }
+
+  @container (min-width: 520px) {
+    .category-index ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+
+  @container (min-width: 820px) {
+    .category-index ul { grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 0 14px 14px; }
+  }
 
   @container (max-width: 350px) {
     .category-index summary { padding-inline: 12px; gap: 6px; font-size: 14px; }
@@ -281,13 +365,14 @@
   @container (min-width: 520px) {
     .category-deck li { flex-basis: min(44cqi, 290px); }
     .category-tabs button { flex-direction: row; gap: 9px; font-size: 15px; min-height: 52px; }
-    .category-tabs .tab-title { display: inline; }
-    .category-tabs .tab-short { display: none; }
+    .category-tabs button { font-size: 14px; }
   }
 
   /* Wide screens: one large photograph beside the list of services. */
   @container (min-width: 820px) {
-    .category-tabs { max-width: 740px; }
+    .category-tabs { max-width: 920px; }
+    .category-tabs .tab-title { display: inline; }
+    .category-tabs .tab-short { display: none; }
     .category-tabs small {
       display: inline-grid;
       place-items: center;
@@ -419,9 +504,9 @@
   }
 
   @media (hover: hover) {
-    .category-index a:hover, .category-index a:hover svg,
-    .category-index summary:hover { color: var(--accent-text); }
-    .browse-categories header a:hover { text-decoration: underline; text-underline-offset: 4px; }
+    .category-index a:hover, .category-index summary:hover { color: var(--accent-text); }
+    .category-index a:hover { border-color: var(--gh-2); }
+    .browse-categories header a:hover { border-color: var(--gh-2); box-shadow: var(--shadow-lift); }
     .category-tabs button[aria-pressed="false"]:hover { color: var(--accent-text); }
     .category-all:hover { box-shadow: var(--shadow-lift); }
   }

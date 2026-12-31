@@ -1,0 +1,287 @@
+/*
+ * The Portfolio & rights step: what each kind of work still needs, the projects, the editor for one of them and the
+ * links for review. The frame, the fields, the choices and the bar come from the application's shared styles.
+ */
+@layer components {
+  .work { min-width: 0; }
+  .work-title { font: 550 23px/1.2 var(--font-display); letter-spacing: -.03em; }
+
+  /* ---------- what each kind of work needs ---------- */
+  .work-cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 8px; margin-top: 18px; }
+  .work-cat {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    min-height: 60px;
+    padding: 10px 14px 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--card);
+    text-align: left;
+    cursor: pointer;
+  }
+  .work-cat:disabled { cursor: default; }
+  .work-cat i {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--surface-2);
+    font-style: normal;
+    font-size: 17px;
+    line-height: 1;
+  }
+  .work-cat[data-ready] i { color: var(--ok); background: color-mix(in srgb, var(--ok) 13%, var(--card)); }
+  .apply .work-cat svg { width: 16px; height: 16px; }
+  .work-cat span { min-width: 0; overflow-wrap: anywhere; }
+  .work-cat strong { display: block; font-size: 14px; font-weight: 550; line-height: 1.3; }
+  .work-cat small { display: block; font-size: 12px; line-height: 1.45; color: var(--warn); }
+  .work-cat[data-ready] small { color: var(--muted); }
+
+  /* ---------- the projects ---------- */
+  .work-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 206px), 1fr)); gap: 12px; margin-top: 18px; }
+  .work-grid:empty { display: none; }
+  .work-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+  }
+  .work-prints { display: flex; gap: 2px; aspect-ratio: 4 / 3; background: var(--surface-2); }
+  .work-prints > div { position: relative; flex: 1; min-width: 0; }
+  .work-prints img { object-fit: cover; }
+  .work-copy { padding: 12px 14px 14px; }
+  .work-copy h3 { font: 550 16px/1.3 var(--font-display); letter-spacing: -.02em; }
+  .work-copy p { margin-top: 3px; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+  .work-copy .work-caption { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .work-copy .work-state { display: flex; align-items: flex-start; gap: 6px; margin-top: 8px; font-weight: 550; color: var(--warn); }
+  .work-card[data-ready] .work-state { color: var(--ok); }
+  .apply .work-state svg { width: 14px; height: 14px; margin-top: 2px; }
+  /* The whole card opens its project; the word in the corner says so. */
+  .work-open { position: absolute; inset: 0; border-radius: 18px; cursor: pointer; }
+  .work-open span {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    padding: 6px 14px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--hdr-glass-strong);
+    font-size: 12px;
+    font-weight: 550;
+  }
+  .work-open:focus-visible { outline: 2px solid var(--accent-text); outline-offset: -3px; }
+  .work-open:disabled { cursor: default; }
+
+  .work-add {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 6px;
+    min-height: 176px;
+    padding: 18px;
+    border: 1.5px dashed var(--field-border);
+    border-radius: 18px;
+    background: var(--surface);
+    text-align: center;
+    cursor: pointer;
+  }
+  .work-add:disabled { cursor: default; opacity: .6; }
+  .apply .work-add svg { width: 28px; height: 28px; color: var(--accent-text); }
+  .work-add strong { font-size: 15px; font-weight: 550; }
+  .work-add small { font-size: 12px; color: var(--muted); }
+
+  .work-empty { margin-top: 18px; padding: 20px; border: 1px dashed var(--field-border); border-radius: 18px; font-size: 14px; line-height: 1.6; }
+  .work-empty a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 6px; font-weight: 550; color: var(--accent-text); }
+
+  .work-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 18px 14px; margin-top: 18px; }
+  .work-chip { display: block; max-width: 20ch; overflow: hidden; text-overflow: ellipsis; }
+
+  /* ---------- the editor ---------- */
+  .apply .work-editor {
+    width: min(960px, 94vw);
+    max-width: none;
+    height: min(860px, 92dvh);
+    max-height: none;
+    margin: auto;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    background: var(--card);
+    color: var(--ink);
+    box-shadow: var(--shadow-lift);
+  }
+  .work-editor form { display: flex; flex-direction: column; height: 100%; margin: 0; }
+  .work-editor-head, .work-editor-foot { flex: none; padding: 14px 20px; }
+  .work-editor-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; border-bottom: 1px solid var(--line); }
+  .work-editor-head h2 { font: 550 22px/1.2 var(--font-display); letter-spacing: -.03em; }
+  .work-editor-head p { font-size: 12.5px; color: var(--muted); }
+  .work-editor-head button { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--surface-2); cursor: pointer; }
+  .work-editor-body {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    gap: 28px;
+    padding: 20px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding-block: 20px;
+  }
+  .work-col { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 22px; min-width: 0; }
+  .work-col .apply-hint.work-near { margin-top: -14px; }
+
+  .work-formats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+  .work-formats label {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    min-height: 58px;
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    font-size: 13.5px;
+    font-weight: 550;
+    line-height: 1.3;
+    cursor: pointer;
+  }
+  .work-formats input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  .work-formats small { display: block; font-size: 11.5px; font-weight: 400; color: var(--muted); }
+  .work-formats label:has(:checked) { border-color: var(--gh-3); background: color-mix(in srgb, var(--gh-2) 14%, var(--card)); box-shadow: 0 0 0 1px var(--gh-3); }
+  .work-formats label:has(:focus-visible) { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+  .work-col fieldset:disabled label, .work-col:disabled label, .work-col:disabled input { cursor: default; }
+
+  .work-drops { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .work-drops[data-pair] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .work-drop label {
+    position: relative;
+    display: grid;
+    place-items: center;
+    height: 232px;
+    overflow: hidden;
+    border: 1.5px dashed var(--field-border);
+    border-radius: 18px;
+    background: var(--surface);
+    text-align: center;
+    cursor: pointer;
+  }
+  .work-drop img { object-fit: contain; }
+  .work-drop input, .work-clip input { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 0; }
+  .work-drop label:has(:focus-visible), .work-clip:has(:focus-visible) { outline: 2px solid var(--accent-text); outline-offset: 3px; }
+  .work-drop-copy { display: grid; justify-items: center; gap: 4px; padding: 10px; }
+  .work-drop-copy strong { font-size: 14px; font-weight: 550; }
+  .work-drop-copy small { font-size: 12px; color: var(--muted); }
+  .apply .work-drop-copy svg { width: 26px; height: 26px; color: var(--accent-text); }
+  .work-drop-copy .press-loader, .work-clip .press-loader { width: 22px; height: 22px; color: var(--accent-text); }
+  .work-drop[data-filled] label { border-style: solid; border-color: var(--line); }
+  .work-drop[data-filled] .work-drop-copy {
+    position: absolute;
+    bottom: 10px;
+    left: 50%;
+    display: flex;
+    align-items: center;
+    width: max-content;
+    max-width: calc(100% - 12px);
+    padding: 7px 13px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--hdr-glass-strong);
+    translate: -50% 0;
+  }
+  .work-drop[data-filled] .work-drop-copy strong { font-size: 12px; }
+  .work-drop[data-filled] .work-drop-copy :is(small, svg) { display: none; }
+  .work-drop[data-over] label, .work-clip[data-over] { border-color: var(--gh-3); box-shadow: var(--ring, 0 0 0 4px rgb(209 174 124 / .34)); }
+
+  .work-clip { position: relative; border: 1.5px dashed var(--field-border); border-radius: 18px; background: var(--surface); }
+  .work-clip label { display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 12px 16px; }
+  .work-clip label > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+  .work-clip strong { display: block; font-size: 14px; font-weight: 550; }
+  .work-clip small { display: block; font-size: 12px; color: var(--muted); }
+  .apply .work-clip svg { width: 24px; height: 24px; color: var(--accent-text); }
+
+  .work-extra { border: 1px solid var(--line); border-radius: 16px; }
+  .work-extra summary { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 14px; border-radius: 16px; font-size: 14px; font-weight: 550; list-style: none; cursor: pointer; }
+  .work-extra summary::-webkit-details-marker { display: none; }
+  .work-extra summary span { flex: 1; min-width: 0; }
+  .work-extra summary small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
+  .work-extra[open] summary svg { transform: rotate(180deg); }
+  .work-extra > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 14px; border-top: 1px solid var(--line); }
+  .work-editor .apply-control textarea { min-height: 76px; }
+
+  .work-col .apply-checks { margin-top: 10px; }
+  .work-col .apply-check { align-items: flex-start; min-height: 52px; padding: 13px 14px; font-size: 14px; line-height: 1.5; }
+  .work-col .apply-check span { min-width: 0; }
+  .work-col .apply-check small { display: block; font-size: 12px; color: var(--muted); }
+  .work-cleared { margin-top: 8px; font-size: 13px; font-weight: 550; color: var(--warn); }
+
+  .work-editor-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; border-top: 1px solid var(--line); }
+  .work-editor-foot p { flex: 1 1 220px; font-size: 13px; line-height: 1.5; color: var(--muted); }
+  .work-editor-foot p[role="alert"] { color: var(--danger); font-weight: 550; }
+  .work-editor-foot > div { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+  .work-editor-foot .apply-entry-remove { margin-right: 6px; }
+  .work-quiet, .work-save, .work-danger { min-height: 48px; padding: 0 22px; border: 1px solid var(--line); border-radius: 999px; font-size: 14px; font-weight: 550; cursor: pointer; }
+  .work-save { border-color: var(--btn-bg); background: var(--btn-bg); color: var(--btn-fg); }
+  .work-danger { border-color: var(--danger); color: var(--danger); }
+  .work-editor-foot button:disabled { opacity: .6; cursor: default; }
+
+  /* Where there is room, the photos stay in view while the details beside them are filled in. */
+  @media (min-width: 861px) and (min-height: 760px) {
+    .work-editor-body > .work-col:first-child { position: sticky; top: 0; align-self: start; }
+  }
+  @media (max-width: 860px) {
+    .work-editor-body { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  }
+  /* A phone gives the editor the whole screen. */
+  @media (max-width: 640px) {
+    .apply .work-editor { width: 100%; height: 100dvh; border: 0; border-radius: 0; }
+    .work-editor-head, .work-editor-foot { padding: 10px 14px; }
+    .work-editor-foot { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+    .work-editor-body { padding: 16px 14px; }
+    .work-editor-foot > div { width: 100%; }
+    .work-editor-foot .work-save, .work-editor-foot .work-danger { flex: 1; }
+    .work-quiet, .work-save, .work-danger { padding-inline: 16px; }
+    .work-drop label { height: 180px; }
+    .work-links { gap: 14px; }
+  }
+  @media (max-width: 420px) {
+    .work-formats { grid-template-columns: minmax(0, 1fr); }
+    .work-formats label { min-height: 50px; }
+    .work-editor-foot .apply-entry-remove { width: 100%; margin: 0; order: 1; }
+  }
+  /* A short screen lets the whole editor scroll, so the footer does not take what little there is. */
+  @media (max-height: 520px) {
+    .apply .work-editor { height: 100dvh; overflow-y: auto; }
+    .work-editor form { height: auto; }
+    .work-editor-body { overflow: visible; }
+  }
+
+  @media (hover: hover) {
+    .work-cat:not(:disabled):hover, .work-formats label:hover, .work-extra:hover, .work-quiet:not(:disabled):hover { border-color: var(--gh-3); }
+    .work-add:not(:disabled):hover, .work-col:not(:disabled) .work-drop label:hover, .work-col:not(:disabled) .work-clip:hover { border-color: var(--gh-3); }
+    .work-card:hover { border-color: var(--gh-3); box-shadow: var(--shadow-card); }
+    .work-save:not(:disabled):hover { box-shadow: var(--shadow-lift); }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .work-cat, .work-card, .work-add, .work-formats label, .work-drop label, .work-clip, .work-extra, .work-quiet, .work-save {
+      transition: border-color .18s, background-color .18s, box-shadow .2s;
+    }
+    .work-extra summary svg { transition: transform .2s ease; }
+    .apply .work-editor[open] { animation: work-rise .26s cubic-bezier(0.23, 1, 0.32, 1); }
+  }
+  @media (forced-colors: active) {
+    .work-formats label:has(:checked) { border: 2px solid Highlight; }
+  }
+
+  @keyframes work-rise { from { opacity: 0; translate: 0 14px; } }
+}

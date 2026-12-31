@@ -3,6 +3,17 @@
  * collections and photographs, of any shape, with or without films, words and a portrait.
  */
 @layer components {
+  .artist-package {
+    margin-block: 20px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: var(--card);
+    padding: clamp(18px, 3vw, 32px);
+  }
+  .artist-package small { color: var(--accent-text); font-size: 13px; font-weight: 600; }
+  .artist-package h3 { margin-block: 10px; font-size: clamp(20px, 2vw, 26px); letter-spacing: -.03em; }
+  .artist-package p { color: var(--muted); line-height: 1.6; }
+  .artist-package a { display: inline-flex; align-items: center; gap: 8px; font-weight: 550; color: var(--accent-text); min-height: 44px; margin-top: 8px; }
   /* The same width and edges as the header, so the two line up when they join. */
   .creator-profile {
     --pad: 20px;

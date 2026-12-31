@@ -1,11 +1,13 @@
 import "server-only";
-import { dummy, localPassword, test } from "./customer-auth";
+import { dummy, localPassword, secure, enabled, test } from "./customer-auth";
 
-export const creatorMode = test ? "sms" : dummy ? "dummy" : "closed";
-export const creatorSessionName = test ? "fs-sms-test-creator" : "fs-dev-creator";
+import { pilot } from "../showcase";
 
-export async function localCreatorAuth() {
-  if (creatorMode === "closed") throw new Error("Creator preview disabled");
+export const creatorMode = pilot ? "closed" : test || (enabled && secure) ? "sms" : dummy ? "dummy" : "closed";
+export const creatorSessionName = secure ? "__Host-fs-creator" : test ? "fs-sms-test-creator" : "fs-dev-creator";
+
+export async function creatorAuth() {
+  if (creatorMode === "closed") throw new Error("Creator authentication unavailable");
   const functions = await import("@framesetu/functions");
-  return { ...functions, db: functions.localDatabase(localPassword()) };
+  return { ...functions, db: secure ? functions.hostedDatabase("creator") : functions.localDatabase(localPassword()) };
 }

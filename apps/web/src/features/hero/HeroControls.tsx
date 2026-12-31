@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { copy } from "../header/content";
-import { ArrowRightIcon, CameraIcon, FilmIcon, BrushIcon, SearchIcon } from "../header/icons";
+import { ArrowRightIcon, CameraIcon, FilmIcon, BrushIcon, PaletteIcon, SearchIcon } from "../header/icons";
 import { loadPalette, useSearch } from "../header/SearchProvider";
 import { shuffledRound, type Craft, type Frame } from "./frames";
 
@@ -31,6 +31,7 @@ const crafts = [
   { label: "Photography", Icon: CameraIcon },
   { label: "Films", Icon: FilmIcon },
   { label: "Makeup", Icon: BrushIcon },
+  { label: "Artists", Icon: PaletteIcon },
 ] as const;
 
 type Drag = { pointer: number; x: number; y: number; time: number; horizontal: boolean };
@@ -76,12 +77,12 @@ export function HeroGallery({ initial, children }: { initial: Frame[]; children:
     let order = queue;
     if (craft) {
       if (current.craft === craft) return;
-      const choice = queue.findIndex((frame, index) =>
-        index > position && frame.craft === craft && frame.src !== queue[position - 1]?.src,
-      );
+      const matches = (frame: Frame, index: number) =>
+        index > position && frame.craft === craft && frame.src !== queue[position - 1]?.src;
+      // Keep the rest of the round intact, even if the selected craft has already appeared.
+      order = queue.some(matches) ? queue.slice() : [...queue, ...shuffledRound(queue)];
+      const choice = order.findIndex(matches);
       if (choice < 0) return;
-      // Move the selected craft forward, keeping the rest of the round in order.
-      order = queue.slice();
       order.splice(position + 1, 0, order.splice(choice, 1)[0]!);
     }
     if (order.length - position < 6) order = [...order, ...shuffledRound(order)];

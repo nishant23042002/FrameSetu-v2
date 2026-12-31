@@ -1,0 +1,36 @@
+@layer components {
+  .add-place { margin-top: 8px; }
+  .add-place summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 550;
+    color: var(--accent-text);
+    list-style: none;
+  }
+  .add-place summary::-webkit-details-marker { display: none; }
+  .add-place summary svg { width: 16px; height: 16px; }
+  .add-place > div { display: flex; gap: 8px; }
+  .add-place input[type="text"] {
+    min-width: 0;
+    flex: 1;
+    padding: 12px;
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 16px;
+  }
+  .add-place div button[type="button"] {
+    padding-inline: 20px;
+    border-radius: 14px;
+    color: var(--btn-fg);
+    background: var(--btn-bg);
+    flex: none;
+  }
+  .add-place p[role="status"] { margin-top: 8px; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+  .business-coverage label { max-width: 100%; overflow-wrap: anywhere; }
+}

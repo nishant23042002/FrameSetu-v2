@@ -8,6 +8,7 @@ import { ArrowRightIcon, ChevronDownIcon, PinIcon } from "../../../../features/h
 import { CreatorEntry, CreatorShowcase } from "./CreatorShowcase";
 import { JoinPrice } from "./JoinPrice";
 import { Readiness } from "./Readiness";
+import { LinkBusy } from "../../../../features/press/LinkBusy";
 import "./join.css";
 
 export const metadata: Metadata = {
@@ -18,7 +19,7 @@ export const metadata: Metadata = {
 const questions = [
   ["When does my free month start?", "Your first publication starts one free calendar month. Registration, submission and approval leave the full month available. Each business gets one trial, even if you add services or pause your listing."],
   ["What will I pay at renewal?", "The monthly price is ₹999 per business, plus applicable taxes. You’ll see the tax, any permitted fees and the full total before choosing to pay. You renew manually each month."],
-  ["What if I skip a renewal?", "Your listing comes off the directory and new enquiries stop when your coverage ends. You can still manage existing enquiries and bookings, see your history and renew from your dashboard."],
+  ["What if I skip a renewal?", "Your profile and portfolio become private and new enquiries stop. You can still edit your work, manage existing enquiries and bookings, and renew in Creator Studio."],
   ["How do customers book?", "Customers can explore your work, contact you and ask for a quote. You agree on the booking and payment directly with them. A listing doesn’t guarantee enquiries or bookings."],
 ] as const;
 
@@ -32,7 +33,7 @@ export default function JoinPage() {
             <div className="join-copy">
               <p className="join-location"><PinIcon /> Mumbai, Raigad &amp; beyond</p>
               <h1>Join as a <em>Creator</em></h1>
-              <p className="join-lead">Showcase your photography, films and makeup on one profile. Share prices and receive enquiries from the places you cover.</p>
+              <p className="join-lead">Showcase your photography, films, makeup or artwork on one profile. Share prices and receive enquiries from the places you cover.</p>
               <CreatorEntry />
             </div>
             <CreatorShowcase />
@@ -58,7 +59,7 @@ export default function JoinPage() {
               <h2 id="close-title">See how a profile <em>looks</em></h2>
               <p>Browse creator profiles to see how work, services and prices appear to customers.</p>
             </div>
-            <Link className="join-primary" href={routes.creators}>Explore creator profiles <span className="join-arrow" aria-hidden="true"><ArrowRightIcon /></span></Link>
+            <Link className="join-primary" data-press href={routes.creators}>Explore creator profiles <span className="join-arrow" aria-hidden="true"><LinkBusy><ArrowRightIcon /></LinkBusy></span></Link>
           </section>
         </main>
       </SearchProvider>

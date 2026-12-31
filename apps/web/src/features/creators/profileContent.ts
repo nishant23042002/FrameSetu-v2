@@ -97,6 +97,9 @@ export function summary({ craft, base, services }: Creator) {
 // layout can be seen; real creators get nothing they have not supplied.
 
 const sampleIntros: Record<string, string> = {
+  "indigo-and-paper": "Commission a portrait or a canvas for someone you love.",
+  "mogra-mehendi": "Bridal and engagement mehendi at home or at your venue.",
+  "aangan-colour-studio": "Handmade rangoli and live painting for wedding celebrations.",
   "tamarind-lane-studio": "Unhurried wedding photography along the Alibag coast.",
   "blue-jetty-pictures": "Couples and celebrations, photographed around Murud.",
   "marigold-hour": "Warm, candid pictures of the whole family, not only the couple.",
@@ -108,6 +111,7 @@ const sampleIntros: Record<string, string> = {
 };
 
 const sampleAbout = {
+  Artist: ["Tell us about the occasion, the colours you love and the date you have in mind. We’ll agree on the design and time needed before you book."],
   Photographer: [
     "We photograph weddings and family days as they unfold: the haldi that gets out of hand, the quiet minute before the muhurta.",
     "You meet whoever will shoot your day before you book, and you can look through whole albums, not only the highlights.",
@@ -170,7 +174,8 @@ export function previewContent(creator: Creator): ProfileContent {
       languages: ["Marathi", "Hindi", "English"],
       team: "2–3 people",
       availability: {
-        note: "Open to enquiries for the coming wedding season. Muhurta dates fill first, so ask early.",
+        note: creator.craft === "Artist" ? "Ask about weekend dates and lead times for custom work." :
+          "Open to enquiries for the coming wedding season. Muhurta dates fill first, so ask early.",
         updated: "2026-12-01",
       },
     }),

@@ -23,6 +23,10 @@ Explain that calls and WhatsApp happen outside FrameSetu. Do not insert a custom
 
 **Step B — Describe the work.** Ask for a common event or project summary, town, date or flexible timing, name and mobile. Use local dates and permit multiple event days. Allow an undecided date. Collect budget range, style and requirements only when relevant. Let the customer choose whether the budget is shared. Ask for a per-service budget when comparing different services. Avoid exact addresses, payment credentials and sensitive information.
 
+For mehendi, ask about style, hands or feet, guest count, home service and travel. For art and handmade work, support a custom order with size, quantity, personalisation and delivery needs. For live wedding painting and rangoli, ask about the event, venue setup and dimensions. Keep the customer’s chosen service and the quoted price unit on each recipient’s brief.
+
+Offer an optional event PIN code in full and quick enquiries. Use a six-digit Indian postal code string starting with 1–9. Validate the format on the client and server. Keep the town editable and required. Use a verified postal mapping as a hint only, since one PIN can cover several localities. Ask the customer to confirm any ambiguity. Include the PIN in the review and private receipt only when supplied. Keep it out of URLs, analytics and public pages. Share it only with consented recipients for travel and availability. Reuse the event location for a booking from that enquiry.
+
 | Service | Extra questions |
 |---|---|
 | Photography | Occasion, days, hours, coverage, preferred style and album needs |

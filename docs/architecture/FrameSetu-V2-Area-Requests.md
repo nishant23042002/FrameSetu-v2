@@ -4,6 +4,8 @@
 
 Raigad is the first market. Evaluate Mumbai alongside it. Use live demand, coverage and creator readiness to identify other promising areas. A market is a curated discovery page. An individual creator's approved service coverage can be available before the market has its own page.
 
+Treat names supplied in creator applications as proposed coverage. Link them to the existing place or a pending locality for staff resolution. Do not count them as customer demand. Once the place and offer are approved and the profile is eligible and published, include the place in discovery suggestions and service counts.
+
 ## 1. Show the right action
 
 Check availability against the same publication and service rules as search. Distinguish the following outcomes before showing a request button.

@@ -119,14 +119,14 @@ export function Devices({ initial, scope, code }: { initial?: Device[]; scope: s
                 <p>On a trusted browser, open My account → Devices &amp; recovery → Approve a device. Enter this code within five minutes of signing in.</p>
                 <strong className="device-code">{code.match(/.{4}/g)?.join(" ")}</strong>
                 <p>Only use this code on your own devices. Your saved creators and account history stay private until approval.</p>
-                <button className="device-primary" disabled={busy} onClick={() => void send({ action: "finish" })}>Finish <ArrowRightIcon /></button>
+                <button className="device-primary" data-press aria-busy={busy} disabled={busy} onClick={() => void send({ action: "finish" })}>Finish <ArrowRightIcon /></button>
                 {feedback}
               </section>
             ) : (
               <section>
                 <div className="device-title">
                   <h2>Trusted devices</h2>
-                  <button disabled={busy} onClick={() => void send({ action: "list" })}>Refresh</button>
+                  <button data-press aria-busy={busy} disabled={busy} onClick={() => void send({ action: "list" })}>Refresh</button>
                 </div>
                 <p>Each browser stays trusted for 30 days after sign-in. You’ll still need a mobile code each time.</p>
                 <ul>
@@ -143,7 +143,7 @@ export function Devices({ initial, scope, code }: { initial?: Device[]; scope: s
                   ))}
                 </ul>
                 <div className="device-actions">
-                  <button className="device-primary" disabled={busy} onClick={() => showDialog(approval.current)}>Approve a device <ArrowRightIcon /></button>
+                  <button className="device-primary" data-press disabled={busy} onClick={() => showDialog(approval.current)}>Approve a device <ArrowRightIcon /></button>
                   <button className="device-danger" disabled={busy} onClick={() => showDialog(confirm.current)}>Sign out everywhere</button>
                 </div>
                 {feedback}
@@ -160,7 +160,7 @@ export function Devices({ initial, scope, code }: { initial?: Device[]; scope: s
             <input autoComplete="off" spellCheck={false} value={entry} placeholder="16 characters"
               onChange={(event) => { setEntry(event.target.value.toUpperCase().replace(/[^0-9A-F]/g, "").slice(0, 16)); setError(""); }} />
           </label>
-          <button className="device-primary" disabled={busy || entry.length !== 16}>Approve device</button>
+          <button className="device-primary" data-press aria-busy={busy} disabled={busy || entry.length !== 16}>Approve device</button>
         </form>
         <button disabled={busy} onClick={() => { setEntry(""); approval.current?.close(); }}>Cancel</button>
         {feedback}
@@ -170,7 +170,7 @@ export function Devices({ initial, scope, code }: { initial?: Device[]; scope: s
         <p>{target ? target.label + " will be signed out and need approval again."
           : "All customer sessions will end, including this one. Trusted browsers keep their approval. Use Remove to revoke a browser’s trust."}</p>
         <button disabled={busy} onClick={() => confirm.current?.close()}>Cancel</button>
-        <button className="device-primary" disabled={busy} onClick={() => void send(target ? { action: "remove", id: target.id } : { action: "everywhere" })}>
+        <button className="device-primary" data-press aria-busy={busy} disabled={busy} onClick={() => void send(target ? { action: "remove", id: target.id } : { action: "everywhere" })}>
           {target ? "Remove device" : "Sign out everywhere"}
         </button>
         {feedback}

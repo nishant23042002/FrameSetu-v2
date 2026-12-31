@@ -5,7 +5,7 @@ import { routes } from "../../../features/header/content";
 
 export const metadata: Metadata = {
   title: "All creators | FrameSetu",
-  description: "Photographers, filmmakers and makeup artists, with the towns they cover and their estimated prices.",
+  description: "Explore photographers, filmmakers, makeup professionals and artists, with the towns they cover and their estimated prices.",
 };
 
 export default async function CreatorsPage() {

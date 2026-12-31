@@ -63,7 +63,7 @@ function AnswerForm({ onSave, correcting }: { onSave: (answer: Response) => void
         </label>
       )}
       {choice === "Not yet" && <p>Your booking will stay pending. You can answer later from the enquiry.</p>}
-      <button className="quote-action" type="submit">
+      <button className="quote-action" data-press type="submit">
         {correcting ? "Save correction" : choice === "No" ? "Record dispute" : choice === "Not yet" ? "Decide later" : "Save response"}
         <ArrowRightIcon width={18} height={18} />
       </button>
@@ -177,7 +177,7 @@ export function BookingResponse() {
           </label>
           <label className="booking-note">Reason <span>Optional</span><textarea name="reason" rows={2} maxLength={500} /></label>
           <button type="button" onClick={() => dialog.current?.close()}>Keep booking</button>
-          <button type="submit">Record cancellation</button>
+          <button type="submit" data-press>Record cancellation</button>
         </form>
       </dialog>
     </main>

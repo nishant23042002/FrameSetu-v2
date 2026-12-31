@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { placeKey } from "@framesetu/contracts/locations";
 import { BookmarkIcon } from "../header/icons";
 import { describe, isSample, priceRange, type Creator } from "./creators";
 import { ready } from "./ready";
@@ -29,7 +30,11 @@ export function CreatorCard({ creator, query, town, service: wanted, early, save
   const lead = Math.max(0, creator.services.findIndex(({ name }) => name === wanted));
   // A service picked by hand only counts for the search it was picked in.
   const [picked, setPicked] = useState({ lead, at: lead });
-  const at = picked.lead === lead ? picked.at : lead;
+  const available = (index: number) => {
+    const areas = creator.services[index]?.towns;
+    return !town || !areas || areas.some(place => placeKey(place) === placeKey(town));
+  };
+  const at = picked.lead === lead && available(picked.at) ? picked.at : lead;
   const service = creator.services[at]!;
   // The photographs shown so far, the one on top last.
   const [seen, setSeen] = useState([lead]);
@@ -85,6 +90,7 @@ export function CreatorCard({ creator, query, town, service: wanted, early, save
             type="button"
             aria-label={`Show the ${short.toLowerCase()} photo and price`}
             aria-pressed={index === at}
+            disabled={!available(index)}
             onClick={() => setPicked({ lead, at: index })}
             // Fetched as soon as it looks likely to be wanted, so the change is instant.
             onPointerEnter={() => void ready(photo.src)}
@@ -104,7 +110,7 @@ export function CreatorCard({ creator, query, town, service: wanted, early, save
           View portfolio
         </Link>
         {showcase ? <Link className="creator-card-enquire" href={portfolio + "#services"} prefetch={false}>Services</Link> :
-          <button className="creator-card-enquire enquiry-glow" type="button" aria-haspopup="dialog"
+          <button className="creator-card-enquire enquiry-glow" data-press type="button" aria-haspopup="dialog"
           aria-label={`Quick enquiry with ${creator.name}`} onClick={() => onEnquire(service.name)}>
           Quick enquiry
         </button>}

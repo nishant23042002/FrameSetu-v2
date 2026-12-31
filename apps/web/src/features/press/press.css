@@ -1,0 +1,69 @@
+/*
+ * One press, the same everywhere it is used: the button dips while held, a ring leaves its edge (PressEffect), and a
+ * turning frame from the logo shows while there is a wait. It is only for things that do something: save, send, sign
+ * in, and the main way onward on a page. Everything moves by scale, rotate or opacity, and only while needed.
+ */
+@layer components {
+  :where([data-press]) { -webkit-tap-highlight-color: transparent; transition: scale .14s; }
+  [data-press]:active:not(:disabled) { scale: .97; }
+  /* A whole row is too large to dip that far. */
+  [data-press="soft"]:active:not(:disabled) { scale: .99; }
+  /* The header's button already sinks by itself. */
+  .hdr-cta[data-press]:active:not(:disabled) { scale: 1; }
+
+  .press-ring {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    padding: 0;
+    border: 2px solid var(--gh-2);
+    background: transparent;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  [data-press][aria-busy="true"] { cursor: progress; }
+  /* The others fade while they wait. The pressed one stays solid, so it reads as working, not switched off. */
+  [data-press][data-pressed][aria-busy="true"]:disabled { opacity: 1; }
+  [data-press][data-pressed][aria-busy="true"]:not(:has(.press-icon)) > svg { display: none; }
+  .press-icon { position: relative; display: inline-grid; flex: none; place-items: center; }
+
+  /* Two corners of a frame, as in the logo. Half a turn brings them back to where they were. */
+  .press-loader,
+  [data-press][data-pressed][aria-busy="true"]:not(:has(.press-icon))::after,
+  [data-press][data-pressed][aria-busy="true"] .press-icon::after,
+  .press-icon[data-pending]::after {
+    content: "";
+    display: inline-block;
+    flex: none;
+    width: 13px;
+    height: 13px;
+    vertical-align: middle;
+    background:
+      linear-gradient(currentColor 0 0) 0 0 / 7px 2px no-repeat,
+      linear-gradient(currentColor 0 0) 0 0 / 2px 7px no-repeat,
+      linear-gradient(currentColor 0 0) 100% 100% / 7px 2px no-repeat,
+      linear-gradient(currentColor 0 0) 100% 100% / 2px 7px no-repeat;
+  }
+  [data-press][data-pressed][aria-busy="true"]:not(:has(.press-icon))::after { margin-left: 8px; }
+
+  /* A page that arrives at once never shows it. */
+  .press-icon[data-pending] > *,
+  [data-press][data-pressed][aria-busy="true"] .press-icon > * { animation: press-leave 0s .12s forwards; }
+  .press-icon[data-pending]::after,
+  [data-press][data-pressed][aria-busy="true"] .press-icon::after { position: absolute; inset: 0; margin: auto; opacity: 0; animation: press-arrive 0s .12s forwards; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .press-loader, [data-press][data-pressed][aria-busy="true"]:not(:has(.press-icon))::after { animation: press-turn .9s cubic-bezier(.65, 0, .35, 1) infinite; }
+    .press-icon[data-pending]::after,
+    [data-press][data-pressed][aria-busy="true"] .press-icon::after { animation: press-arrive 0s .12s forwards, press-turn .9s cubic-bezier(.65, 0, .35, 1) infinite; }
+  }
+
+  @media (forced-colors: active) {
+    .press-loader, [data-press][data-pressed][aria-busy="true"]::after, [data-pressed] .press-icon::after, .press-icon[data-pending]::after { forced-color-adjust: none; color: ButtonText; }
+  }
+
+  @keyframes press-turn { to { rotate: 180deg; } }
+  @keyframes press-leave { to { visibility: hidden; } }
+  @keyframes press-arrive { to { opacity: 1; } }
+}

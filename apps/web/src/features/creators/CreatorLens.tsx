@@ -341,7 +341,7 @@ export function CreatorLens() {
             <div className="lens-actions">
               <Link className="lens-view" href={`/creators/${creator.slug}?service=${encodeURIComponent(service.name)}`} prefetch={false}>View portfolio</Link>
               {showcase ? <Link className="lens-quote" href="/shortlist">View shortlist</Link> :
-                <Link className="lens-quote enquiry-glow on-dark" href={enquiryHref([creator.slug], service.name)}>Get a quote</Link>}
+                <Link className="lens-quote enquiry-glow on-dark" data-press href={enquiryHref([creator.slug], service.name)}>Get a quote</Link>}
             </div>
           </div>
           <div className="lens-picker">

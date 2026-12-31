@@ -55,7 +55,7 @@ export function SupportForm({ initialTopic = "" }: { initialTopic?: string }) {
         <input type="tel" inputMode="numeric" required pattern="[0-9]{10}" maxLength={10}
           title="Enter 10 digits" placeholder="10 digits" />
       </label>
-      <button type="submit">Preview support case <ArrowRightIcon width={18} height={18} /></button>
+      <button type="submit" data-press>Preview support case <ArrowRightIcon width={18} height={18} /></button>
       <dialog ref={preview} aria-labelledby="case-title">
         <h2 id="case-title">Support case preview</h2>
         <p>{topic}</p>

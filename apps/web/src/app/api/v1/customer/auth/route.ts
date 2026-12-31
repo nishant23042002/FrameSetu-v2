@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { verifyBot } from "../../../../../server/turnstile";
 import { z } from "zod";
 import {
   allowedOrigin, browserIdentity, challengeName, cookie, deviceName, digest, enabled, operation, secure, sessionName, start, token, verify,
@@ -45,6 +46,7 @@ export async function POST(request: NextRequest) {
       const next = token();
       const client = secure ? request.headers.get("x-vercel-forwarded-for") : "local";
       if (!client) return reply({ status: "unavailable" }, 503);
+      if (!await verifyBot(request, "customer")) return reply({ status: "blocked" }, 403);
       const result = await start(input.mobile, client, next);
       const response = reply(result, result.status === "limited" ? 429 : result.status === "blocked" ? 403 : 200);
       if (result.status === "ok") response.cookies.set(challengeName, next, { ...cookie, maxAge: 300 });

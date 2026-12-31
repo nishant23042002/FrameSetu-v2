@@ -5,3 +5,6 @@ const order = ["Mumbai", "Kharghar", "Panvel", "Karjat", "Pen", "Alibag", "Pali"
 const place = (town: string) => (order.includes(town) ? order.indexOf(town) : order.length);
 
 export const towns = [...covered].sort((a, b) => place(a) - place(b));
+
+// Application choices include planned towns even before a creator is listed there.
+export const applicationTowns = [...new Set([...towns, "Khopoli", "Mahad", "Shrivardhan", "Uran"])];

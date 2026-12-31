@@ -1,0 +1,101 @@
+@layer components {
+  .application-status .status-refresh {
+    padding-inline: 16px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--card);
+    color: var(--ink);
+  }
+  .application-status .status-panel {
+    padding: clamp(22px, 3.5vw, 40px);
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    background: radial-gradient(ellipse at top right, color-mix(in srgb, var(--hdr-glow) 32%, transparent), transparent 58%), var(--card);
+    box-shadow: var(--shadow-card);
+  }
+  .status-kicker, .status-privacy, .application-status summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .status-kicker { flex-wrap: wrap; color: var(--muted); font-size: 13px; }
+  .status-kicker span:first-child {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    border-radius: 999px;
+    padding: 6px 12px;
+    background: var(--surface-2);
+    color: var(--ink);
+    font-weight: 550;
+  }
+  .status-kicker span:first-child::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    background: var(--muted);
+    border-radius: 50%;
+  }
+  .status-kicker span[data-submitted="true"]::before { background: var(--ok); }
+  .application-status .status-panel h2 { font-size: clamp(28px, 3.4vw, 42px); margin-block: 20px 12px; }
+  .status-panel p + p { margin-top: 8px; }
+  .status-panel .creator-account-primary { margin-top: 24px; }
+  .status-history { margin-top: 32px; padding-inline: clamp(4px, 2vw, 22px); }
+  .application-status details { border-top: 1px solid var(--line); }
+  .application-status summary {
+    min-height: 54px;
+    list-style: none;
+    font-size: 15px;
+    font-weight: 550;
+    cursor: pointer;
+  }
+  .application-status summary::-webkit-details-marker { display: none; }
+  .application-status summary svg { margin-left: auto; color: var(--muted); }
+  .application-status details[open] summary svg { transform: rotate(180deg); }
+  .application-status details[open] { padding-bottom: 18px; }
+  .status-history summary span:nth-child(2) { margin-left: auto; font-size: 13px; color: var(--muted); font-weight: 400; }
+  .status-history summary svg { margin-left: 0; }
+  .status-history ol { padding-left: 5px; }
+  .status-history li {
+    position: relative;
+    padding-left: 22px;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .status-history li::before {
+    content: "";
+    position: absolute;
+    top: 7px;
+    left: -4px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--accent-text);
+  }
+  .status-history li:has(+ li) { padding-bottom: 14px; }
+  .status-history li:has(+ li)::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 16px;
+    bottom: -7px;
+    width: 1px;
+    background: var(--line);
+  }
+  .status-history li + li::before { background: var(--muted); }
+  .status-history time { display: block; color: var(--muted); font-size: 13px; }
+  .application-status aside > p { margin-bottom: 20px; }
+  .status-privacy { align-items: flex-start; padding-block: 20px 8px; border-top: 1px solid var(--line); }
+  .status-privacy svg { color: var(--accent-text); margin-top: 3px; }
+  @media (max-width: 500px) {
+    .application-status .status-refresh { font-size: 13px; padding-inline: 12px; }
+    .application-status .creator-account-heading { gap: 4px; }
+    .application-status .creator-account-heading h1 { font-size: clamp(28px, 9vw, 38px); }
+    .application-status .status-refresh { border: 0; padding-inline: 0; background: transparent; color: var(--accent-text); }
+    .status-history { margin-top: 26px; }
+    .application-status summary { font-size: 14px; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .application-status summary svg { transition: transform .2s; }
+  }
+}

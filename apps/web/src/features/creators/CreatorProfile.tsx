@@ -18,6 +18,7 @@ import "./creators.css";
 import "./profile.css";
 import { BackLink } from "../back-link/BackLink";
 import { showcase } from "../../showcase";
+import { LinkBusy } from "../press/LinkBusy";
 
 type Props = {
   creator: Creator;
@@ -125,8 +126,8 @@ export function CreatorProfile({ creator, content, initialService, initialStyle,
         onOpen={open}
         actions={(
           <>
-            <Link className="profile-enquire enquiry-glow" href={showcase ? "#services" : enquire} prefetch={false}>
-              {showcase ? "Services" : "Enquire"} <ArrowUpRightIcon width={18} height={18} />
+            <Link className="profile-enquire enquiry-glow" data-press href={showcase ? "#services" : enquire} prefetch={false}>
+              {showcase ? "Services" : "Enquire"} <LinkBusy><ArrowUpRightIcon width={18} height={18} /></LinkBusy>
             </Link>
             <button type="button" className="profile-save" aria-label={`Save ${creator.name}`}
               aria-pressed={stored} onClick={() => toggle(creator.slug)}>
@@ -269,6 +270,14 @@ export function CreatorProfile({ creator, content, initialService, initialStyle,
 
       <section id="services" className="profile-section profile-services" aria-labelledby="services-title">
         <h2 id="services-title">Services <em>&amp; prices</em></h2>
+        {creator.samplePackage && <aside className="artist-package">
+          <small>Sample package</small>
+          <h3>{creator.samplePackage.title} · ₹{creator.samplePackage.price.toLocaleString("en-IN")}</h3>
+          <p>{creator.samplePackage.description}</p>
+          {!showcase && <Link href={enquiryHref([creator.slug], creator.services[0].name) + "&package=sample"} prefetch={false}>
+            Ask about this package <ArrowRightIcon width={16} height={16} />
+          </Link>}
+        </aside>}
         <p>{showcase ? "These examples illustrate how prices and packages will appear on FrameSetu." : "Sample estimates for this preview. Confirm travel, extras and the final price with the creator."}</p>
         <ul>
           {creator.services.map((service) => (

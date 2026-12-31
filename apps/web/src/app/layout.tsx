@@ -10,19 +10,20 @@ import { THEME_COLOR, THEME_SCRIPT } from "../features/header/theme";
 import { InstagramFloat } from "../features/social/InstagramFloat";
 import { AppearanceSwitcher } from "../features/appearance/AppearanceSwitcher";
 import { Snow } from "../features/snow/Snow";
+import { PressEffect } from "../features/press/PressEffect";
 import { typeVariables } from "../features/appearance/type-fonts";
 import { readEnvironment } from "../server/environment";
-import { showcase } from "../showcase";
+import { pilot, showcase } from "../showcase";
 import "./globals.css";
 
 export const metadata: Metadata = {
   // Turns the relative addresses in page previews and canonical links into full ones.
   metadataBase: new URL(readEnvironment(process.env).publicOrigin),
   title: "FrameSetu",
-  description: "Explore photography, films and makeup portfolios across Raigad and Mumbai. Save and compare creators in the FrameSetu preview.",
+  description: "Explore photography, films, makeup and artist portfolios across Raigad and Mumbai. Save and compare creators in the FrameSetu preview.",
   openGraph: {
     title: "FrameSetu | Every moment deserves its frame.",
-    description: "Discover photography, films and makeup. Preview creator portfolios and compare services.",
+    description: "Discover photography, films, makeup and artists. Preview creator portfolios and compare services.",
     siteName: "FrameSetu",
     type: "website",
     images: [{ url: "/media/share/framesetu.jpg", width: 1200, height: 630, alt: "FrameSetu · Every moment deserves its frame." }],
@@ -52,12 +53,14 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <InlineScript html={THEME_SCRIPT} />
       </head>
       <body id="page-top" tabIndex={-1}>
+        {pilot && <div className="pilot-notice" role="note">Test site · Sample creators and prices · No bookings or payments</div>}
         <CreatorProvider enabled={creatorMode !== "closed"}>
           <CustomerAccess><ShortlistProvider>{children}</ShortlistProvider></CustomerAccess>
         </CreatorProvider>
         <InstagramFloat />
         {!showcase && <AppearanceSwitcher />}
         <Snow />
+        <PressEffect />
       </body>
     </html>
   );

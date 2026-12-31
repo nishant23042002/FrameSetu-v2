@@ -73,7 +73,7 @@ export function ReportForm() {
         <input type="tel" inputMode="numeric" required pattern="[0-9]{10}" maxLength={10}
           title="Enter 10 digits" placeholder="10 digits" />
       </label>}
-      <button type="submit">Preview report <ArrowRightIcon width={18} height={18} /></button>
+      <button type="submit" data-press>Preview report <ArrowRightIcon width={18} height={18} /></button>
       <dialog ref={preview} aria-labelledby="report-title">
         <h2 id="report-title">Report preview</h2>
         <p>{reason}</p>

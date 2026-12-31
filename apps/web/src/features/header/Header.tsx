@@ -95,7 +95,7 @@ export function Header() {
           <div className="hdr-mega-pop">
             <p>{copy.popularNow}</p>
             <div>
-              {popular.slice(0, 3).map((q) => (
+              {popular.map((q) => (
                 <button key={q} type="button" className="hdr-pop" data-popular={q}>
                   {q}
                 </button>

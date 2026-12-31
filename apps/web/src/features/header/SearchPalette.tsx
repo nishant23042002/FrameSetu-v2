@@ -49,7 +49,8 @@ type Section = { title: string; layout: "lead" | "rows" | "chips"; rows: Row[] }
 
 const GROUP_ICONS: Record<Exclude<Choice["group"], "services">, IconComponent> = { styles: PaletteIcon, places: PinIcon };
 /** Each craft's services carry its own sign. */
-const serviceIcon = (name: string) => (/makeup|hair|draping/i.test(name) ? BrushIcon : /film|video/i.test(name) ? FilmIcon : CameraIcon);
+const serviceIcon = (name: string) => (/mehendi|rangoli|art|painting|sketch/i.test(name) ? PaletteIcon :
+  /makeup|hair|draping/i.test(name) ? BrushIcon : /film|video/i.test(name) ? FilmIcon : CameraIcon);
 const RECENT_KEY = "fs-recent-searches";
 const rupees = new Intl.NumberFormat("en-IN");
 

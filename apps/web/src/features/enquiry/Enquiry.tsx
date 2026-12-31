@@ -6,14 +6,16 @@ import { useRef, useState, type FormEvent } from "react";
 import { routes } from "../header/content";
 import { ArrowRightIcon, CloseIcon } from "../header/icons";
 import { isSample, priceRange, type Creator, type Service } from "../creators/creators";
-import { towns } from "../creators/directory";
+import { towns, servicePlaces } from "../creators/directory";
+import { distinctPlaces, eventPinPattern, placeKey } from "@framesetu/contracts/locations";
+import { pilot } from "../../showcase";
 import type { Preview } from "./Confirmation";
 import { EnquirySlip } from "./EnquirySlip";
 import { EnquiryTrack } from "./EnquiryTrack";
 import "./enquiry.css";
 import { BackLink } from "../back-link/BackLink";
 
-export type EnquiryProps = { recipients: Creator[]; unavailable?: boolean; initialService?: string; initialTown?: string };
+export type EnquiryProps = { recipients: Creator[]; unavailable?: boolean; initialService?: string; initialTown?: string; initialPackage?: boolean };
 
 /** One answer on the review page, under the creator or part of the enquiry it belongs to. */
 type Row = { group: string; label: string; value: string };
@@ -30,17 +32,23 @@ function today() {
 }
 
 /** What is asked of one creator: which of their services, and the few details that service needs. */
-function Recipient({ creator, service, onService, remove }: {
+function Recipient({ creator, service, onService, remove, initialPackage }: {
   creator: Creator;
   service: Service;
   onService: (name: string) => void;
   remove?: () => void;
+  initialPackage?: boolean;
 }) {
   const makeup = creator.craft === "Makeup artist";
   const film = creator.craft === "Filmmaker";
+  const artist = creator.craft === "Artist";
+  const mehendi = artist && service.name.includes("Mehendi");
+  const eventArt = artist && ["Rangoli Artists", "Live Wedding Painters"].includes(service.name);
   const wedding = service.name.startsWith("Wedding");
-  const label = makeup ? "Looks" : film ? "Film deliverables" : "Coverage";
-  const placeholder = makeup ? "Bridal, reception…" : film ? "Teaser, full film…" : "Hours, moments to capture…";
+  const label = mehendi ? "Design and coverage" : eventArt ? "Venue and setup" : artist ? "Custom order details" :
+    makeup ? "Looks" : film ? "Film deliverables" : "Coverage";
+  const placeholder = mehendi ? "Style, hands, feet…" : eventArt ? "Space, theme, dimensions…" :
+    artist ? "Size, materials, names, colours…" : makeup ? "Bridal, reception…" : film ? "Teaser, full film…" : "Hours, moments to capture…";
 
   return (
     <fieldset className="enquiry-block enquiry-recipient" aria-label={creator.name} data-group={creator.name}>
@@ -63,20 +71,29 @@ function Recipient({ creator, service, onService, remove }: {
         ))}
       </div>
       <div className="enquiry-grid" key={service.name}>
-        <label className={wedding || makeup ? undefined : "wide"}>{label} <small>Optional</small>
+        {creator.samplePackage && service === creator.services[0] && <label className="enquiry-check wide">
+          <input type="checkbox" name="Package" value={creator.samplePackage.title} defaultChecked={initialPackage} />
+          {creator.samplePackage.title} · ₹{creator.samplePackage.price.toLocaleString("en-IN")}
+        </label>}
+        <label className={wedding || makeup || mehendi ? undefined : "wide"}>{label} <small>Optional</small>
           <input name={label} placeholder={placeholder} maxLength={160} />
         </label>
         {wedding && <label>Other wedding dates <small>Optional</small><input name="Other wedding dates" maxLength={120} /></label>}
-        {makeup && <>
+        {(makeup || mehendi) && <>
           <label>People <small>Optional</small><input name="People" type="number" min="1" max="999" /></label>
           <label className="enquiry-check"><input type="checkbox" name="Home service" value="Requested" /> Home service</label>
+        </>}
+        {mehendi && <label className="enquiry-check"><input type="checkbox" name="Travel" value="Requested" /> Travel to venue</label>}
+        {artist && !mehendi && !eventArt && <>
+          <label>Quantity <small>Optional</small><input name="Quantity" type="number" min="1" max="999" /></label>
+          <label>Delivery or collection <small>Optional</small><input name="Delivery" maxLength={100} placeholder="e.g. Courier to Roha" /></label>
         </>}
       </div>
     </fieldset>
   );
 }
 
-export function Enquiry({ recipients, unavailable, initialService, initialTown, onConfirm, quick }: EnquiryProps & {
+export function Enquiry({ recipients, unavailable, initialService, initialTown, initialPackage, onConfirm, quick }: EnquiryProps & {
   onConfirm: (preview: Preview) => void;
   quick?: boolean;
 }) {
@@ -85,6 +102,7 @@ export function Enquiry({ recipients, unavailable, initialService, initialTown, 
   const [services, setServices] = useState<Record<string, string>>({});
   const [occasion, setOccasion] = useState("");
   const [town, setTown] = useState(initialTown ?? "");
+  const [pin, setPin] = useState("");
   const [date, setDate] = useState("");
   const [preferred, setPreferred] = useState("");
   const [flexible, setFlexible] = useState(false);
@@ -118,15 +136,19 @@ export function Enquiry({ recipients, unavailable, initialService, initialTown, 
     { label: "Occasion", value: occasion.trim() },
     { label: "Date", value: timing },
     { label: "Town", value: town.trim() },
-    { label: "Your details", value: name.trim() && new RegExp(`^${mobilePattern}$`).test(mobile) ? name.trim() : "" },
+    ...(pilot ? [] : [{ label: "Your details", value: name.trim() && new RegExp(`^${mobilePattern}$`).test(mobile) ? name.trim() : "" }]),
   ];
   const filled = checks.filter((check) => check.value).length;
-  const ready = filled === checks.length;
+  const pinValid = !pin || new RegExp("^" + eventPinPattern + "$").test(pin);
+  const ready = filled === checks.length && pinValid;
 
   // Towns everyone chosen has listed, and whether the one typed is among them.
-  const places = chosen.map((creator) => [creator.base, ...creator.covers]).reduce((all, next) => all.filter((item) => next.includes(item)));
-  const known = towns.find((item) => item.toLowerCase() === town.trim().toLowerCase());
-  const elsewhere = known ? chosen.filter((creator) => creator.base !== known && !creator.covers.includes(known)) : [];
+  const areas = picked.map(({ creator, service }) => servicePlaces(creator, service));
+  const serves = (list: readonly string[], place: string) => list.some(item => placeKey(item) === placeKey(place));
+  const places = areas.reduce((all, next) => all.filter(item => serves(next, item)));
+  const suggestions = distinctPlaces([...towns, ...areas.flat()]);
+  const known = suggestions.find(item => placeKey(item) === placeKey(town));
+  const elsewhere = chosen.filter((_, index) => !serves(areas[index]!, town));
 
   function toTop() {
     heading.current?.focus();
@@ -166,13 +188,14 @@ export function Enquiry({ recipients, unavailable, initialService, initialTown, 
           : only ? <>Ask {only.creator.name} about <em>your date.</em></>
           : <>One brief for <em>{chosen.length} creators.</em></>}
       </h1>
-      <p className="enquiry-note">Preview only. Nothing will be sent. Use sample contact details.</p>
+      <p className="enquiry-note">{pilot ? "Test enquiry. Use fictional details only. Nothing will be sent to a creator." :
+        "Preview only. Nothing will be sent. Use sample contact details."}</p>
 
       <form className="enquiry-form" hidden={review.length > 0} onSubmit={showReview} autoComplete="off" method="post">
         <div className="enquiry-steps">
           <section aria-label="Selected creators">
             {picked.map(({ creator, service }) => (
-              <Recipient key={creator.slug} creator={creator} service={service}
+              <Recipient key={creator.slug} creator={creator} service={service} initialPackage={initialPackage}
                 onService={(next) => setServices((current) => ({ ...current, [creator.slug]: next }))}
                 remove={chosen.length > 1 ? () => setChosen(chosen.filter((item) => item !== creator)) : undefined} />
             ))}
@@ -185,12 +208,12 @@ export function Enquiry({ recipients, unavailable, initialService, initialTown, 
                 <button key={item} type="button" aria-pressed={occasion === item} onClick={() => setOccasion(item)}>{item}</button>
               ))}
             </div>
-            <label>Event type
+            <label>{only?.creator.craft === "Artist" ? "Occasion or order type" : "Event type"}
               <input name="Event type" value={occasion} onChange={(event) => setOccasion(event.target.value)}
                 placeholder="Tap one above or write your own" required pattern=".*\S.*" maxLength={80} />
             </label>
             <div className="enquiry-grid">
-              <div>
+              <div className="wide">
                 <label>{flexible ? "Preferred dates" : "Event date"}
                   {flexible ? <input name="Preferred dates" value={preferred} onChange={(event) => setPreferred(event.target.value)} placeholder="e.g. Any weekend in May" maxLength={100} /> :
                     <input name="Event date" type="date" value={date} onChange={(event) => setDate(event.target.value)} min={today()} required />}
@@ -199,15 +222,25 @@ export function Enquiry({ recipients, unavailable, initialService, initialTown, 
                   onChange={(event) => setFlexible(event.target.checked)} /> Dates are flexible</label>
               </div>
               <div>
-                <label>Town
+                <label>Town or locality
                   <input name="Town" value={town} onChange={(event) => setTown(event.target.value)} list="enquiry-towns"
                     required pattern=".*\S.*" maxLength={80} placeholder="e.g. Alibag" />
                 </label>
-                <datalist id="enquiry-towns">{towns.map((item) => <option key={item} value={item} />)}</datalist>
+                <datalist id="enquiry-towns">{suggestions.map((item) => <option key={item} value={item} />)}</datalist>
                 <p className="town-note" aria-live="polite">
-                  {known && (elsewhere.length
+                  {town.trim() && !known ? "You can still ask about travel to this location." : known && (elsewhere.length
                     ? `${list.format(elsewhere.map((creator) => creator.name))} ${elsewhere.length > 1 ? "haven’t" : "hasn’t"} listed ${known}. You can still ask.`
                     : `${names} ${chosen.length > 1 ? "have" : "has"} listed ${known}.`)}
+                </p>
+              </div>
+              <div>
+                <label>Event PIN code <small>Optional</small>
+                  <input name="PIN code" inputMode="numeric" autoComplete="postal-code" pattern={eventPinPattern}
+                    maxLength={6} placeholder="6 digits" value={pin} aria-invalid={!pinValid}
+                    aria-describedby="event-pin-hint" onChange={event => setPin(event.target.value.trim())} />
+                </label>
+                <p className="town-note" id="event-pin-hint" aria-live="polite">
+                  {pinValid ? "Helps creators estimate travel." : "Enter 6 digits starting with 1–9, or leave it blank."}
                 </p>
               </div>
             </div>
@@ -229,7 +262,7 @@ export function Enquiry({ recipients, unavailable, initialService, initialTown, 
             </details>
           </section>
 
-          <section className="enquiry-block" aria-label="Your details" data-group="Your details">
+          {!pilot && <section className="enquiry-block" aria-label="Your details" data-group="Your details">
             <h2>How can they reach you?</h2>
             <div className="enquiry-grid">
               <label>Full name
@@ -246,7 +279,7 @@ export function Enquiry({ recipients, unavailable, initialService, initialTown, 
             <label className="enquiry-check consent" key={names}>
               <input type="checkbox" required /> I agree to share this enquiry with {names} when enquiries open.
             </label>
-          </section>
+          </section>}
         </div>
 
         <div className="enquiry-side">
@@ -256,10 +289,10 @@ export function Enquiry({ recipients, unavailable, initialService, initialTown, 
               <strong>{only ? priceRange(only.service) : `${chosen.length} creators`}</strong>
               <span>{only ? `${only.service.unit} · Estimate` : "Each with their own estimate"}</span>
             </p>
-            <button className={ready ? "enquiry-primary enquiry-glow" : "enquiry-primary"} type="submit">
+            <button className={ready ? "enquiry-primary enquiry-glow" : "enquiry-primary"} data-press type="submit">
               Review enquiry <ArrowRightIcon width={18} height={18} />
             </button>
-            <p className="dock-progress" aria-live="polite">{ready ? "Ready to review" : `${filled} of ${checks.length} added`}</p>
+            <p className="dock-progress" aria-live="polite">{ready ? "Ready to review" : !pinValid ? "Check PIN code" : `${filled} of ${checks.length} added`}</p>
           </div>
         </div>
       </form>
@@ -267,7 +300,7 @@ export function Enquiry({ recipients, unavailable, initialService, initialTown, 
       {review.length > 0 && (
         <section className="enquiry-review" aria-label="Review">
           <p>
-            {only ? `This is what ${only.creator.name} will see when enquiries open.`
+            {pilot ? "Review your sample. Only creator and service selections can be saved." : only ? `This is what ${only.creator.name} will see when enquiries open.`
               : "Each creator will see your event and contact details, and only the answers about their own service."}
           </p>
           <div className="review-cards">
@@ -287,9 +320,10 @@ export function Enquiry({ recipients, unavailable, initialService, initialTown, 
               );
             })}
           </div>
-          <p>Mobile verification and sending are unavailable in this preview.</p>
+          <p>{pilot ? "No message will be sent. You can save your selection after signing in." :
+            "Mobile verification and sending are unavailable in this preview."}</p>
           <div className="review-actions">
-            <button className="enquiry-primary" type="button" onClick={() => onConfirm({ recipients: picked, town: town.trim(), timing: timing || "Flexible dates" })}>
+            <button className="enquiry-primary" data-press type="button" onClick={() => onConfirm({ recipients: picked, town: town.trim(), pin, timing: timing || "Flexible dates" })}>
               Preview confirmation <ArrowRightIcon width={18} height={18} />
             </button>
             <button type="button" onClick={() => { setReview([]); toTop(); }}>Edit enquiry</button>

@@ -24,10 +24,11 @@ export const NAV_ICONS: Record<string, IconComponent> = {
   "our-story": FeatherIcon,
 };
 
-/** The four crafts shown as tiles in the phone menu. */
+/** The crafts shown in the phone menu. */
 export const CRAFT_ICONS = {
   photo: CameraIcon,
   film: FilmIcon,
   beauty: BrushIcon,
+  artists: PaletteIcon,
   salon: ScissorsIcon,
 } as const;

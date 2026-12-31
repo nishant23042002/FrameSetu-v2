@@ -242,12 +242,67 @@
 
   .directory-choices.directory-chips button {
     padding-inline: 6px;
-    font-size: clamp(12px, 3.4vw, 13px);
+    font-size: clamp(11px, 3.4vw, 13px);
   }
 
   .directory-choices.directory-chips button[aria-pressed="true"],
   .directory-choices.directory-crafts button[aria-pressed="true"] {
     border-color: var(--btn-bg);
+  }
+  @media (max-width: 380px) {
+    .directory-choices.directory-chips button { padding-inline: 3px; }
+  }
+
+  .directory-choices i { display: none; }
+
+  /* Phones: each craft is a picture with its name under it, and the chosen one is inked and ringed in gold. */
+  @media (max-width: 599px) {
+    .directory-chips {
+      justify-content: space-between;
+      padding: 4px 1px 0;
+      border-radius: 0;
+      background: none;
+    }
+
+    .directory-choices.directory-chips button {
+      flex: 0 1 auto;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 8px;
+      min-width: 0;
+      padding: 0;
+      border: 0;
+      border-radius: 16px;
+      background: none;
+      color: var(--muted);
+      font-size: clamp(11px, 3.1vw, 12.5px);
+      font-weight: 550;
+    }
+
+    .directory-choices.directory-chips i {
+      display: grid;
+      place-items: center;
+      width: clamp(46px, 13.5vw, 54px);
+      aspect-ratio: 1;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      background: var(--card);
+      color: var(--ink);
+      box-shadow: var(--shadow-card);
+    }
+
+    .directory-choices.directory-chips button[aria-pressed="true"] { background: none; color: var(--ink); font-weight: 700; }
+    .directory-choices.directory-chips button[aria-pressed="true"] i {
+      border-color: transparent;
+      background: var(--btn-bg);
+      color: var(--btn-fg);
+      box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--gh-2);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .directory-choices.directory-chips i { transition: background-color .2s, color .2s, box-shadow .25s, scale .15s; }
+    .directory-choices.directory-chips button:active i { scale: .92; }
   }
 
   .directory-tools > div:last-child {

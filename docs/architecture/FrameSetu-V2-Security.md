@@ -8,9 +8,9 @@ This document resolves conflicts across the seven design steps. The linked docum
 
 ## 1. Confirmed scope
 
-One creator account owns one business. Three active categories and 30 services, including Makeup Training. Raigad first, with Mumbai and other areas evaluated through verified demand and coverage. Salon Services is Coming Soon. One free month on first eligible publication, then ₹999/month excluding taxes, with permitted fees disclosed before payment. Manual Razorpay renewal, at most one future paid month. No customer payment processing.
+One creator account owns one business. Four active categories and 44 services, including Makeup Training. Raigad first, with Mumbai and other areas evaluated through verified demand and coverage. Salon Services is Coming Soon. One free month on first eligible publication, then ₹999/month excluding taxes, with permitted fees disclosed before payment. Manual Razorpay renewal, at most one future paid month. No customer payment processing.
 
-All services display a price range. Two independent reviewers approve a founder's listing. One guest enquiry can reach up to three businesses. Optional follow-ups on days 2, 7 and 15. Customer-confirmed booking and completion are prerequisites for verified reviews. Recovery targets are at most 15 minutes of database changes lost and four hours to restore core service.
+All services display a starting price or range. Two independent reviewers approve a founder's listing. One guest enquiry can reach up to three businesses. Optional follow-ups on days 2, 7 and 15. Customer-confirmed booking and completion are prerequisites for verified reviews. Recovery targets are at most 15 minutes of database changes lost and four hours to restore core service. Daily encrypted snapshots alone cannot meet this target. Require tested continuous recovery in India before operational release.
 
 ## 2. Customer access after changes
 
@@ -153,10 +153,10 @@ These are recommendations for a production setup, not claims that accounts are a
 | Need | Recommended route | Required proof |
 |---|---|---|
 | Web and background work | Managed Next.js hosting and on-demand functions from the same TypeScript repository. See the [cost plan](FrameSetu-V2-Cost-Plan.md). | HTTPS, restricted network, separate secrets, worker health, rollback and private data isolation |
-| PostgreSQL | India-based database and recovery copies required. Confirmed private RDS PostgreSQL db.t4g.micro in Mumbai, with db.t4g.small as the upgrade option and 30-day automated backups. | Runtime RLS tests, btree_gist, backup retention, region and witnessed restore |
-| Creator identity | Server-owned sessions with confirmed MSG91 OTP, SimpleWebAuthn passkeys and authenticator codes. Use separate staff MFA and guest verification. See the [integration plan](FrameSetu-V2-Integrations.md). | Verify configured OTP lifetime, challenge limits, session revocation, recovery factor support and isolation. Reject an incompatible configuration. |
-| SMS | MSG91 confirmed for mobile login. Use the SendOTP and Verify OTP APIs, with approved sender and templates. | Entity registration, headers, templates, approved consent route, delivery receipts and real OTP tests. Verify purpose isolation and provider limits. |
-| Media | Private S3 storage in India, controlled delivery via application gateway and a CDN only where access checks survive caching. | Origin inaccessible directly, upload quarantine, metadata stripping, withdrawal and restore tests. |
+| PostgreSQL | Prefer PostgreSQL 18 in Mumbai. Singapore is an approved fallback subject to the cross-border review in the [implementation plan](FrameSetu-V2-Implementation-Plan.md). Keep independent recovery copies in India. Require daily encrypted snapshots with 30-day retention and independent recovery evidence. | Runtime RLS tests, btree_gist, backup retention, region and witnessed restore |
+| Creator identity | Server-owned sessions with confirmed 2Factor OTP, SimpleWebAuthn passkeys and authenticator codes. Use separate staff MFA and guest verification. See the [integration plan](FrameSetu-V2-Integrations.md). | Verify configured OTP lifetime, challenge limits, session revocation, recovery factor support and isolation. Reject an incompatible configuration. |
+| SMS | 2Factor confirmed for mobile login. Use custom codes with server-owned verification and Turnstile, with approved sender and templates. | Entity registration, headers, templates, approved consent route, delivery receipts and real OTP tests. Verify purpose isolation and provider limits. |
+| Media | Private R2 subject to verified India residency, controlled delivery via a Worker with mandatory current access checks on every request. | Origin inaccessible directly, upload quarantine, metadata stripping, withdrawal and restore tests. |
 | Billing | Razorpay Standard Checkout with one-time Orders, live capture and signed events. | Merchant approval, exact tax/fee calculation, live payment, source refund and reconciliation. |
 | Monitoring | Structured redacted logs, uptime checks, alerting, independent recovery evidence and on-call escalation. | Verified alert delivery, approved retention, restore drill and named incident responders. |
 
@@ -191,10 +191,10 @@ Check the production website on real Android and iOS devices. Test accessibility
 
 ### Technical references
 
-[OWASP multifactor authentication](https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html) · [Session management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) · [Authorisation](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html) · [AWS temporary credentials and IAM](https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html)
+[OWASP multifactor authentication](https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html) · [Session management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) · [Authorisation](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)
 
 [PostgreSQL row security](https://www.postgresql.org/docs/current/ddl-rowsecurity.html) · [Constraints](https://www.postgresql.org/docs/current/ddl-constraints.html) · [Range exclusions](https://www.postgresql.org/docs/current/rangetypes.html)
 
 [Supabase phone login](https://supabase.com/docs/guides/auth/phone-login) · [SMS hook](https://supabase.com/docs/guides/auth/auth-hooks/send-sms-hook) · [Regions](https://supabase.com/docs/guides/platform/regions) · [Backups](https://supabase.com/docs/guides/platform/backups)
 
-[TRAI sender guidance](https://www.trai.gov.in/advice-to-senders) · [MSG91 DLT setup](https://msg91.com/en/help/dlt-registration-in-india/step-by-step-guide-to-implement-dlt-in-sms) · [CloudFront signed URLs](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-signed-urls.html) · [S3 origin protection](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html)
+[TRAI sender guidance](https://www.trai.gov.in/advice-to-senders) · [2Factor](https://www.2factor.in/v3/sms-api) · [R2 residency](https://developers.cloudflare.com/r2/reference/data-location/)

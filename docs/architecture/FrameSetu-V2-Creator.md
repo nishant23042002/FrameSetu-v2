@@ -8,13 +8,13 @@ One verified owner manages one business. A business can advertise multiple categ
 
 ## 1. Mobile application
 
-Register by mobile OTP. Create the business and private draft once. Open the dashboard immediately with a progress checklist, save and resume, review status and support. Show the free month, ₹999/month plus applicable taxes and permitted fees, manual renewal, trial start rule and no guarantee of bookings before submission.
+Register by mobile OTP. Create the business and private draft once. Open My Application with the seven-step checklist, save and resume, review status, corrections, appeal and support. Show the free month, ₹999/month plus applicable taxes and permitted fees, manual renewal, trial start rule and no guarantee of bookings before submission.
 
 | Screen | Required to submit | Optional or conditional |
 |---|---|---|
 | 1. Account | Verified mobile, full name, terms acceptance and privacy notice | Email, preferred language, recovery contact |
 | 2. Business | Individual or studio, public name, authorised contact, primary town, introduction, portrait or logo, cover | Secondary bases, public studio address, start year, team size, languages, social links |
-| 3. Services | At least one of the 30 active services, delivery mode, coverage per offer, estimated price range and unit | Styles, occasions, travel limits, advance notice, availability notes, training credentials |
+| 3. Services | At least one of the 44 active services or an unlisted service proposal, delivery mode, coverage per offer, starting price and unit | Styles, occasions, travel limits, advance notice, availability notes, training credentials |
 | 4. Packages | A clear description and inclusions for each offer | One or more packages, extras and terms. A simple offer is enough to publish. |
 | 5. Portfolio | Representative work for each advertised category, linked to the relevant offers, with rights and permission declarations | Albums, captions, featured projects, video links and before/after pairs |
 | 6. Contact | Private verified enquiry destination and notification preference | Separately verified public business contact, Call and WhatsApp permissions, secondary contact |
@@ -28,19 +28,20 @@ Use English and Marathi text without forcing translation. Collect experience as 
 
 A single public page has a stable URL, cover, logo or portrait, name, verification explanation, primary base, introduction, service sections, project gallery, pricing, service areas, availability notes and enquiry button. Show approved public contact actions and social links only when enabled. Display reviews only when eligible and moderated. Keep an accessible mobile enquiry action. Use a category switcher for mixed businesses.
 
-- Derive categories from approved services. Require one representative project per advertised category. A combined photo and film project may satisfy both if it contains distinct photo and film work.
+- Derive categories from approved services. Artists may offer Art & Handmade Creations, Mehendi Artists and Additional Artist Services under one category. Require representative work for each selected artist subcategory. Require one representative project per advertised category. A combined photo and film project may satisfy both if it contains distinct photo and film work.
 - Within a category, Studio owners can create, rename, reorder and remove portfolio collections. Give each collection and item a stable ID. Store its display order, caption, style tags and optional service link separately from the image file. Replacing an image creates a new asset with its own permissions. A removed item must disappear from the gallery, viewer and any featured placement when the change takes effect.
 - The public profile reads the approved collections in order. All work introduces each collection with its first image before showing the remaining work. Keep the collection order in the viewer and omit empty collections. The homepage can select a smaller set of featured images independently.
 - Permit a service without a dedicated project when the business has representative work for that category. Do not label unrelated work as a sample of that service or match unsupported style filters.
 - A training-only provider can submit a teaching demonstration, course sample or authorised student-work example with clear attribution. A certificate alone is not a portfolio.
 - On each offer, choose matching service areas and delivery modes. Require explicit confirmation for district coverage. Copying coverage to another offer requires review. For a remote course, allow remote delivery without a physical service area.
+- Accept a typed primary or secondary base and individual service areas, including villages and localities outside the suggestions. Keep each name with its draft and submission. Allow a district qualifier for duplicate names. Reuse saved areas as choices for new offers and allow additional places per offer. Normalise spacing and case for matching. The reviewer resolves new names through the location catalogue before publication. A typed locality never implies district-wide coverage.
 - Availability notes indicate preferences. A customer can ask about a date. A quote or enquiry does not reserve it. Show an update date and avoid claims of live availability without verified scheduling data.
 - Keep the login phone private. Public Call and WhatsApp each require an affirmative setting, verified number and publication permission. Permission for one channel does not enable the other. Explain that a public contact can be copied.
 - Show only eligible active offers. Pause an offer immediately on request. Re-enabling a previously withdrawn offer requires a reviewed revision. A business can hide its listing while retaining dashboard access. A pause does not restart the trial.
 
 ## 3. Pricing and packages
 
-Each public service shows an estimated price range, such as ₹5,000–₹25,000 per event. The creator enters the minimum and maximum, unit, inclusions and what affects the price. Both bounds are required in integer paise, currency INR, with 0 < minimum < maximum. Units include hour, day, event, project, person, look, session and course. Duration and scope are separate fields. The example is illustrative. Creators choose their own ranges.
+Each public service shows a starting price or an estimated range. The creator enters a positive minimum, optional higher maximum, unit, inclusions and what affects the price. Store amounts in integer paise, currency INR. Use “From ₹…” when the maximum is absent. Do not infer an upper bound. Units include hour, day, event, project, person, look, session, course, hand and item. Mehendi offers support per hand and per event, home service, travel, availability and bridal packages. Art offers can use per item or project. Duration and scope are separate fields. The example is illustrative. Creators choose their own ranges.
 
 Every service requires a visible estimated range, with Get a Quote for the exact price. An optional package can have a single price when its deliverables are fixed, or a range when the scope varies. A package cannot hide the service range.
 
@@ -53,11 +54,13 @@ A package has a title, primary offer, included services, price mode, unit, durat
 | Makeup | Occasion, looks, people, technique, duration, studio/home, hair, draping, lashes, travel and early-start fees |
 | Training | Level, syllabus, course length, format, materials, batch size and evidence for certification claims |
 
-Show both bounds and the unit on search cards, profiles, comparison and enquiry previews. Compare like units only. Never combine day rates and event prices into one range. A budget filter matches overlapping ranges and labels them as estimates. Show what affects the price and list travel or extras separately. A creator must explain a quote outside the advertised range. Historical enquiries retain both bounds, the unit and terms shown at submission.
+Show the starting price or both bounds and the unit on search cards, profiles, comparison and enquiry previews. Compare like units only. Never combine day rates and event prices into one range. A budget filter matches overlapping ranges and labels them as estimates. Show what affects the price and list travel or extras separately. A creator must explain a quote outside the advertised range. Historical enquiries retain both bounds, the unit and terms shown at submission.
 
 ## 4. Portfolio and publication rights
 
-Recommend 10–20 strong images and 2–3 videos when available. These are suggestions. A filmmaker can submit a reel and stills. Accept approved video links with a reviewed thumbnail, click-to-load playback and a fallback when unavailable. Review the destination and provider ID. Treat changes to external content as a moderation risk. Never accept arbitrary embed code.
+Applicants may supply Instagram, Facebook, LinkedIn and portfolio links as private review evidence. Authorised FrameSetu reviewers can compare them with the submitted work. These links are optional, confer no verification status and require separate permission for public use.
+
+Recommend 10–20 strong images and 2–3 videos when available. These are suggestions. A filmmaker can submit a reel and stills. Accept private MP4 uploads with a still or approved video links with a reviewed thumbnail, click-to-load playback and a fallback when unavailable. Review the destination and provider ID. For production uploads, use private object storage, validate and transcode before publication and serve only approved derivatives. Treat changes to external content as a moderation risk. Never accept arbitrary embed code.
 
 | Content | Permission and review |
 |---|---|
@@ -84,7 +87,7 @@ If a before/after pair loses one item, remove the pair. If a cover is removed, u
 2. Verify the business and authority using a verified callback, business account control or equivalent evidence. Check the number, claimed locations and actual services. Flag matching contacts, names, portfolio fingerprints or social links for human review. Never merge automatically.
 3. Verify representative work, publication rights, private versus public fields, package consistency, service areas, external links and permitted tags. Review each new asset and changed field. Confirm pricing units and travel terms.
 4. Record checklist outcomes and reasons. Return specific fields for correction. No self-approval. Require two independent reviewers for a founder's listing. Close unresolved duplicate and ownership cases before approval.
-5. Recheck ownership, revision, permissions, evidence expiry and business status in one transaction. Lock the business and validate the current review decision. Publish the approved snapshot only when eligible. Record the decision and publication, update the public pointer and queue notifications and cache refresh. First publication and trial grant must succeed together. A failed transaction leaves the previous public state intact.
+5. Lock the business and verify ownership, revision, permissions, evidence expiry and status. Record final approval and grant Creator Studio access to the verified owner atomically. Enforce this grant on the server for Studio pages and operations. Keep the first approved profile private until the owner chooses Go live. Recheck eligibility then publish the approved snapshot, update the public pointer and queue notifications and cache refresh. First publication and trial grant must succeed together. A failed transaction leaves the previous public state intact.
 6. Show the creator the result, affected fields, next action and trial or paid validity. A later approval cannot reset the trial or override a suspension. An expired creator may complete review and renew before publication.
 
 **Edits to live profiles.** Ordinary revisions remain private until approved. Keep the last approved content available while reviewing edits. Withdrawals, phone revocations, rights expiry, suspension and unsafe content override every revision immediately. Price or service changes apply to new enquiries only. Do not silently republish an approved but unpublished revision after a later change.
@@ -116,12 +119,12 @@ Store private evidence outside public profile payloads. Use versioned validated 
 - A makeup artist can publish Marathi copy and offer bridal work and training with different prices, locations and enquiry fields.
 - A combined studio has one profile and subscription. Removing film evidence hides film offers and combined packages while keeping eligible photography visible.
 - A creator cannot use another business's upload, package or contact. Public responses contain no private evidence or login phone.
-- Simultaneous approvals create one publication and one trial. A submission changed or withdrawn during review cannot be approved from a stale screen.
+- Simultaneous approvals create one Studio grant. Repeated Go live requests create one publication and one trial. A submission changed or withdrawn during review cannot be approved from a stale screen.
 - A founder cannot approve their own account. A second independent approval is required.
 - Revoking a photo or WhatsApp permission while an edit is pending prevents old and new revisions from exposing it.
 - A coverage invitation cannot change a creator's service area without explicit acceptance and review. An eligible publication can trigger one consented area alert.
 
-**Confirmed** — estimated price ranges for every service and two independent reviewers for a founder's listing. The founder cannot participate in either decision.
+**Confirmed** — a starting price or estimated range for every service and two independent reviewers for a founder's listing. The founder cannot participate in either decision.
 
 Continue to [Step 4 — Subscriptions, checkout, renewals and refunds](FrameSetu-V2-Billing.md). No implementation or database migration is part of this review.
 

@@ -5,9 +5,9 @@ import { countFor, craftNames, readChoices } from "../creators/directory";
 import { categoryServices } from "./services";
 
 describe("categoryServices", () => {
-  it("keeps all 30 catalogue filters intact, including services without offers", () => {
+  it("keeps all 44 catalogue filters intact, including services without offers", () => {
     const names = Object.values(catalogue).flat();
-    expect(new Set(names).size).toBe(30);
+    expect(new Set(names).size).toBe(44);
     for (const craft of craftNames) {
       for (const service of catalogue[craft]) {
         expect(readChoices(new URLSearchParams({ craft, service })).filters.service).toBe(service);
@@ -27,7 +27,7 @@ describe("categoryServices", () => {
         .filter((service) => service.name === offer.name && service.unit === offer.unit);
       expect(offer.price).toEqual([
         Math.min(...listed.map(({ price }) => price[0])),
-        Math.max(...listed.map(({ price }) => price[1])),
+        Math.max(...listed.map(({ price }) => price[1]!)),
       ]);
     }
     expect(offers.map((offer) => offer.creators)).toEqual(offers.map((offer) => offer.creators).sort((a, b) => b - a));

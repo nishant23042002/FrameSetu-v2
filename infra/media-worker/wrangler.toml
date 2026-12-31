@@ -1,0 +1,10 @@
+name = "framesetu-media"
+main = "index.mjs"
+compatibility_date = "2026-01-01"
+workers_dev = false
+preview_urls = false
+
+# Set the verified deployment's custom domain, AUTH_ORIGIN and secret before enabling.
+[[r2_buckets]]
+binding = "DERIVATIVES"
+bucket_name = "framesetu-derivatives"

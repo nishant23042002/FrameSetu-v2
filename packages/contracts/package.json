@@ -2,7 +2,11 @@
   "name": "@framesetu/contracts",
   "private": true,
   "type": "module",
-  "exports": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./catalogue": "./src/catalogue.ts",
+    "./locations": "./src/locations.ts"
+  },
   "dependencies": {
     "zod": "4.6.7"
   },

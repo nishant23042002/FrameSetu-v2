@@ -6,7 +6,7 @@
 
 ## 1. Commercial rules
 
-Confirmed — free registration, one free calendar month, then ₹999 per business per month. One business can offer all three active categories under the same subscription. Customers browse and enquire for free. Creators and customers settle service bookings directly. FrameSetu collects only its own subscription fees.
+Confirmed — free registration, one free calendar month, then ₹999 per business per month. One business can offer all four active categories under the same subscription. Confirm the Artists launch terms before accepting payment. Customers browse and enquire for free. Creators and customers settle service bookings directly. FrameSetu collects only its own subscription fees.
 
 **Confirmed checkout basis** — ₹999 excluding taxes. Store 99,900 paise as the base price. Advertise ₹999/month + applicable taxes and disclose any applicable fees before checkout. On the renewal screen show the base, each permitted customer charge, tax by component and total before the creator approves payment. Confirm GST status, tax treatment, invoice format and credit-note requirements with the accountant before activation. Keep a versioned breakdown on each order.
 

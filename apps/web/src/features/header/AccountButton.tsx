@@ -9,6 +9,7 @@ import { useCreatorSession } from "../creators/CreatorSession";
 import { creatorRequest } from "../creators/creatorRequest";
 import { routes } from "./content";
 import { ArrowRightIcon, CameraIcon, CloseIcon, UserIcon } from "./icons";
+import { LinkBusy } from "../press/LinkBusy";
 import "./account.css";
 
 type Role = "Customer" | "Creator";
@@ -62,7 +63,7 @@ export function AccountButton({ onOpen, dock = false }: { onOpen?: () => void; d
     if (role === "Customer" && path.startsWith("/account/")) {
       close();
       router.replace(routes.home);
-    } else if (role === "Creator" && (path === routes.creatorSignIn || path === routes.creatorDashboard || path === routes.creatorAccount)) {
+    } else if (role === "Creator" && (path === routes.creatorSignIn || path === routes.creatorDashboard || path.startsWith(routes.join + "/"))) {
       window.location.replace(routes.creatorSignIn);
     } else {
       setMessage(role + " signed out.");
@@ -107,16 +108,16 @@ export function AccountButton({ onOpen, dock = false }: { onOpen?: () => void; d
               <Link href={routes.settings} onClick={close}>Account settings <ArrowRightIcon /></Link>
             </>}
             <Link href={routes.devices} onClick={close}>{customer.pending ? "Approve this browser" : "Devices & recovery"} <ArrowRightIcon /></Link>
-            <button type="button" className="account-logout" disabled={!!busy} onClick={() => void signOut("Customer")}>Sign out as customer</button>
+            <button type="button" className="account-logout" data-press aria-busy={busy === "Customer"} disabled={!!busy} onClick={() => void signOut("Customer")}>Sign out as customer</button>
           </section>}
           {creator.signedIn ? <section aria-label="Creator">
             <div className="account-role">
               <CameraIcon /><h3>Creator</h3>
               <span data-active="true">Signed in</span>
             </div>
-            <Link className="account-primary" href={creator.href} onClick={close}>{creator.label} <ArrowRightIcon /></Link>
+            <Link className="account-primary" data-press href={creator.href} onClick={close}>{creator.label} <LinkBusy><ArrowRightIcon /></LinkBusy></Link>
             <Link href={routes.creatorSignIn} onClick={close}>Creator security <ArrowRightIcon /></Link>
-            <button type="button" className="account-logout" disabled={!!busy} onClick={() => void signOut("Creator")}>Sign out as creator</button>
+            <button type="button" className="account-logout" data-press aria-busy={busy === "Creator"} disabled={!!busy} onClick={() => void signOut("Creator")}>Sign out as creator</button>
           </section> : <p className="account-note">
             Are you a creator? <Link href={routes.creatorSignIn} onClick={close}>Creator sign-in</Link>
           </p>}

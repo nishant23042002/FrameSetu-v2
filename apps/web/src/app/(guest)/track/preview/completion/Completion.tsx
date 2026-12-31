@@ -51,7 +51,7 @@ function ReviewForm({ initial, save }: { initial?: Review; save: (review: Review
         <input type="checkbox" required />
         <span>I agree to publish my rating, review and display name on {studio.creator.name}’s profile after moderation.</span>
       </label>
-      <button className="quote-action" type="submit">{initial ? "Submit revision" : "Submit review"} <ArrowRightIcon width={18} height={18} /></button>
+      <button className="quote-action" data-press type="submit">{initial ? "Submit revision" : "Submit review"} <ArrowRightIcon width={18} height={18} /></button>
     </form>
   );
 }
@@ -110,7 +110,7 @@ export function Completion() {
               </fieldset>
               {choice === "disputed" && <p>Support can help resolve the issue. Reviews stay closed while completion is disputed.</p>}
               {choice === "pending" && <p>You can return to this enquiry once the work is ready.</p>}
-              <button className="quote-action" type="submit">
+              <button className="quote-action" data-press type="submit">
                 {choice === "completed" ? "Confirm completion" : choice === "disputed" ? "Record problem" : "Save response"}
               </button>
             </form>

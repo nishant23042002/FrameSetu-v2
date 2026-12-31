@@ -7,13 +7,15 @@ import { routes } from "../../../../features/header/content";
 import { useRef, useState, type CSSProperties } from "react";
 import { catalogue } from "../../../../features/creators/catalogue";
 import { crafts, type Craft } from "../../../../features/creators/creators";
-import { ArrowRightIcon, BrushIcon, CameraIcon, CheckIcon, CloseIcon, FilmIcon, ArrowUpRightIcon } from "../../../../features/header/icons";
+import { ArrowRightIcon, BrushIcon, CameraIcon, CheckIcon, CloseIcon, FilmIcon, ArrowUpRightIcon, PaletteIcon } from "../../../../features/header/icons";
 import { frames, type Frame } from "../../../../features/hero/frames";
+import { LinkBusy } from "../../../../features/press/LinkBusy";
 
 const previews = [
   { craft: "Photographer", icon: CameraIcon, photo: frames[3] },
   { craft: "Filmmaker", icon: FilmIcon, photo: frames[7] },
   { craft: "Makeup artist", icon: BrushIcon, photo: frames[5] },
+  { craft: "Artist", icon: PaletteIcon, photo: frames[9] },
 ] satisfies { craft: Craft; icon: typeof CameraIcon; photo: Frame }[];
 
 const shown = 3;
@@ -25,7 +27,7 @@ export function CreatorEntry() {
       <p className="join-status">{signedIn ? "You’re signed in as a creator." : "Applications opening soon."}</p>
       <div className="join-actions">
         <a className="join-primary" href="#prepare">What to prepare <span className="join-arrow" aria-hidden="true"><ArrowRightIcon /></span></a>
-        <Link className="join-secondary" href={signedIn ? href : routes.creatorSignIn}>{signedIn ? label : "Creator sign-in"} <span className="join-icon" aria-hidden="true"><ArrowRightIcon /></span></Link>
+        <Link className="join-secondary" data-press href={signedIn ? href : routes.creatorSignIn}>{signedIn ? label : "Creator sign-in"} <span className="join-icon" aria-hidden="true"><LinkBusy><ArrowRightIcon /></LinkBusy></span></Link>
       </div>
     </>
   );
@@ -42,7 +44,7 @@ export function CreatorShowcase() {
       <div className="join-frame">
         {previews.map(({ craft, photo }) => (
           <figure key={craft} aria-hidden={selected !== craft} data-active={selected === craft}>
-            {/* All three load up front, so a change of craft never shows an empty frame. */}
+            {/* All four load up front, so a change of craft never shows an empty frame. */}
             <Image fill unoptimized src={photo.src} alt={photo.alt} style={{ objectPosition: photo.position }}
               loading="eager" fetchPriority={craft === "Photographer" ? "high" : "low"} />
             <figcaption>
@@ -82,7 +84,7 @@ export function CreatorShowcase() {
         <ul>
           {services.map((service) => <li key={service}><CheckIcon />{service}</li>)}
         </ul>
-        <p>Choose any combination across the three categories on one business profile.</p>
+        <p>Choose any combination across four categories on one business profile.</p>
       </dialog>
     </section>
   );

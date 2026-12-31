@@ -34,7 +34,7 @@ const FILM = {
  *
  * `animated` makes it a living logo (the moves are in styles/logo.css): the name types itself out letter by
  * letter while the corners draw in. On each cycle the corners click like a shutter, the letters black
- * out, and a strip steps through the four crafts of the site (they come from wordmark-crafts.ts) before
+ * out, and a strip steps through the five crafts of the site (they come from wordmark-crafts.ts) before
  * another click brings the name back. Each letter is its own path with `--i` (its place), and the
  * letters sit in one group (`wm-letters`) so the blackout can dim them all at once. Without `animated` the
  * same markup is the plain static mark (the footer). Width: 244px in the header, 200px in the footer.
