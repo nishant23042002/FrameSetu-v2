@@ -80,6 +80,7 @@ it("never enables dummy OTP in a production build", async () => {
 });
 
 function hostedPilot() {
+  vi.stubEnv("FRAMESETU_E2E", undefined);
   vi.stubEnv("NODE_ENV", "production");
   vi.stubEnv("FRAMESETU_ENV", "production");
   vi.stubEnv("VERCEL_ENV", "production");

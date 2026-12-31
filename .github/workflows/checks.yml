@@ -11,7 +11,6 @@ jobs:
     timeout-minutes: 20
     env:
       FRAMESETU_ENV: local
-      FRAMESETU_E2E: "1"
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@v6
@@ -23,7 +22,13 @@ jobs:
           node-version: "24"
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm check
+      - run: pnpm boundaries
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+        env:
+          FRAMESETU_E2E: "1"
       - run: pnpm test:integration
       - name: Check the legacy local PostgreSQL 17 workflow
         env:
@@ -31,6 +36,8 @@ jobs:
         run: pnpm test:integration
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e
+        env:
+          FRAMESETU_E2E: "1"
       - run: pnpm test:auth
       - run: pnpm test:pilot
       - name: Check showcase and public boundaries
