@@ -288,6 +288,41 @@ test("homepage search opens creators with shareable filters and a device shortli
   await expect(names).toHaveCount(creators.length);
 });
 
+test("creator invitation and service filters fit the available space", { tag: "@shared" }, async ({ page, isMobile }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/creators");
+  const frames = page.getByRole("list", { name: "Who we’re looking for" }).getByRole("listitem");
+  await expect(frames).toHaveCount(4);
+  await page.evaluate(() => document.fonts.ready);
+  const sizes = isMobile ? [[320, 568], [448, 760], [600, 840]] as const : [[1180, 640], [1280, 400], [1820, 800]] as const;
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height });
+    const clipped = await frames.evaluateAll((items) => items.filter((item) => {
+      const box = item.getBoundingClientRect();
+      const content = document.createRange();
+      content.selectNodeContents(item);
+      const bounds = content.getBoundingClientRect();
+      return bounds.left < box.left + 3 || bounds.right > box.right - 3 || bounds.bottom > box.bottom;
+    }).map((item) => item.textContent));
+    expect(clipped, `Craft labels at ${width}px`).toEqual([]);
+
+    const sheet = page.getByRole("dialog", { name: "Filter creators" });
+    const panel = page.locator(".directory-panel");
+    const filter = page.getByRole("button", { name: /^Filter/ });
+    const compact = await filter.isVisible();
+    await (compact ? filter : page.getByRole("button", { name: /^Service/ })).click();
+    const menu = compact ? sheet : panel;
+    await expect(menu.getByRole("button", { name: /^Rangoli Artists/ })).toBeVisible();
+    expect(await menu.evaluate((element) => {
+      const box = element.getBoundingClientRect();
+      return box.left >= 0 && box.right <= innerWidth && box.bottom <= innerHeight + 1 &&
+        element.scrollWidth <= element.clientWidth && document.documentElement.scrollWidth <= innerWidth;
+    }), `Service menu at ${width} × ${height}`).toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
+  }
+});
+
 test("all creators: choices filter the gallery, and every card leads to that creator's portfolio", { tag: "@shared" }, async ({ page, isMobile }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   if (isMobile) await page.setViewportSize({ width: 320, height: 568 });

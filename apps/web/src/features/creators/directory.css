@@ -206,10 +206,13 @@
   }
 
   .directory-choices.directory-list button {
+    min-width: 0;
+    padding-block: 9px;
     justify-content: space-between;
     border-radius: 14px;
     text-align: left;
     white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   /* Phones and tablets: the craft tabs and the way into the sheet stay under the header. */
@@ -663,6 +666,9 @@
   .directory-choices.directory-pair button {
     min-height: 50px;
     border-radius: 14px;
+    padding-inline: 8px;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   .directory-wrap {
@@ -700,7 +706,7 @@
     }
   }
 
-  @media (max-width: 1179px) {
+  @media (max-width: 1179px), (max-height: 480px) {
     .directory-summary {
       display: none;
     }
@@ -838,7 +844,9 @@
     .directory-join {
       grid-column: span var(--span4);
     }
+  }
 
+  @media (min-width: 1180px) and (min-height: 481px) {
     .directory-tools,
     .directory-count:not(.directory-count-wide) {
       display: none;
@@ -956,8 +964,8 @@
       top: calc(100% + 16px);
       left: 0;
       z-index: 30;
-      max-height: calc(100dvh - var(--hdr-h) - 130px);
       overflow-y: auto;
+      overscroll-behavior: contain;
       padding: 14px;
       border: 1px solid var(--line);
       border-radius: 24px;
@@ -971,8 +979,18 @@
 
     .directory-menu[data-menu="service"] .directory-panel {
       left: 50%;
-      width: max-content;
+      width: 320px;
       translate: -50% 0;
+    }
+
+    /* Anchor grouped services to the whole bar, even when the trigger sits near its right edge. */
+    .directory-menu[data-menu="service"]:has(.directory-groups > :nth-child(2)) {
+      position: static;
+    }
+
+    .directory-menu[data-menu="service"] .directory-panel:has(.directory-groups > :nth-child(2)) {
+      top: calc(100% + 8px);
+      width: 100%;
     }
 
     .directory-menu[data-menu="style"] .directory-panel,
@@ -998,10 +1016,19 @@
 
     .directory-panel .directory-groups {
       display: grid;
-      grid-auto-columns: 218px;
-      grid-auto-flow: column;
+      grid-template-columns: minmax(0, 1fr);
       align-items: start;
       gap: 10px;
+    }
+
+    .directory-panel .directory-groups:has(> :nth-child(2)) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 1360px) {
+    .directory-panel .directory-groups:has(> :nth-child(4)) {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
     }
   }
 
