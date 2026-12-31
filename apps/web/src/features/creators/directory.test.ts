@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { creators, featured, isSample } from "./creators";
+import { creators, featured, isSample, usesStock } from "./creators";
 import { countFor, findCreators, matchingService, parseSearch, readChoices } from "./directory";
 import { portfolioOverview, previewCollections } from "./portfolio";
 
@@ -18,6 +19,12 @@ describe("creator directory", () => {
     const kept = new Set(execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "apps/web/public/media"], { encoding: "utf8" }).split("\n"));
     const used = creators.flatMap((creator) => portfolioOverview(previewCollections(creator)).map(({ photo }) => photo));
     expect(used.map(({ src }) => src).filter((src) => !kept.has(`apps/web/public${src}`))).toEqual([]);
+  });
+
+  it("gives each sample profile a distinct social preview", () => {
+    const cards = creators.filter(usesStock).map(({ slug }) =>
+      readFileSync(`apps/web/public/media/share/${slug}.jpg`).toString("base64"));
+    expect(new Set(cards).size).toBe(cards.length);
   });
 
   it("uses the supplied collection order and drops removed portfolio items", () => {
