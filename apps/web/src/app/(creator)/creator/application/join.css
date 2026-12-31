@@ -199,7 +199,8 @@
     z-index: 3;
     inset: auto 26px 26px;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    /* Photography is much the longest name, so its column is wider. The tile below follows the same shares. */
+    grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr));
     padding: 5px;
     border: 1px solid rgb(255 255 255 / 22%);
     border-radius: 999px;
@@ -210,11 +211,10 @@
     position: absolute;
     top: 5px;
     bottom: 5px;
-    left: 5px;
-    width: calc((100% - 10px) / 4);
+    left: calc(5px + (100% - 10px) * (var(--at) + .5 * min(var(--at), 1)) / 4.5);
+    width: calc((100% - 10px) * (1.5 - .5 * min(var(--at), 1)) / 4.5);
     border-radius: 999px;
     background: white;
-    transform: translateX(calc(var(--at) * 100%));
   }
   .join-page .join-switch button {
     position: relative;
@@ -496,8 +496,10 @@
     .join-close .join-primary { justify-content: space-between; }
   }
   /* The craft names must fit whatever the photo's width is, not the screen's. */
-  @container (max-width: 390px) {
+  @container (max-width: 440px) {
     .join-switch svg { display: none; }
+  }
+  @container (max-width: 390px) {
     .join-switch { inset: auto 18px 18px; }
   }
   @container (max-width: 300px) {
@@ -532,7 +534,7 @@
     .join-frame figure[data-active="true"] { transition: opacity .35s ease; }
     .join-frame figure[data-active="true"] img { animation: join-rack .75s var(--ease-out); }
     .join-focus { animation: join-lock .6s var(--ease-out); }
-    .join-tile { transition: transform .45s var(--ease-out); }
+    .join-tile { transition: left .45s var(--ease-out), width .45s var(--ease-out); }
     .join-secondary::before, .join-secondary::after { animation: studio-orbit 4.5s linear infinite; }
     .join-secondary::after { transition: opacity .3s, filter .3s; }
     .join-icon, .join-icon svg { transition: background-color .25s, color .25s, transform .25s; }

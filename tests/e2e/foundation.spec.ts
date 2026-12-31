@@ -637,6 +637,14 @@ test("creator invitation shows the offer and leads to the join page without regi
   await expect(main.getByRole("heading", { level: 1, name: "Join as a Creator" })).toBeVisible();
   await expect(main).toContainText("Applications opening soon");
   await expect(main).toContainText("₹999/month");
+  // The craft names share one switch, and none may be wider than its own tab.
+  const spilling = await main.getByRole("group", { name: "Choose a craft" }).getByRole("button").evaluateAll((buttons) =>
+    buttons.filter((button) => {
+      const content = document.createRange();
+      content.selectNodeContents(button);
+      return content.getBoundingClientRect().width > button.getBoundingClientRect().width;
+    }).map((button) => button.textContent));
+  expect(spilling).toEqual([]);
   for (const [craft, count] of [["Photography", 14], ["Films", 7], ["Makeup", 9]] as const) {
     await main.getByRole("button", { name: craft, exact: true }).click();
     const services = main.getByRole("button", { name: `View ${count} ${craft.toLowerCase()} services` });
