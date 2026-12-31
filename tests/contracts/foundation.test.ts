@@ -15,10 +15,11 @@ describe("deployment safety", () => {
   it("requires distinct secure hosts outside local development", () => {
     const config = {
       FRAMESETU_ENV: "production",
-      FRAMESETU_PUBLIC_ORIGIN: "https://example.test",
+      FRAMESETU_PUBLIC_ORIGIN: "https://www.framesetu.in",
       FRAMESETU_STAFF_ORIGIN: "https://staff.example.test",
     };
     expect(readEnvironment(config).environment).toBe("production");
+    expect(() => readEnvironment({ ...config, FRAMESETU_PUBLIC_ORIGIN: "https://framesetu.in" })).toThrow();
     expect(() => readEnvironment({ ...config, FRAMESETU_STAFF_ORIGIN: config.FRAMESETU_PUBLIC_ORIGIN })).toThrow();
     expect(() => readEnvironment({ ...config, FRAMESETU_STAFF_ORIGIN: "http://staff.example.test" })).toThrow();
     expect(() => readEnvironment({ FRAMESETU_ENV: "production" })).toThrow();
@@ -40,7 +41,7 @@ describe("deployment safety", () => {
       { FRAMESETU_PUBLIC_ORIGIN: "https://example.test" }, { VERCEL_ENV: undefined },
       { FRAMESETU_OTP_MODE: "dummy" }, { FRAMESETU_TEST_PHONE: undefined }, { FRAMESETU_AUTH_SECRET: undefined },
       { FRAMESETU_OPERATIONAL: "1" }, { FRAMESETU_INDIA_RESIDENCY: undefined }, { FRAMESETU_LOCAL_AUTH: "1" },
-      { FRAMESETU_SHOWCASE: "1" }, { DATABASE_URL: undefined },
+      { FRAMESETU_SHOWCASE: "1" }, { DATABASE_URL: undefined }, { FRAMESETU_E2E: "1" },
     ]) expect(() => readEnvironment({ ...pilot, ...change })).toThrow();
   });
 

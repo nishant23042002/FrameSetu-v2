@@ -46,6 +46,7 @@ export function readEnvironment(env: Record<string, string | undefined>) {
     if (flag !== undefined && flag !== "0" && flag !== "1") reject();
   }
   if ((pilot && operational) || (showcase && (pilot || operational)) || (local && operational)) reject();
+  if (environment === "production" && config.publicOrigin !== "https://www.framesetu.in") reject();
   if (local) {
     if (pilot && !(env.NODE_ENV === "development" && env.FRAMESETU_E2E === "1" &&
       env.FRAMESETU_LOCAL_AUTH === "1" && !env.VERCEL_ENV)) reject();
@@ -60,7 +61,6 @@ export function readEnvironment(env: Record<string, string | undefined>) {
     if (env.NODE_ENV === "development" || env.NODE_TLS_REJECT_UNAUTHORIZED === "0") reject();
     if (env.VERCEL_ENV !== (environment === "production" ? "production" : "preview") ||
       env.FRAMESETU_INDIA_RESIDENCY !== "verified" || env.FRAMESETU_OTP_MODE !== "2factor" ||
-      (environment === "production" && config.publicOrigin !== "https://www.framesetu.in") ||
       (pilot && (environment !== "production" || !/^\+91[6-9]\d{9}$/.test(env.FRAMESETU_TEST_PHONE ?? ""))) ||
       (operational && env.FRAMESETU_TEST_PHONE)) reject();
     runtimeConnections(env, pilot);

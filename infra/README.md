@@ -2,6 +2,7 @@
 
 Use the [unified plan](../docs/architecture/FrameSetu-V2-Implementation-Plan.md) and [release gates](../docs/runbooks/framesetu-v2-production-readiness.md). No deployment is implied by this repository.
 
+- For operational releases only, add `"crons": [{ "path": "/api/cron/jobs", "schedule": "*/15 * * * *" }]` to `apps/web/vercel.json` after provisioning `CRON_SECRET` and verifying access to the jobs endpoint. Keep the schedule absent in showcase and pilot releases.
 - Keep Vercel Pro in bom1. Preserve the protected showcase and canonical redirect. Only promote a verified build. Keep staging, pilot and operational data isolated.
 - Provision PostgreSQL 18 in Mumbai or use the approved Singapore fallback after documented review. Use restricted pooled runtime roles. Run migrations and backups separately using direct TLS. Never put privileged database URLs in the web environment.
 - Create distinct private R2 buckets for derivatives, protected assets and backups. Verify India residency before real data. Keep evidence and backup keys independent. Authorise each delivery at the Worker.
