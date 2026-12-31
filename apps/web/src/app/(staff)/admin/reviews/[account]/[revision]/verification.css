@@ -1,0 +1,136 @@
+/* Verification: the evidence to read on the left, the decision to make held beside it. */
+@layer components {
+  .vf { overflow-wrap: anywhere; }
+  .vf-meta { display: flex; flex-wrap: wrap; gap: 2px 18px; }
+  .vf .vf-note { margin-bottom: 14px; }
+  .vf-note p { color: var(--muted); }
+  .vf-escalation { border-color: color-mix(in srgb, var(--accent-text) 35%, transparent); background: color-mix(in srgb, var(--accent-text) 7%, transparent); }
+  .vf-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 372px); align-items: start; gap: 20px; }
+
+  .vf-evidence > h2 { margin-bottom: 14px; }
+  .vf-evidence > details { border-top: 1px solid var(--line); }
+  .vf-evidence > details[open] { padding-bottom: 20px; }
+  .vf-evidence > details:last-of-type[open] { padding-bottom: 0; }
+  .vf-evidence summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 54px;
+    font-size: 15px;
+    font-weight: 600;
+    list-style: none;
+    cursor: pointer;
+  }
+  .vf-evidence summary::-webkit-details-marker { display: none; }
+  .vf-evidence summary > span { display: flex; align-items: center; gap: 8px; }
+  .vf-evidence summary > svg { color: var(--muted); transition: rotate .2s; }
+  .vf-evidence details[open] summary > svg { rotate: 180deg; }
+
+  .vf-media { display: flex; gap: 8px; }
+  .vf-media > * { flex: 1; min-width: 0; }
+  .vf-media:not(:empty) { margin-bottom: 14px; }
+  .vf-photo { display: block; width: 100%; overflow: hidden; border-radius: 10px; cursor: zoom-in; }
+  .vf-photo img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; transition: scale .25s; }
+  .vf-lead { max-width: 70ch; }
+
+  .vf-evidence dl { display: grid; margin-block: 14px; }
+  .vf-evidence dl > div { display: grid; grid-template-columns: minmax(110px, 30%) minmax(0, 1fr); gap: 4px 14px; padding-block: 8px; border-bottom: 1px solid var(--line); }
+  .vf-evidence dt { color: var(--muted); }
+  .vf-evidence dd { font-weight: 500; }
+  .vf-duplicates { color: var(--muted); font-size: 13px; }
+  .vf-duplicates[data-found] { padding: 10px 14px; border-radius: 10px; background: color-mix(in srgb, var(--accent-text) 9%, transparent); color: var(--accent-text); font-weight: 550; }
+
+  .vf-projects { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 24px 18px; }
+  .vf-projects article { min-width: 0; }
+  .vf-projects .vf-media:not(:empty) { margin-bottom: 10px; }
+  .vf-evidence h3 { font-size: 14.5px; font-weight: 600; }
+  .vf-evidence article p { color: var(--muted); font-size: 13px; }
+  .vf-evidence article p:not(:empty) { margin-top: 6px; }
+  .vf-evidence details > article { padding: 16px; border: 1px solid var(--line); border-radius: 10px; }
+  .vf-evidence details > article + article { margin-top: 10px; }
+  .vf-priced { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+  .vf-priced strong { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .vf-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .vf-tags:not(:empty) { margin-top: 8px; }
+  .vf-tags li { border: 1px solid var(--line); background: transparent; white-space: normal; }
+  .vf-evidence article a { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; color: var(--accent-text); font-weight: 550; }
+  .vf-evidence article a svg { width: 15px; height: 15px; }
+  .vf video { width: 100%; max-height: 400px; margin-top: 12px; border-radius: 10px; }
+  .vf-links { display: flex; flex-wrap: wrap; gap: 8px; }
+  .vf-links:not(:empty) { margin-top: 18px; }
+
+  .vf .vf-viewer { margin: auto; width: fit-content; max-width: 94vw; padding: 12px; border: 0; border-radius: 14px; background: #19191b; color: #f7f7f6; }
+  .vf-viewer .ad-btn { display: flex; margin: 0 0 10px auto; border-color: rgb(255 255 255 / .25); background: transparent; color: inherit; }
+  .vf-viewer img { max-width: calc(94vw - 24px); max-height: 76dvh; object-fit: contain; }
+
+  .vf-head + *, .vf-decision dialog h2 + * { margin-top: 12px; }
+  .vf-count { font-weight: 550; font-variant-numeric: tabular-nums; }
+  .vf-decision progress {
+    display: block;
+    width: 100%;
+    height: 7px;
+    margin-block: 8px 12px;
+    border: 0;
+    border-radius: 4px;
+    appearance: none;
+    background: color-mix(in srgb, var(--ink) 11%, transparent);
+    /* Six equal cells, one for each check. */
+    mask-image: repeating-linear-gradient(90deg, #000 0 calc((100% + 4px) / 6 - 4px), transparent 0 calc((100% + 4px) / 6));
+  }
+  .vf-decision progress::-webkit-progress-bar { background: transparent; }
+  .vf-decision progress::-webkit-progress-value { background: var(--ink); transition: width .25s; }
+  .vf-decision progress::-moz-progress-bar { background: var(--ink); }
+  .vf-decision progress[value="6"]::-webkit-progress-value { background: var(--ok); }
+  .vf-decision progress[value="6"]::-moz-progress-bar { background: var(--ok); }
+  .vf-decision label { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+  .vf-decision label input[type="checkbox"] { margin-top: 2px; }
+  .vf-checks { border: 1px solid var(--line); border-radius: 10px; }
+  .vf-checks label { padding: 7px 12px; font-size: 13.5px; }
+  .vf-checks label + label { border-top: 1px solid var(--line); }
+  .vf-checks label:has(input:checked) { background: color-mix(in srgb, var(--ok) 9%, transparent); }
+  .vf-checks input:checked { accent-color: var(--ok); }
+  .vf-scope { display: grid; gap: 8px; margin-top: 12px; font-size: 13.5px; }
+  .vf-scope p { color: var(--accent-text); }
+  .vf-decision .vf-field { flex-direction: column; align-items: stretch; gap: 5px; margin-top: 12px; font-weight: 550; }
+  .vf-field select { cursor: pointer; }
+  .vf-help { margin-top: 8px; color: var(--muted); font-size: 12.5px; }
+  .vf-submit { padding-block: 12px; background: var(--card); }
+  .vf-decision .vf-primary { width: 100%; min-height: 44px; }
+  .vf-decision .vf-primary:disabled { border-color: var(--line); background: var(--surface-2); color: var(--muted); opacity: 1; }
+  .vf-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
+  .vf-decision .vf-return { min-height: 34px; margin-right: -10px; padding-inline: 10px; }
+  .vf-outcome h3 { font: 600 20px/1.3 var(--font-display); letter-spacing: -.02em; color: var(--accent-text); }
+  .vf-outcome[data-outcome="approved"] h3 { color: var(--ok); }
+  .vf-outcome p { margin-top: 8px; color: var(--muted); }
+
+  @media (hover: hover) {
+    .vf-photo:hover img { scale: 1.03; }
+    .vf-evidence article a:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .vf-checks label:hover { background: var(--surface); }
+    .vf-checks label:has(input:checked):hover { background: color-mix(in srgb, var(--ok) 13%, transparent); }
+  }
+  /* The decision stays in view while the evidence scrolls, where the screen is tall and wide enough for both. */
+  /* Pinned only where the whole panel fits; a shorter screen scrolls the page rather than a box inside it. */
+  @media (min-width: 1100px) and (min-height: 860px) {
+    .ad-panel.vf-decision {
+      position: sticky;
+      top: calc(var(--ad-top) + 16px);
+      max-height: calc(100dvh - var(--ad-top) - 32px);
+      overflow-y: auto;
+      scrollbar-width: thin;
+    }
+    .vf-submit { position: sticky; bottom: calc(-1 * clamp(18px, 2vw, 24px)); z-index: 1; }
+  }
+  @media (max-width: 1099px) {
+    .vf-layout { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 540px) {
+    .vf-evidence dl > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+    .vf-checks label { min-height: 44px; align-items: center; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .vf-photo img, .vf-evidence summary > svg, .vf-decision progress::-webkit-progress-value { transition: none; }
+    .vf-photo:hover img { scale: 1; }
+  }
+}

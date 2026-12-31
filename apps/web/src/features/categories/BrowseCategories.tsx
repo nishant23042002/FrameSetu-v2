@@ -4,22 +4,28 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState, type CSSProperties, type UIEvent } from "react";
 import { routes } from "../header/content";
-import { ArrowRightIcon, ArrowUpRightIcon, ChevronDownIcon, BrushIcon, CameraIcon, FilmIcon } from "../header/icons";
+import { ArrowRightIcon, ArrowUpRightIcon, ChevronDownIcon, BrushIcon, CameraIcon, FilmIcon, PaletteIcon } from "../header/icons";
 import { priceRange, type Craft } from "../creators/creators";
 import { catalogue } from "../creators/catalogue";
 import { categoryServices } from "./services";
+import { LinkBusy } from "../press/LinkBusy";
+import { artistGroups, serviceIds } from "@framesetu/contracts/catalogue";
 import "./categories.css";
 
 const categories = [
   { craft: "Photographer", title: "Photography", short: "Photography", people: "photographers", Icon: CameraIcon },
   { craft: "Filmmaker", title: "Films & Videography", short: "Films", people: "filmmakers", Icon: FilmIcon },
   { craft: "Makeup artist", title: "Beauty & Makeup", short: "Makeup", people: "makeup artists", Icon: BrushIcon },
+  { craft: "Artist", title: "Artists", short: "Artists", people: "artists", Icon: PaletteIcon },
 ] as const;
 
 // Only the photo deck needs a listed offer. The index also includes services awaiting listings.
 const available = categories
   .map((category) => ({ ...category, services: categoryServices(category.craft) }))
   .filter(({ services }) => services.length > 0);
+
+// Under a category's own tab, its name need not be repeated on every service.
+const brief = (name: string) => name.replace(/ (Photography|Films|Videography|Videos|Makeup|Mehendi)$/, "");
 
 function directoryHref(craft: Craft, service?: string) {
   const params = new URLSearchParams({ craft });
@@ -67,8 +73,11 @@ export function BrowseCategories() {
     <section className="browse-categories" id="categories" aria-labelledby="categories-heading">
       <header>
         <h2 id="categories-heading">Browse by <em>category.</em></h2>
-        <Link href={routes.creators}>All creators <ArrowRightIcon width={17} height={17} /></Link>
-        <p>Explore 30 services across photography, films and makeup.</p>
+        <p>Explore {serviceIds.length} services across photography, films, makeup and art.</p>
+        <Link data-press href={routes.creators}>
+          All creators
+          <span aria-hidden="true"><LinkBusy><ArrowRightIcon width={15} height={15} /></LinkBusy></span>
+        </Link>
       </header>
 
       <div className="category-tabs" role="group" aria-label="Choose a category"
@@ -122,20 +131,39 @@ export function BrowseCategories() {
           <span className="category-listed">{services.length} with listings</span>
           <ChevronDownIcon width={18} height={18} />
         </summary>
-        <ul aria-label={`All ${category.title} services`}>
-          {names.map((name) => {
-            const offer = services.find((item) => item.name === name);
+        <div role="group" aria-label={`All ${category.title} services`}>
+          {(category.craft === "Artist" ? artistGroups : [{ label: "", services: names.map(name => ({ name })) }]).map(group => {
+            const entries = group.services.map(({ name }) => ({
+              name, short: brief(name), creators: services.find((item) => item.name === name)?.creators ?? 0,
+            }));
+            // Those with someone to show come first. The rest follow one heading, instead of each saying so.
+            const listed = entries.filter(({ creators }) => creators);
+            const rest = entries.filter(({ creators }) => !creators);
             return (
-              <li key={name}>
-                <Link href={directoryHref(category.craft, name)} prefetch={false}>
-                  <span>{name}</span>
-                  <small>{offer ? `${offer.creators} ${offer.creators === 1 ? "creator" : "creators"}` : "No listings yet"}</small>
-                  <ArrowUpRightIcon width={16} height={16} />
-                </Link>
-              </li>
+              <div key={group.label}>
+                {group.label && <h3>{group.label}</h3>}
+                <ul aria-label={group.label || `All ${category.title} services`}>
+                  {listed.map(({ name, short, creators }) => (
+                    <li key={name}>
+                      <Link data-press data-listed href={directoryHref(category.craft, name)} prefetch={false}>
+                        <span>{short}<span className="category-unsaid">{name.slice(short.length)}</span></span>{" "}
+                        <b>{creators}<span className="category-unsaid"> {creators === 1 ? "creator" : "creators"}</span></b>
+                      </Link>
+                    </li>
+                  ))}
+                  {rest.length > 0 && <li className="category-none" aria-hidden="true">No listings yet</li>}
+                  {rest.map(({ name, short }) => (
+                    <li key={name}>
+                      <Link data-press href={directoryHref(category.craft, name)} prefetch={false}>
+                        <span>{short}<span className="category-unsaid">{name.slice(short.length)}, no listings yet</span></span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             );
           })}
-        </ul>
+        </div>
       </details>
 
       <div className="category-foot">

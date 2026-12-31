@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { artistGroups } from "@framesetu/contracts/catalogue";
 import { useSearchParams } from "next/navigation";
 import { showcase } from "../../showcase";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { ArrowRightIcon, BookmarkIcon, ChevronDownIcon, CloseIcon, SearchIcon } from "../header/icons";
+import { ArrowRightIcon, BookmarkIcon, BrushIcon, CameraIcon, ChevronDownIcon, CloseIcon, FilmIcon, GridIcon, PaletteIcon, SearchIcon } from "../header/icons";
 import { useSearch } from "../header/SearchProvider";
 import { routes } from "../header/content";
 import { QuickEnquiry } from "../enquiry/QuickEnquiry";
@@ -18,11 +19,12 @@ import { calm } from "./LensPrice";
 import "./creators.css";
 import "./directory.css";
 
-const plural = { Photographer: "photographers", Filmmaker: "filmmakers", "Makeup artist": "makeup artists" } as const;
+const plural = { Photographer: "photographers", Filmmaker: "filmmakers", "Makeup artist": "makeup artists", Artist: "artists" } as const;
+const craftIcons = { Photographer: CameraIcon, Filmmaker: FilmIcon, "Makeup artist": BrushIcon, Artist: PaletteIcon } as const;
 
 type MenuName = "town" | "service" | "style" | "sort";
 
-type Option = { value: string | undefined; label: string; count?: number; off?: boolean };
+type Option = { value: string | undefined; label: string; count?: number; off?: boolean; icon?: ReactNode };
 
 /** A set of choices, one of them pressed. */
 function Choices({ options, value, onPick, className }: {
@@ -41,6 +43,7 @@ function Choices({ options, value, onPick, className }: {
           disabled={option.off || (option.value !== undefined && option.count === 0)}
           onClick={() => onPick(option.value)}
         >
+          {option.icon && <i aria-hidden="true">{option.icon}</i>}
           {option.label}
           {option.count !== undefined && <small>{option.count}</small>}
         </button>
@@ -163,6 +166,11 @@ export function CreatorDirectory({ joinHref }: { joinHref: string }) {
     { value: undefined, label: "Everyone" },
     ...craftNames.map((name) => ({ value: name, label: crafts[name] })),
   ];
+  // The phone's tabs picture each craft; the same choices elsewhere are words alone.
+  const craftTabs: Option[] = craftOptions.map((option) => {
+    const Icon = option.value ? craftIcons[option.value as Craft] : GridIcon;
+    return { ...option, icon: <Icon width={21} height={21} /> };
+  });
   const townOptions: Option[] = [
     { value: undefined, label: "Any town", count: total({ ...filters, town: undefined }) },
     ...towns.map((name) => ({ value: name, label: name, count: total({ ...filters, town: name }) })),
@@ -177,10 +185,15 @@ export function CreatorDirectory({ joinHref }: { joinHref: string }) {
       value: String(amount), label: `Up to ₹${amount.toLocaleString("en-IN")}`,
     })),
   ];
-  const serviceGroups = craftNames.filter((name) => !craft || name === craft).map((name) => ({
-    title: crafts[name],
-    options: servicesOf(name).map((item) => ({ value: item, label: item, count: total({ ...filters, text: undefined, max: undefined, service: item }) })),
-  }));
+  const serviceGroups = craftNames.filter((name) => !craft || name === craft).flatMap(name => {
+    const groups = name === "Artist"
+      ? artistGroups.map(group => ({ title: group.label, names: group.services.map(item => item.name) }))
+      : [{ title: crafts[name], names: servicesOf(name) }];
+    return groups.map(group => ({
+      title: group.title,
+      options: group.names.map(item => ({ value: item, label: item, count: total({ ...filters, text: undefined, max: undefined, service: item }) })),
+    }));
+  });
   const usual = town ? "Locals first" : "Mixed crafts";
   const sortOptions: Option[] = [
     { value: undefined, label: usual },
@@ -259,7 +272,7 @@ export function CreatorDirectory({ joinHref }: { joinHref: string }) {
       </div>
 
       <div className="directory-tools">
-        <Choices className="directory-chips" options={craftOptions} value={craft} onPick={pickCraft} />
+        <Choices className="directory-chips" options={craftTabs} value={craft} onPick={pickCraft} />
         <div>
           <p className="directory-count" role="status">{number > 0 && town ? `${count} serving ${town}` : status}</p>
           <button type="button" className="directory-filter" aria-haspopup="dialog" onClick={() => sheet.current?.showModal()}>

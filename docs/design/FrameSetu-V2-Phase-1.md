@@ -67,7 +67,7 @@ Counts exclude dialogs, menus, form variations, accessibility states, device siz
 |---|---|---|
 | R01 | Join and pricing | Benefits, eligibility, one free month from first publication, ₹999/month before tax, permitted fees, manual renewal and no guaranteed bookings. |
 | R02 | Creator sign-in and security | OTP, enrol a second factor, new-device verification, recovery and session management. |
-| R03 | Dashboard | Application or listing status, next tasks, leads, renewal date and notifications. |
+| R03 | My Application and Creator Studio | Applicants see progress and review status. Final approval unlocks Studio for publication, profile management, leads, renewal and notifications. |
 | R04 | Account and terms | Verified contact, private name, terms and privacy notice. |
 | R05 | Business identity | Public name, owner, primary town, secondary bases, introduction, portrait or logo and cover. |
 | R06 | Services and coverage | Multiple categories, service areas, delivery, availability notes, price range, unit and price factors. |
@@ -130,7 +130,7 @@ Counts exclude dialogs, menus, form variations, accessibility states, device siz
 | Return on a new device | C12 → C04 → C16 → C13 | Independent proof unlocks history. Insufficient evidence leads to reviewed recovery. |
 | Compare and book | C07 → C08 → C09 → direct agreement → R16 → C10 | Selecting a quote records preference. Booking and amount are verified independently. Silence stays pending. |
 | Complete and review | C10 → C11 → A04 → P08 | Customer confirms completed work. One eligible review reaches moderation. Withdrawal removes it from ratings. |
-| Join as a creator | R01 → R02 → R04–R10 → R11 → A03 → R03 | A mixed-category business publishes once. The trial starts on first publication. Founder approval requires two independent reviewers. |
+| Join as a creator | R01 → R02 → My Application → R04–R10 → R11 → A03 → Creator Studio | Approval grants Studio access. The creator chooses Go live to start the first trial. Founder approval requires two independent reviewers. |
 | Serve an enquiry | R13 → R14 → R15 → R16 | Each business sees only its assignment. The guest sees the latest quote and earlier versions. |
 | Renew or request a refund | R03 → R17 → R18 → A07 | The final charge is visible before payment. Pending, successful, failed and refunded states explain access. |
 | Resolve a dispute or withdrawal | C07 or S05 → A05 or A04 → A06 where needed | A scoped staff member records the outcome. Permission withdrawal takes effect without cancelling the booking. |

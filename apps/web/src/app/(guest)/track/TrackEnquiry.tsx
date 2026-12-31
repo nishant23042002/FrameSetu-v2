@@ -6,6 +6,7 @@ import { useTrackingPreview } from "./TrackingPreview";
 import { routes } from "../../../features/header/content";
 import { ArrowRightIcon, CheckIcon, ShieldCheckIcon } from "../../../features/header/icons";
 
+import { pilot } from "../../../showcase";
 import { sampleReference } from "./sample";
 import { BackLink } from "../../../features/back-link/BackLink";
 
@@ -59,15 +60,17 @@ export function TrackEnquiry() {
       <BackLink href={routes.home}>Home</BackLink>
       <section className="track-intro">
         <h1>Track your <em>enquiry.</em></h1>
-        <p>Use the reference on your receipt and the mobile number linked to your enquiry. You can track it as a guest.</p>
+        <p>{pilot ? "Try a fictional enquiry with sample quotes. Your saved test enquiries are in My Enquiries." :
+          "Use the reference on your receipt and the mobile number linked to your enquiry. You can track it as a guest."}</p>
         <div className="track-privacy">
           <ShieldCheckIcon width={24} height={24} />
-          <p>Even with a forwarded link, only someone who verifies the authorised number can see the enquiry.</p>
+          <p>{pilot ? "This demo uses sample details only. It sends no message and does not update your saved enquiries." :
+            "Even with a forwarded link, only someone who verifies the authorised number can see the enquiry."}</p>
         </div>
       </section>
       <section className="track-card" aria-labelledby="track-heading">
         <div className="track-top">
-          <span>Local preview</span>
+          <span>{pilot ? "Sample tracking" : "Local preview"}</span>
           <div className="track-progress" aria-hidden="true">
             <span data-active="true" /><span data-active={step !== "details"} />
           </div>
@@ -78,7 +81,7 @@ export function TrackEnquiry() {
         {step === "complete" ? (
           <>
             <p>The sample code matched. Open the demo enquiry to see creator replies and manage sharing.</p>
-            <button className="track-primary" type="button" onClick={open}>Open sample enquiry <ArrowRightIcon width={18} height={18} /></button>
+            <button className="track-primary" data-press type="button" onClick={open}>Open sample enquiry <ArrowRightIcon width={18} height={18} /></button>
             <button className="track-change" type="button" onClick={returnToDetails}>Start again <ArrowRightIcon width={18} height={18} /></button>
           </>
         ) : (
@@ -119,7 +122,7 @@ export function TrackEnquiry() {
               </>
             )}
             {error && <p className="track-error" role="alert">{error}</p>}
-            <button className="track-primary" type="submit">
+            <button className="track-primary" data-press type="submit">
               {step === "details" ? "Preview verification" : "Check demo code"} <ArrowRightIcon width={18} height={18} />
             </button>
             {step === "code" && <button className="track-change" type="button" onClick={returnToDetails}>Change details</button>}

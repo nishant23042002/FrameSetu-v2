@@ -51,6 +51,6 @@ export function useCreatorSession() {
   return {
     ...session,
     href: session.signedIn ? routes.creatorDashboard : routes.join,
-    label: session.signedIn ? "Creator Studio" : copy.join,
+    label: session.signedIn ? "My Application" : copy.join,
   };
 }

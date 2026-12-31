@@ -68,11 +68,12 @@
     gap: 8px;
   }
 
+  .confirmation-actions .enquiry-secondary, .confirmation .enquiry-secondary { display: flex; justify-content: center; align-items: center; min-height: 46px; gap: 8px; color: var(--accent-text); cursor: pointer; }
   .confirmation-actions .enquiry-primary, .review-actions .enquiry-primary {
     margin-top: 0;
   }
 
-  .confirmation-actions a:last-child, .review-actions button:last-child {
+  .confirmation-actions a:last-child:not(.enquiry-primary), .review-actions button:last-child {
     min-height: 46px;
     display: grid;
     place-items: center;

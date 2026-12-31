@@ -98,11 +98,11 @@
     text-wrap: balance;
   }
 
-  /* Three empty frames. They grow to fill a tall tile, like photographs still to be hung. */
+  /* The frames grow to fill a tall tile, like photographs still to be hung. */
   .wanted-frames {
     display: grid;
     flex: 1 1 auto;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 8px;
     width: 100%;
     max-width: 520px;
@@ -239,6 +239,7 @@
     }
 
     .wanted-frames {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 6px;
     }
 

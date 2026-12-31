@@ -1,0 +1,15 @@
+@layer components {
+  .ad-dialog p.ad-error { color: var(--danger); }
+  .ad-dialog input[aria-invalid="true"] { border-color: var(--danger); }
+  .sd-team article { display: flex; gap: 16px; align-items: center; border-top: 1px solid var(--line); padding-block: 22px; }
+  .sd-team article:first-of-type { margin-top: 24px; }
+  .sd-team article:last-child { padding-bottom: 0; }
+  .sd-person { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .sd-person p { margin-top: 4px; font-size: 14px; color: var(--muted); }
+  .sd-team .ad-actions { margin: 0; }
+  .ad-dialog code { display: block; padding: 16px; overflow-wrap: anywhere; background: var(--surface-2); border-radius: 10px; margin-top: 16px; }
+  @media (max-width: 900px) {
+    .sd-team article { flex-wrap: wrap; align-items: flex-start; }
+    .sd-team .ad-actions { width: 100%; }
+  }
+}

@@ -1,11 +1,13 @@
+import { verifyBot } from "../../../../../server/turnstile";
 import { randomInt } from "node:crypto";
+import { creatorContactAction, creatorReviewAction } from "@framesetu/operations-contracts";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { creatorAccountSave } from "@framesetu/operations-contracts";
+import { creatorAccountSave, creatorBusinessSave, creatorServicesSave, creatorPackagesSave, creatorPortfolioSave } from "@framesetu/operations-contracts";
 import {
   allowedOrigin, browserLabel, cookie, digest, dummy, keyed, sendSms, test, token,
 } from "../../../../../server/customer-auth";
-import { creatorSessionName as sessionName, localCreatorAuth } from "../../../../../server/creator-auth";
+import { creatorMode, creatorSessionName as sessionName, creatorAuth } from "../../../../../server/creator-auth";
 
 const code = z.string().regex(/^\d{6}$/);
 const actions = z.discriminatedUnion("action", [
@@ -16,7 +18,12 @@ const actions = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("navigation") }),
   z.strictObject({ action: z.literal("replaceTestFactor") }),
   creatorAccountSave,
-  z.strictObject({ action: z.literal("prepare"), step: z.enum(["business", "services", "packages", "portfolio", "contact", "review"]), ready: z.boolean(), scope: z.string() }),
+  creatorBusinessSave,
+  creatorServicesSave,
+  creatorPackagesSave,
+  creatorPortfolioSave,
+  creatorContactAction,
+  creatorReviewAction,
   z.strictObject({ action: z.literal("logout") }),
   z.strictObject({ action: z.literal("everywhere") }),
   z.strictObject({ action: z.literal("remove"), id: z.uuid() }),
@@ -29,13 +36,14 @@ function reply(body: object, status = 200) {
 }
 
 export async function POST(request: NextRequest) {
-  if (!dummy && !test) return reply({ status: "unavailable" }, 503);
+  if (creatorMode === "closed") return reply({ status: "unavailable" }, 503);
   const origin = request.headers.get("origin");
   const permitted = allowedOrigin(origin) && (!test || origin === "http://localhost:3100" || origin === "http://localhost:3000");
   if (!permitted || request.headers.get("sec-fetch-site") === "cross-site") {
     return reply({ status: "blocked" }, 403);
   }
   if (!request.headers.get("content-type")?.startsWith("application/json")) return reply({ status: "invalid" }, 415);
+  if (Number(request.headers.get("content-length")) > 9 * 1024 * 1024) return reply({ status: "invalid" }, 413);
   const parsed = actions.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return reply({ status: "invalid" }, 400);
   const input = parsed.data;
@@ -50,15 +58,17 @@ export async function POST(request: NextRequest) {
   const credential = request.cookies.get(deviceName)?.value ?? token();
   const next = token();
   try {
-    const { db, issueCreatorCode, verifyCreatorCode, creatorSecurity } = await localCreatorAuth();
+    if ((input.action === "status" || input.action === "navigation" || input.action === "logout") && !session) return reply({ status: "guest" });
+    if (input.action === "start" && test && "+91" + input.mobile !== process.env.FRAMESETU_TEST_PHONE) return reply({ status: "blocked" }, 403);
+    if (input.action === "start" && !await verifyBot(request, "creator")) return reply({ status: "blocked" }, 403);
+    const { db, issueCreatorCode, verifyCreatorCode, creatorSecurity } = await creatorAuth();
     if (input.action === "start") {
-      if (test && "+91" + input.mobile !== process.env.FRAMESETU_TEST_PHONE) return reply({ status: "blocked" }, 403);
       const key = process.env.TWO_FACTOR_API_KEY?.trim();
-      if (test && !key) return reply({ status: "unavailable" }, 503);
+      if (!dummy && !key) return reply({ status: "unavailable" }, 503);
       const code = String(randomInt(100000, 1000000));
-      const result = await issueCreatorCode(db, keyed(`creator:${test ? "sms" : "dev"}:${input.mobile}`), digest(next), keyed("creator:" + next + code), input.mobile.slice(-4));
+      const result = await issueCreatorCode(db, keyed(`creator:${dummy ? "dev" : "sms"}:${input.mobile}`), digest(next), keyed("creator:" + next + code), input.mobile.slice(-4));
       if (result.status !== "code") return reply(result, 429);
-      if (test) await sendSms(key!, input.mobile, code);
+      if (!dummy) await sendSms(key!, input.mobile, code);
       const response = reply(dummy ? { status: "code", devCode: code } : { status: "code" });
       response.cookies.set(challengeName, next, { ...cookie, maxAge: 300 });
       return response;
@@ -68,7 +78,7 @@ export async function POST(request: NextRequest) {
       const result = await verifyCreatorCode(db, digest(challenge), keyed("creator:" + challenge + input.code), digest(next), digest(credential));
       if (result.status !== "factor" && result.status !== "signedIn") return reply(result);
       if (session) await creatorSecurity(db, digest(session), { action: "logout" }, keyed);
-      const state = await creatorSecurity(db, digest(next), { action: "status" }, keyed, test ? "sms" : "dummy");
+      const state = await creatorSecurity(db, digest(next), { action: "status" }, keyed, dummy ? "dummy" : "sms");
       const response = reply(state);
       response.cookies.set(challengeName, "", { ...cookie, maxAge: 0 });
       response.cookies.set(sessionName, next, { ...cookie, maxAge: state.status === "signedIn" ? 43200 : 300 });
@@ -81,23 +91,42 @@ export async function POST(request: NextRequest) {
       if (result.status === "guest") return reply({ status: "expired" }, 401);
       return reply(result, result.status === "blocked" ? 403 : 200);
     }
-    if (input.action === "prepare" && input.scope !== digest("dashboard:" + session)) return reply({ status: "expired" }, 409);
+    if ((input.action === "submitApplication" || input.action === "withdrawApplication") &&
+      input.scope !== digest("creator-review:" + session)) return reply({ status: "expired" }, 409);
     if (input.action === "saveAccount" && input.scope !== digest("creator-account:" + session)) return reply({ status: "expired" }, 409);
+    if (input.action === "saveBusiness" && input.scope !== digest("creator-business:" + session)) return reply({ status: "expired" }, 409);
+    if (input.action === "saveServices" && input.scope !== digest("creator-services:" + session)) return reply({ status: "expired" }, 409);
+    if (input.action === "savePackages" && input.scope !== digest("creator-packages:" + session)) return reply({ status: "expired" }, 409);
+    if (input.action === "savePortfolio" && input.scope !== digest("creator-portfolio:" + session)) return reply({ status: "expired" }, 409);
+    if (input.action === "startContact" || input.action === "verifyContact" || input.action === "saveContact") {
+      if (input.scope !== digest("creator-contact:" + session)) return reply({ status: "expired" }, 409);
+      if (input.action === "startContact") {
+        if (!await verifyBot(request, "contact")) return reply({ status: "blocked" }, 403);
+        if (test && "+91" + input.mobile !== process.env.FRAMESETU_TEST_PHONE) return reply({ status: "blocked" }, 403);
+        const key = process.env.TWO_FACTOR_API_KEY?.trim();
+        if (!dummy && !key) return reply({ status: "unavailable" }, 503);
+        const code = String(randomInt(100000, 1000000));
+        const result = await creatorSecurity(db, digest(session), { ...input, code }, keyed, dummy ? "dummy" : "sms");
+        if (result.status !== "code") return reply(result, result.status === "limited" ? 429 : 409);
+        if (!dummy) await sendSms(key!, input.mobile, code);
+        return reply(dummy ? { status: "code", devCode: code } : { status: "code" });
+      }
+    }
     if (input.action === "navigation") {
       const result = await creatorSecurity(db, digest(session), input, keyed);
       return reply({ status: result.status === "signedIn" ? "signedIn" : "guest" });
     }
     const result = await creatorSecurity(db, digest(session), input.action === "factor"
       ? { ...input, next: digest(next), credential: digest(credential), label: browserLabel(request.headers.get("user-agent") ?? "") }
-      : input, keyed, test ? "sms" : "dummy");
+      : input, keyed, dummy ? "dummy" : "sms");
     if (input.action === "factor" && result.status === "signedIn") {
       const response = reply(await creatorSecurity(db, digest(next), { action: "status" }, keyed));
       response.cookies.set(sessionName, next, { ...cookie, maxAge: 43200 });
       if (input.remember) response.cookies.set(deviceName, credential, { ...cookie, maxAge: 2592000 });
       return response;
     }
-    const response = reply(result, result.status === "conflict" ? 409 : 200);
-    if (result.status === "guest" || result.status === "expired") response.cookies.set(sessionName, "", { ...cookie, maxAge: 0 });
+    const response = reply(result, result.status === "conflict" ? 409 : result.status === "invalid" ? 400 : 200);
+    if (result.status === "guest" || (result.status === "expired" && input.action !== "verifyContact")) response.cookies.set(sessionName, "", { ...cookie, maxAge: 0 });
     if (input.action === "everywhere" && result.status === "guest") response.cookies.set(deviceName, "", { ...cookie, maxAge: 0 });
     return response;
   } catch {

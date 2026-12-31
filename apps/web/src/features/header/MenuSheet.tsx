@@ -36,7 +36,7 @@ function sizes(count: number): ("wide" | "sq")[] {
  * The full-screen menu for widths where the header links do not fit (below 1100px). It is a contact sheet:
  * every link is a numbered frame with its own photograph, an icon, a line about it, and viewfinder
  * corners that snap in when you press it (and stay on the page you are on). Beside it, or below it on a
- * phone, come the Join button, the four crafts, the brand line and the theme switch. The sheet fades in
+ * phone, come the Join button, the crafts, the brand line and the theme switch. The sheet fades in
  * and its contents settle together. It is always in the page once it has
  * been opened, so closing is instant; while closed it is hidden and inert (not reachable by Tab or a
  * screen reader). HeaderBar owns open/closed, Escape, and returning focus to the menu button.
@@ -81,6 +81,7 @@ export function MenuSheet({
     { key: "photo", slug: "photography", label: copy.craftPhoto, Icon: CRAFT_ICONS.photo },
     { key: "film", slug: "films-and-videography", label: copy.craftFilm, Icon: CRAFT_ICONS.film },
     { key: "beauty", slug: "beauty-and-makeup", label: copy.craftBeauty, Icon: CRAFT_ICONS.beauty },
+    { key: "artists", slug: "artists", label: copy.craftArtists, Icon: CRAFT_ICONS.artists },
     { key: "salon", slug: "salon-and-beauty", label: copy.craftSalon, Icon: CRAFT_ICONS.salon },
   ];
   const size = sizes(links.length);
@@ -137,10 +138,11 @@ export function MenuSheet({
               <p aria-hidden="true">{copy.craftsTitle}</p>
               <ul>
                 {crafts.map(({ key, slug, label, Icon }) => (
-                  <li key={key}>
+                  <li key={key} data-craft={key}>
                     <Link href={craftBase ? `${craftBase}/${slug}` : `${craftHref}?q=${encodeURIComponent(label)}`} prefetch={false} className="hdr-craft" onClick={onNavigate}>
                       <Icon width={22} height={22} strokeWidth={1.4} aria-hidden="true" />
                       <span>{label}</span>
+                      {key === "salon" && <small>Coming soon</small>}
                     </Link>
                   </li>
                 ))}

@@ -1,25 +1,23 @@
 import { createDatabase, sql } from "@framesetu/database";
-import { customerOperationRequest, type CustomerOperation, type CustomerResult, type Device, type Settings } from "@framesetu/operations-contracts";
+import { customerOperationRequest, type CustomerOperation, type CustomerResult, type PilotEnquiry, type Device, type Settings } from "@framesetu/operations-contracts";
 
 type Database = ReturnType<typeof createDatabase>;
 let database: Database | undefined;
 
 export function localDatabase(password: string) {
+  if (process.env.VERCEL_ENV || ![undefined, "local"].includes(process.env.FRAMESETU_ENV) || process.env.NODE_ENV !== "development") throw new Error("Local database disabled");
   if (!password) throw new Error("Missing local database configuration");
+  const isolated = process.env.NODE_ENV === "development" && process.env.FRAMESETU_ENV === "local" &&
+    process.env.FRAMESETU_E2E === "1" && process.env.FRAMESETU_LOCAL_AUTH === "1";
+  const port = isolated ? Number(process.env.FRAMESETU_TEST_DB_PORT) : 15432;
+  if (isolated && (!Number.isInteger(port) || port < 32768 || port > 65535)) {
+    throw new Error("Expected a disposable database port");
+  }
+  const name = isolated ? "framesetu_phase0" : "framesetu_local";
   return database ??= createDatabase({
-    host: "127.0.0.1", port: 15432, database: "framesetu_local", user: "framesetu_local",
+    host: "127.0.0.1", port, database: name, user: name,
     password, max: 4, connectionTimeoutMillis: 4000,
   });
-}
-
-// The deployed handler runs inside the private VPC. Only digests and provider references cross this boundary.
-export async function handler(input: unknown) {
-  const operation = customerOperationRequest.parse(input);
-  if (operation.operation === "start" && operation.mode !== "2factor") throw new Error("Invalid provider");
-  const connectionString = process.env.DATABASE_URL;
-  if (!connectionString) throw new Error("Missing database configuration");
-  database ??= createDatabase({ connectionString, max: 2, connectionTimeoutMillis: 4000 });
-  return customerOperation(database, operation);
 }
 
 export async function customerOperation(db: Database, input: CustomerOperation): Promise<CustomerResult> {
@@ -55,7 +53,7 @@ export async function customerOperation(db: Database, input: CustomerOperation):
         VALUES (${token}, ${phone}, ${client}, ${mode}, ${proof})`.execute(trx);
       return { status: "ok" };
     }
-    if (request.operation === "status" || request.operation === "saved" || request.operation === "settings" || request.operation === "devices") {
+    if (request.operation === "pilotEnquiries" || request.operation === "status" || request.operation === "saved" || request.operation === "settings" || request.operation === "devices") {
       // Serialize account-wide revocation and device approval before locking individual sessions.
       if (request.operation === "devices" && request.request.action !== "list") {
         await sql`SELECT id FROM customer_auth.accounts WHERE id =
@@ -70,6 +68,7 @@ export async function customerOperation(db: Database, input: CustomerOperation):
       const session = result.rows[0];
       if (!session) return { status: "guest" };
       const { customer, device } = session;
+      await sql`SELECT set_config('framesetu.customer', ${customer}, true)`.execute(trx);
       if (!device) {
         if (request.operation === "devices" && request.request.action === "finish") {
           const { credential, session: next } = request.request;
@@ -91,6 +90,23 @@ export async function customerOperation(db: Database, input: CustomerOperation):
         return { status: "guest" };
       }
       if (request.operation === "status") return { status: "signedIn" };
+      if (request.operation === "pilotEnquiries") {
+        const action = request.request;
+        if (action.action === "save") {
+          await sql`SELECT id FROM customer_auth.accounts WHERE id = ${customer} FOR UPDATE`.execute(trx);
+          await sql`INSERT INTO customer_auth.pilot_enquiries (customer, id, recipients)
+            SELECT ${customer}, ${action.id}, ${JSON.stringify(action.recipients)}::jsonb
+            WHERE (SELECT count(*) FROM customer_auth.pilot_enquiries WHERE customer = ${customer}) < 30
+            ON CONFLICT (customer, id) DO NOTHING`.execute(trx);
+        }
+        if (action.action === "remove") {
+          await sql`DELETE FROM customer_auth.pilot_enquiries WHERE customer = ${customer} AND id = ${action.id}`.execute(trx);
+        }
+        const { rows } = await sql<PilotEnquiry>`SELECT id, recipients, created_at::text AS created
+          FROM customer_auth.pilot_enquiries WHERE customer = ${customer} ORDER BY created_at DESC, id`.execute(trx);
+        if (action.action === "save" && !rows.some(item => item.id === action.id)) return { status: "limited" };
+        return { status: "ok", enquiries: rows };
+      }
       if (request.operation === "devices") {
         const action = request.request;
         if (action.action === "everywhere") {

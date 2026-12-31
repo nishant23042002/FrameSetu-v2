@@ -10,8 +10,8 @@ This proposal uses the new brief, creator examples, portfolio guide, enquiry dra
 
 | Issue | Proposed rule |
 |---|---|
-| Who can join? | Photographers, videographers and Beauty & Makeup professionals. Salon Services has a Coming Soon page with no applications or enquiries. |
-| Who pays? | Customers browse and enquire free. Free creator registration. Confirmed for Photography, Films & Videography and Beauty & Makeup — one free month, then ₹999/month per business excluding taxes. One business per creator account, with multiple categories. Confirm tax treatment and invoice wording before publishing the offer. |
+| Who can join? | Photographers, videographers, Beauty & Makeup professionals, handmade artists, mehendi artists, live wedding painters and rangoli artists. Salon Services has a Coming Soon page with no applications or enquiries. |
+| Who pays? | Customers browse and enquire free. Free creator registration. All four active categories — one free month, then ₹999/month per business excluding taxes. One business per creator account, with multiple categories. Confirm tax treatment and invoice wording before publishing the offer. |
 | What does the fee buy? | A public listing and eligibility for new leads. One business can offer several services under one subscription. Every creator retains dashboard access to existing enquiries, history, edits and renewal. |
 | When does the trial start? | First publication of a manually verified, approved profile. One trial per verified business, even if the owner changes phone or adds services. |
 | What is a booking? | A record of an agreement made outside FrameSetu. The creator reports it and the customer can confirm or dispute it. No customer checkout, commission, escrow or guaranteed availability. |
@@ -30,9 +30,11 @@ This proposal uses the new brief, creator examples, portfolio guide, enquiry dra
 
 **Home.** Lead with an approved image linked to its creator. Offer one search field with service, town and style suggestions. Follow with category cards, visual style collections, featured professionals, popular locations and a clear creator invitation. Label curated placements. Use real work and credit the creator. Hide empty sections. The primary mobile action on a profile is Enquire, with Call and WhatsApp available by permission.
 
-**Browse by category.** Place this section between the hero search and the style collection. Show Photography, Films & Videography and Beauty & Makeup with credited covers. Selecting a category shows its listed offers in a photo deck. An expandable index covers all 30 catalogue services, including those awaiting their first listing. Link each service to its directory filter and show a clear empty state where no creator offers it. Count only eligible offers for creator counts and prices. Show Salon Services as coming soon without an enquiry action. The preview uses the same local offers as the directory. Published offers and approved media will supply this section in production.
+**Browse by category.** Use Artists as the fourth category with separate Art & Handmade Creations, Mehendi Artists and Additional Artist Services groups. Place this section between the hero search and the style collection. Show all four active categories. Use credited covers for listed work and an indexed service list for categories awaiting listings. Selecting a category shows its listed offers in a photo deck. An expandable index covers all 44 catalogue services, including those awaiting their first listing. Link each service to its directory filter and show a clear empty state where no creator offers it. Count only eligible offers for creator counts and prices. Show Salon Services as coming soon without an enquiry action. The preview uses the same local offers as the directory. Published offers and approved media will supply this section in production.
 
 **Search.** Match service coverage as well as base location. A Mumbai creator serving Roha should appear for Roha with their actual base visible. Show the number of results, selected filters and an easy reset. Offer nearby towns when there is no match. Keep a stable order and explain paid placements if introduced later.
+
+**Unlisted places.** Allow a town, village or locality to be entered in Business identity and on each offer. Save the typed label and optional district in the private application. During review resolve it to a verified place or alias, asking for clarification when ambiguous. A missing catalogue entry alone never blocks submission. Once approved and published, eligible offers appear in the same search, filters and counts as other offers, even without a curated market page. Match the selected service's coverage and show the actual base.
 
 **Visual discovery.** A photo opens the project with a direct profile link. Filter by project tags. A creator can shoot candid and traditional work without every photo appearing under both. Use a responsive grid with reserved image dimensions, keyboard focus, descriptive text and reduced motion support. No autoplay. Load the first image promptly and defer media below the fold.
 
@@ -52,7 +54,7 @@ Use one business profile with multiple categories, a shared public header and ga
 
 | Dimension | Examples |
 |---|---|
-| Category | Photography, Films & Videography, Beauty & Makeup, Salon Services |
+| Category | Photography, Films & Videography, Beauty & Makeup, Artists, Salon Services |
 | Service | Wedding photography, commercial film, bridal makeup, hairstyling |
 | Occasion | Wedding, engagement, maternity, birthday, corporate, product launch |
 | Style | Candid, traditional, cinematic, editorial, natural, minimal, luxury, creative, glam |
@@ -65,16 +67,21 @@ Seed the full service lists from the brief, including pre-wedding, portraits, fa
 
 ## 4. Creator application and approval
 
-A mobile wizard saves drafts after each step. Explain why private information is needed. Provide a preview and a checklist with links to incomplete fields. Keep the dashboard available immediately after registration. Only submitted applications enter the review queue.
+After verified registration, open **My Application**. Applicants can save drafts, preview public fields, submit, track review, correct requested fields and appeal. Only submitted snapshots enter the review queue. The seven screens are Account & terms, Business identity, Services & coverage, optional Packages, Portfolio & rights, Contact permissions and Preview & submit.
+
+The final admin approval records the reviewer, decision and revision and grants the verified owner **Creator Studio** access in the same transaction. Enforce ownership and approval on every Studio page and operation. Applicants retain access to their own application and security settings. Approval leaves the listing private until the creator chooses **Go live**. Revalidate the approved snapshot, rights, verification and eligibility before publication. First publication starts the one-time trial atomically.
+
+Studio reuses the application editors for profile changes and adds leads, booking history and billing. Expiry hides the listing and portfolio, blocks new enquiries and preserves Studio access, private drafts and authorised existing leads. Verified renewal restores the eligible published revision without a new application. Respect pauses, suspensions, withdrawals and pending edits.
 
 | Step | Required to submit | Optional or conditional |
 |---|---|---|
 | 1. Account | Mobile OTP, full name, terms acceptance, privacy notice | Email, preferred language, recovery contact |
 | 2. Business | Display name, owner or authorised contact, individual/studio, primary town, service areas, profile photo or logo, cover, short introduction | Additional bases, public studio address, team size, experience start year, languages, social links |
-| 3. Offer | At least one active service, speciality, estimated minimum and maximum price, unit and price factors | Packages, availability notes, travel limits, equipment, credentials |
-| 4. Work | At least one representative project for each advertised category, rights declaration and permission to publish | Albums, captions, year, broad location, featured work, style tags, approved video links |
-| 5. Contact | Private verified number, enquiry destination, notification preference | Separate verified business number, public Call and WhatsApp permissions, secondary contact |
-| 6. Review | Preview public fields, confirm accuracy, agree to publication and trial terms | Private supporting evidence requested by the reviewer |
+| 3. Services & coverage | At least one catalogue service or proposed service, speciality, starting price, unit and price factors | Availability notes, travel limits, equipment, credentials |
+| 4. Packages | Optional. Each package needs a primary service, name, price, unit and inclusions | Combined services, duration, exclusions, travel, extras, advance and cancellation terms |
+| 5. Work | At least one representative project for each advertised category, rights declaration and permission to publish | Albums, captions, year, broad location, featured work, style tags, approved video links |
+| 6. Contact | Private verified number, enquiry destination, notification preference | Separate verified business number, public Call and WhatsApp permissions, secondary contact |
+| 7. Review | Preview public fields, confirm accuracy, agree to publication and trial terms | Private supporting evidence requested by the reviewer |
 
 A name can double as a business name. Never automatically publish a login number. Check a second number separately. Accept Unicode bios in Marathi, Hindi and English. Keep private addresses and supporting documents out of public pages. Prefer evidence of control of a business account or a live call over collecting identity documents by default.
 
@@ -86,6 +93,9 @@ A name can double as a business name. Never automatically publish a login number
 | Photography | Hours or days, team, edited count, album, delivery time, optional video |
 | Film | Duration, crew, deliverables, highlights, full film, reels, audio, revisions, delivery, drone conditions |
 | Makeup | Look, technique, number of people/looks, duration, studio/home, hair, draping, lashes, travel and early start fees |
+| Mehendi | Style, hands or feet, people, home service, travel, bridal packages and time needed |
+| Art and handmade work | Materials, size, quantity, personalisation, delivery or collection, turnaround and revisions |
+| Live painting and rangoli | Event, venue, dimensions, materials, travel, setup and duration |
 | Training | Level, course duration, format, curriculum, materials and evidence for certification claims |
 
 **Review lifecycle.** Draft → Submitted → Under review → Changes requested → Resubmitted → Approved or Rejected. Log reviewer, date, reason and version. Verify identity and authority, ownership of work, contact channels, location, pricing clarity and consent. Check duplicate businesses. Require two independent reviewers for a founder's own profile. Return specific issues for correction. Allow an appeal. Suspend immediately for serious reports and record the reason.
@@ -112,7 +122,7 @@ Customers can continue as guests or use [optional customer login](FrameSetu-V2-C
 Two customer actions are available. **Call or WhatsApp** opens the chosen channel with permission. Record an aggregate contact click only. A click cannot prove a conversation. **Get a quote or Check availability** creates a tracked enquiry. Explain this distinction to users and staff.
 
 1. Choose one to three active creators. Show the recipients by name and ask consent to share the entered details. Choose a common service and project brief. For mixed categories, collect a separate service selection and relevant details for each recipient.
-2. Collect full name, verified mobile, service, event type, town, date or flexible dates, optional budget range, preferred style and notes. Ask wedding dates and coverage, film deliverables, or makeup looks, headcount and home service. Defer precise venue address. Let guests skip optional details.
+2. Collect full name, verified mobile, service, event type, town, date or flexible dates, optional event PIN code, budget range, preferred style and notes. Ask wedding dates and coverage, film deliverables, or makeup looks, headcount and home service. Defer precise venue address. Let guests skip optional details.
 3. Verify the customer's number before dispatch. Recheck every selected creator. If anyone is unavailable, let the guest revise the selection. Save one request, one unique public reference and a separate assignment for each recipient in one transaction. Prevent duplicate submissions using a retry key. Flag suspicious repeats for review without merging legitimate events.
 4. Show a receipt and notify staff and creators through the dashboard. Send a private tracking link through an approved channel. Use a short-lived random token stored as a digest. Require an authorised request session, an active customer link or fresh OTP to the current verified request contact before revealing details. Remove the token from the URL. Keep contact data out of URLs, logs and analytics.
 5. Each creator sees only their own assignment. Allow contact, decline, follow-up notes, meeting details and a simple dated quote with inclusions, expiry and terms. Preserve quote versions. Guests can view replies and compare offers privately. Never disclose other recipients or their quotes to creators.
@@ -131,6 +141,8 @@ Automate consented follow-ups at days 2, 7 and 15. Stop on opt-out or when all a
 
 ## 7. Administration and reporting
 
+**Launch staffing.** Start with two named staff members. The owner or CTO holds the platform owner grant and manages operations, assignments and escalations. The reviewer handles assigned creator applications, moderation and appeals. Both use individual sign-ins and land in the role-specific workspace at `/admin`. The owner oversees every work area. Each sensitive operation still requires its own server-side authorization and audit record. A conflict of interest requires reassignment. If two independent reviewers are unavailable for a founder profile, hold the decision until eligible reviewers are available.
+
 Use named staff accounts with multifactor authentication. Separate reviewer, support, finance and platform owner permissions. Staff can handle assignments, but release customer contact to a newly selected creator only after fresh consent. Keep a record of sensitive reads, exports and overrides. Add profile reporting, removal and appeals. Publish reviews only after a verified customer relationship and moderation, with one review per eligible job.
 
 | Metric | Definition |
@@ -146,22 +158,22 @@ Filter by creator, category and date. Label whether dates refer to submission, b
 
 ## 8. Technical structure
 
-Use one TypeScript workspace with shared business rules. Next.js on Vercel Pro handles public rendering, responsive dashboards and HTTP endpoints. Private AWS Lambda functions own database operations in Mumbai. Separate on-demand functions handle external delivery and media. Use MSG91 for mobile verification, server-managed sessions, private S3 and Razorpay. See the [integration plan](FrameSetu-V2-Integrations.md) and [project structure](FrameSetu-V2-Project-Structure.md).
+Use one TypeScript workspace with shared business rules. Next.js on Vercel Pro handles public rendering, responsive dashboards and HTTP endpoints. Run server-only operations directly in bom1 with pooled TLS to PostgreSQL 18. Use 2Factor, Turnstile, private R2, SES Mumbai and Razorpay under the [implementation plan](FrameSetu-V2-Implementation-Plan.md). See the [integration plan](FrameSetu-V2-Integrations.md) and [project structure](FrameSetu-V2-Project-Structure.md).
 
 ```mermaid
 flowchart TD
   Web[Public website and dashboards] --> App[Next.js on Vercel]
   Mobile[Future Android and iOS] --> App
-  App --> Domain[Private Lambda operations]
-  Domain --> DB[(RDS PostgreSQL Mumbai)]
+  App --> Domain[Server-only domain operations]
+  Domain --> DB[(PostgreSQL 18 Mumbai or Singapore)]
   App --> Delivery[Provider functions]
-  Schedule[EventBridge] --> Delivery
+  Schedule[Vercel Cron] --> Delivery
   Delivery --> Domain
-  Delivery --> Services[MSG91 SES Razorpay]
-  Delivery --> Storage[Private S3 media]
+  Delivery --> Services[2Factor SES Razorpay]
+  Delivery --> Storage[Private R2 media]
 ```
 
-Server-rendered pages and HTTP handlers use the same server-only client for named Lambda operations. Keep domain logic independent of rendering. Use versioned JSON contracts, explicit request validation, stable IDs, pagination and typed errors. Document endpoints with OpenAPI as they become public. Use secure cookies for web sessions and device secure storage for future mobile clients. Reuse contracts, rules and assets across clients. Review app store payment requirements when native development begins.
+Server-rendered pages and HTTP handlers use the same server-only operations. Keep domain logic independent of rendering. Use versioned JSON contracts, explicit request validation, stable IDs, pagination and typed errors. Document endpoints with OpenAPI as they become public. Use secure cookies for web sessions and device secure storage for future mobile clients. Reuse contracts, rules and assets across clients. Review app store payment requirements when native development begins.
 
 ### Modules and data model
 
@@ -216,14 +228,14 @@ Guests can recover a request using its reference and fresh verification of the c
 
 ### Decisions to settle before build
 
-1. Confirm the applicable tax and permitted fee rules. The one-month trial and ₹999/month base price per business are confirmed for all three categories.
+1. Confirm the applicable tax and permitted fee rules. The one-month trial and ₹999/month base price per business apply to the original three categories. The Artists preview uses the same terms pending launch confirmation.
 2. Identify the business entity, domain owner, SMS sender, payment account and named reviewers.
 3. Confirm real creators in each category, verified contact permissions and rights to the launch images. Raigad is the first market. Evaluate Mumbai and other high-demand areas in parallel.
 4. Name the people responsible for review, support, booking verification, incidents and release sign-off.
 
 ## 10. PostgreSQL design review
 
-PostgreSQL is the selected primary database. Production data and database recovery copies must remain in India. Amazon RDS db.t4g.micro in Mumbai is confirmed, with db.t4g.small as the upgrade path. See the [integration plan and monthly budget](FrameSetu-V2-Integrations.md). Use relational constraints for ownership, assignments and payments, and validated JSONB for category-specific extras. Each step defines logical tables, constraints, access and failure cases before implementation.
+PostgreSQL is the selected primary database. Prefer Mumbai for the database. Singapore is the approved fallback after cross-border review. Keep independent recovery copies in India. The [implementation plan](FrameSetu-V2-Implementation-Plan.md) defines the database region policy and its release gates.
 
 1. [Identity, business ownership and permissions](FrameSetu-V2-Database.md)
 2. [Categories, services, places, styles and search](FrameSetu-V2-Catalogue.md) and [area requests and expansion](FrameSetu-V2-Area-Requests.md).

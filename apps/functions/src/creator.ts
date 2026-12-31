@@ -2,20 +2,38 @@ import { timingSafeEqual } from "node:crypto";
 import { Secret, TOTP } from "otpauth";
 import { sql } from "@framesetu/database";
 import type { localDatabase } from "./customer.ts";
-import type { CreatorAccount, CreatorAccountFields } from "@framesetu/operations-contracts";
+import type { CreatorAccount, CreatorAccountFields, CreatorBusiness, CreatorBusinessFields, CreatorServices, CreatorOffer, CreatorPackages, CreatorPackage } from "@framesetu/operations-contracts";
+import { businessDraft } from "./creator-business";
+import { serviceDraft } from "./creator-services";
+import { packageDraft } from "./creator-packages";
+import { portfolioDraft } from "./creator-portfolio";
+import { applicationReview } from "./creator-review";
+import type { CreatorReviewAction, CreatorReview, Submission, SubmissionHistory } from "@framesetu/operations-contracts";
+import { contactDraft } from "./creator-contact";
+import type { CreatorContact, CreatorContactAction } from "@framesetu/operations-contracts";
+import type { Portfolio, PortfolioSave } from "@framesetu/operations-contracts";
 import { accountDraft } from "./creator-account.ts";
 
 type Database = ReturnType<typeof localDatabase>;
 type Device = { id: string; label: string; current: boolean; active: boolean; lastUsed: string };
 export type CreatorResult = {
-  status: "guest" | "code" | "setup" | "factor" | "signedIn" | "wrong" | "expired" | "limited" | "unavailable" | "blocked" | "conflict";
+  status: "guest" | "code" | "setup" | "factor" | "signedIn" | "wrong" | "expired" | "limited" | "unavailable" | "blocked" | "conflict" | "invalid";
   draft?: CreatorAccount;
+  business?: CreatorBusiness;
+  services?: CreatorServices;
+  packages?: CreatorPackages;
+  portfolio?: Portfolio;
+  contact?: CreatorContact;
+  coverage?: string[];
   devices?: Device[];
   setupKey?: string;
   setupUri?: string;
   expiresIn?: number;
   attemptsLeft?: number;
   prepared?: string[];
+  review?: CreatorReview;
+  submitted?: Submission;
+  history?: SubmissionHistory[];
   devCode?: string;
   retryAfter?: number;
 };
@@ -58,9 +76,19 @@ export async function verifyCreatorCode(db: Database, token: string, proof: stri
 
 type Action =
   | { action: "readAccount" }
+  | { action: "readBusiness" }
+  | { action: "readServices" }
+  | { action: "readPackages" }
+  | { action: "readPortfolio" }
+  | { action: "readContact" }
+  | CreatorContactAction & { code?: string }
+  | PortfolioSave
+  | { action: "savePackages"; revision: number; items: CreatorPackage[] }
+  | { action: "saveServices"; revision: number; offers: CreatorOffer[] }
+  | { action: "saveBusiness"; revision: number; fields: CreatorBusinessFields }
   | { action: "saveAccount"; revision: number; fields: CreatorAccountFields }
-  | { action: "status" | "navigation" | "logout" | "everywhere" | "dashboard" }
-  | { action: "prepare"; step: string; ready: boolean }
+  | { action: "status" | "navigation" | "logout" | "everywhere" }
+  | CreatorReviewAction | { action: "readReview" } | { action: "dashboard" } | { action: "readApplicationStatus" }
   | { action: "replaceTestFactor"; phone: string; version: string }
   | { action: "remove"; id: string }
   | { action: "factor"; code: string; next: string; remember: boolean; credential: string; label: string };
@@ -79,13 +107,20 @@ export async function creatorSecurity(db: Database, token: string, input: Action
     const session = rows[0];
     if (!session) return { status: "guest" };
     const { account, device, verified, lastStep } = session;
+    await sql`SELECT set_config('framesetu.creator', ${account}, true)`.execute(trx);
     if (input.action === "replaceTestFactor") {
       if (mode !== "dummy" || verified || lastStep === null || input.phone !== session.phone) return { status: "blocked" };
       await sql`UPDATE creator_auth.sessions SET replacement_version = ${input.version} WHERE token = ${token}`.execute(trx);
       session.replacement = input.version;
     }
     if (input.action === "navigation") return { status: verified ? "signedIn" : "guest" };
-    if (!verified && (input.action === "dashboard" || input.action === "prepare" || input.action === "readAccount" || input.action === "saveAccount")) return { status: "guest" };
+    if (!verified && (input.action === "dashboard" || input.action === "readApplicationStatus" ||
+      input.action === "readReview" || input.action === "submitApplication" || input.action === "withdrawApplication" || input.action === "readAccount" ||
+      input.action === "saveAccount" || input.action === "readBusiness" || input.action === "saveBusiness" ||
+      input.action === "readServices" || input.action === "saveServices" ||
+      input.action === "readPackages" || input.action === "savePackages" ||
+      input.action === "readPortfolio" || input.action === "savePortfolio" || input.action === "readContact" ||
+      input.action === "startContact" || input.action === "verifyContact" || input.action === "saveContact")) return { status: "guest" };
     if (input.action === "logout") {
       await sql`DELETE FROM creator_auth.sessions WHERE token = ${token}`.execute(trx);
       return { status: "guest" };
@@ -94,7 +129,8 @@ export async function creatorSecurity(db: Database, token: string, input: Action
       if (session.attempts >= 5) return { status: "expired" };
       const version = session.replacement ?? session.version;
       const secret = Secret.fromHex(keyed("creator-authenticator:" + account + version).slice(0, 40));
-      const authenticator = new TOTP({ secret, issuer: "FrameSetu", label: mode === "sms" ? "Creator SMS test" : "Creator Dev" });
+      const label = process.env.VERCEL_ENV ? "Creator" : mode === "sms" ? "Creator SMS test" : "Creator Dev";
+      const authenticator = new TOTP({ secret, issuer: "FrameSetu", label });
       if (input.action !== "factor") {
         const expiresIn = session.expiresIn;
         return lastStep === null || session.replacement
@@ -131,22 +167,48 @@ export async function creatorSecurity(db: Database, token: string, input: Action
       await sql`DELETE FROM creator_auth.devices WHERE account = ${account} AND id = ${input.id} AND id IS DISTINCT FROM ${device}`.execute(trx);
     }
     await sql`UPDATE creator_auth.sessions SET last_seen = now() WHERE token = ${token}`.execute(trx);
-    if (input.action === "readAccount" || input.action === "saveAccount" || input.action === "dashboard" || input.action === "prepare") {
+    if (input.action === "dashboard" || input.action === "readApplicationStatus" || input.action === "readReview" ||
+      input.action === "submitApplication" || input.action === "withdrawApplication") {
+      return applicationReview(trx, account, keyed, input);
+    }
+    if (input.action.startsWith("save") || input.action === "startContact" || input.action === "verifyContact") {
+      const { rows } = await sql`SELECT 1 FROM creator_auth.submissions WHERE account = ${account}
+        AND withdrawn_at IS NULL AND outcome IS DISTINCT FROM 'changes'`.execute(trx);
+      if (rows.length) return { status: "conflict" };
+    }
+    if (input.action === "readContact" || input.action === "startContact" || input.action === "verifyContact" || input.action === "saveContact") {
+      return contactDraft(trx, account, keyed, { session: token, login: session.phone, mode, input });
+    }
+    if (input.action === "readPortfolio" || input.action === "savePortfolio") {
+      const { services } = await serviceDraft(trx, account, keyed);
+      const result = await portfolioDraft(trx, account, keyed, services!.offers, input.action === "savePortfolio" ? input : undefined);
+      if (result.conflict) return { status: "conflict" };
+      if (result.invalid) return { status: "invalid" };
+      return { status: "signedIn", portfolio: result.portfolio, services };
+    }
+    if (input.action === "readPackages" || input.action === "savePackages") {
+      const { services } = await serviceDraft(trx, account, keyed);
+      const result = await packageDraft(trx, account, keyed, services!.offers, input.action === "savePackages" ? input : undefined);
+      if (result.conflict) return { status: "conflict" };
+      return { status: "signedIn", packages: result.packages, services };
+    }
+    if (input.action === "readServices" || input.action === "saveServices") {
+      const result = await serviceDraft(trx, account, keyed, input.action === "saveServices" ? input : undefined);
+      if (result.conflict) return { status: "conflict" };
+      const coverage = input.action === "readServices" ? (await businessDraft(trx, account, keyed)).business?.coverage : undefined;
+      return { status: "signedIn", services: result.services, coverage };
+    }
+    if (input.action === "readBusiness" || input.action === "saveBusiness") {
+      const result = await businessDraft(trx, account, keyed, input.action === "saveBusiness" ? input : undefined);
+      if (result.conflict) return { status: "conflict" };
+      if (result.invalid) return { status: "invalid" };
+      return { status: "signedIn", business: result.business };
+    }
+    if (input.action === "readAccount" || input.action === "saveAccount") {
       const contact = await sql<{ mobile_suffix: string | null }>`SELECT mobile_suffix FROM creator_auth.accounts WHERE id = ${account}`.execute(trx);
       const result = await accountDraft(trx, account, contact.rows[0]!.mobile_suffix, keyed, input.action === "saveAccount" ? input : undefined);
       if (result.conflict) return { status: "conflict" };
-      if (input.action === "readAccount" || input.action === "saveAccount") return { status: "signedIn", draft: result.draft };
-      if (input.action === "prepare") {
-        if (input.ready) {
-          await sql`INSERT INTO creator_auth.preparation (account, step) VALUES (${account}, ${input.step}) ON CONFLICT DO NOTHING`.execute(trx);
-        } else {
-          await sql`DELETE FROM creator_auth.preparation WHERE account = ${account} AND step = ${input.step}`.execute(trx);
-        }
-      }
-      const prepared = await sql<{ step: string }>`SELECT step FROM creator_auth.preparation WHERE account = ${account} AND step <> 'account'`.execute(trx);
-      const steps = prepared.rows.map(({ step }) => step);
-      if (result.draft?.complete) steps.push("account");
-      return { status: "signedIn", prepared: steps };
+      return { status: "signedIn", draft: result.draft };
     }
     const list = await sql<Device>`SELECT d.id, d.label, d.id IS NOT DISTINCT FROM ${device} AS current,
       d.last_used::text AS "lastUsed", EXISTS (SELECT 1 FROM creator_auth.sessions s WHERE s.device = d.id

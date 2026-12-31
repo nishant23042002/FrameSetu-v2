@@ -1,8 +1,8 @@
 import { samples } from "./samples";
-import { showcase } from "../../showcase";
+import { pilot, showcase } from "../../showcase";
 
 /** What each creator is called, and the craft they are found under. */
-export const crafts = { Photographer: "Photography", Filmmaker: "Films", "Makeup artist": "Makeup" } as const;
+export const crafts = { Photographer: "Photography", Filmmaker: "Films", "Makeup artist": "Makeup", Artist: "Artists" } as const;
 export type Craft = keyof typeof crafts;
 
 /** `src` is under /media. */
@@ -10,10 +10,12 @@ export type Photo = { src: string; width: number; height: number; alt: string; p
 
 export type Service = {
   name: string;
+  /** Published offer coverage. Older profiles use the creator's shared areas. */
+  towns?: readonly string[];
   /** Short enough to be engraved on the lens ring and to fit three across a phone. */
   short: string;
   /** The usual range in rupees. */
-  price: readonly [from: number, to: number];
+  price: readonly [from: number, to?: number];
   unit: string;
   photo: Photo;
 };
@@ -29,6 +31,7 @@ export type Creator = {
   services: readonly [Service, Service, Service];
   /** Photographs shown in the full-screen portfolio after the three above. */
   more?: readonly Photo[];
+  samplePackage?: { title: string; price: number; description: string };
 };
 
 // Sample prices and towns for the preview. Real ones come from published creator profiles.
@@ -193,7 +196,7 @@ export const creators: readonly Creator[] = [...takeTurns(members), ...takeTurns
 export const featured = creators.slice(0, 6);
 
 export const usesStock = (creator: Creator) => samples.some(({ slug }) => slug === creator.slug);
-export const isSample = (creator: Creator) => showcase || usesStock(creator);
+export const isSample = (creator: Creator) => showcase || pilot || usesStock(creator);
 
 export function portfolioPhotos(creator: Creator) {
   return [...creator.services.map(({ photo }) => photo), ...(creator.more ?? [])];
@@ -204,6 +207,12 @@ export const describe = (creator: Creator, { alt }: Photo) => (usesStock(creator
 
 const rupees = new Intl.NumberFormat("en-IN");
 
+export function combinedPrices(services: readonly Service[]): Service["price"] {
+  const from = Math.min(...services.map(item => item.price[0]));
+  const upper = services.flatMap(item => item.price[1] === undefined ? [] : [item.price[1]]);
+  return upper.length === services.length ? [from, Math.max(...upper)] : [from];
+}
+
 export function priceRange({ price: [from, to] }: Pick<Service, "price">) {
-  return `₹${rupees.format(from)}–₹${rupees.format(to)}`;
+  return to === undefined ? `From ₹${rupees.format(from)}` : `₹${rupees.format(from)}–₹${rupees.format(to)}`;
 }

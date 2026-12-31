@@ -5,6 +5,8 @@ import { Header } from "../../../../features/header/Header";
 import { SearchProvider } from "../../../../features/header/SearchProvider";
 import { Footer } from "../../../../features/footer/Footer";
 import { digest, operation, sessionName } from "../../../../server/customer-auth";
+import { pilot } from "../../../../showcase";
+import { PilotEnquiries } from "./PilotEnquiries";
 import { MyEnquiries } from "./MyEnquiries";
 import "./enquiries.css";
 
@@ -20,7 +22,7 @@ export default async function EnquiriesPage() {
     <>
       <SearchProvider>
         <Header />
-        <MyEnquiries unavailable={!result} />
+        {pilot ? <PilotEnquiries /> : <MyEnquiries unavailable={!result} />}
       </SearchProvider>
       <Footer />
     </>

@@ -11,7 +11,7 @@ export async function Hero() {
       <HeroGallery initial={shuffledRound()}>
         <p className="hero-location"><PinIcon width={18} height={18} />Mumbai, Raigad &amp; beyond</p>
         <h1 id="hero-title">Find your <br />creative <em>team.</em></h1>
-        <p className="hero-lead">Photographers, filmmakers and makeup artists.</p>
+        <p className="hero-lead">Photography, films, makeup and art for your next occasion.</p>
 
       </HeroGallery>
     </section>

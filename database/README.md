@@ -1,3 +1,3 @@
 # Database
 
-The local PostgreSQL 17 instance supports customer authentication. Keep reviewed SQL migrations in migrations/, reference data in seeds/ and synthetic records in fixtures/. The sample fixture is never loaded into production. See the [database review](../docs/architecture/FrameSetu-V2-Security.md) and [local setup](../docs/runbooks/local-development.md).
+The persistent local PostgreSQL 17 instance supports customer authentication. Hosted migrations and disposable tests use PostgreSQL 18. For an upgrade, restore a logical dump into a new database and verify checksums before using it. Never mount an existing PostgreSQL 17 data directory on version 18. Keep reviewed SQL migrations in migrations/, reference data in seeds/ and synthetic records in fixtures/. The sample fixture is never loaded into production. See the [database review](../docs/architecture/FrameSetu-V2-Security.md) and [local setup](../docs/runbooks/local-development.md).

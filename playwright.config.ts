@@ -3,12 +3,15 @@ import { defineConfig } from "@playwright/test";
 const baseURL = "http://127.0.0.1:3417";
 export default defineConfig({
   testDir: "./tests/e2e",
+  grep: process.env.FRAMESETU_SHOWCASE === "1" ? /@shared|@showcase/ : /^(?!.*@showcase)/,
   use: {
     baseURL,
     channel: process.env.FRAMESETU_BROWSER === "msedge" ? "msedge" : undefined,
   },
   webServer: {
-    command: "pnpm --filter @framesetu/web start --port 3417",
+    command: process.env.FRAMESETU_LOCAL_AUTH === "1"
+      ? "pnpm --filter @framesetu/web dev --hostname 127.0.0.1 --port 3417"
+      : "pnpm --filter @framesetu/web start --port 3417",
     url: baseURL,
     reuseExistingServer: false,
     timeout: 60000,

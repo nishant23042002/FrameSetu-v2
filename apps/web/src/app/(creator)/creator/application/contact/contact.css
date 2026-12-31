@@ -1,0 +1,163 @@
+/*
+ * The Contact permissions step: the private switches, the three stages of showing a business number and what
+ * customers would see. The frame, the fields, the preview sheet and the bar come from the application's shared styles.
+ */
+@layer components {
+  /* The column takes the card's width, not the widest thing in it. */
+  .apply-card .apply-fields { grid-template-columns: minmax(0, 1fr); }
+
+  .contact-switch {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 72px;
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    cursor: pointer;
+  }
+  .contact-switch > span { min-width: 0; font-size: 15px; font-weight: 550; }
+  .contact-switch small { display: block; margin-top: 3px; font-size: 13px; font-weight: 400; line-height: 1.5; color: var(--muted); }
+  .contact-switch:has(:checked) {
+    border-color: color-mix(in srgb, var(--ok) 55%, var(--line));
+    background: color-mix(in srgb, var(--ok) 6%, var(--card));
+  }
+  .contact-switch input {
+    appearance: none;
+    flex: none;
+    width: 46px;
+    height: 28px;
+    padding: 3px;
+    border: 1px solid var(--field-border);
+    border-radius: 40px;
+    background: var(--surface-2);
+    cursor: pointer;
+  }
+  .contact-switch input::before { content: ""; display: block; width: 20px; height: 20px; border-radius: 50%; background: var(--muted); }
+  .contact-switch input:checked { border-color: var(--btn-bg); background: var(--btn-bg); }
+  .contact-switch input:checked::before { background: var(--golden-hour); transform: translateX(18px); }
+  .contact-switch input:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 3px; }
+  .apply-card fieldset:disabled .contact-switch, .apply-card fieldset:disabled .contact-switch input { cursor: default; }
+  .apply-locked ~ form .contact-switch input { opacity: .55; }
+
+  /* ---------- showing a number: enter it, verify it, choose ---------- */
+  .contact-stages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 18px; list-style: none; counter-reset: stage; }
+  .contact-stages li {
+    counter-increment: stage;
+    padding-top: 10px;
+    border-top: 3px solid var(--surface-2);
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: var(--muted);
+  }
+  .contact-stages li::before { content: counter(stage) ". "; }
+  .contact-stages li[aria-current] { border-color: var(--ink); color: var(--ink); font-weight: 600; }
+  .contact-stages li[data-done] { border-color: var(--ok); color: var(--ok); }
+  .contact-stages li[data-done]::before { content: "✓ "; }
+
+  .contact-number {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 56px;
+    padding: 0 14px 0 16px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface);
+  }
+  .contact-number > span { padding-right: 10px; border-right: 1px solid var(--line); font-size: 16px; color: var(--muted); }
+  .contact-number input {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    height: 54px;
+    background: transparent;
+    color: var(--ink);
+    font-size: 17px;
+    letter-spacing: .04em;
+    font-variant-numeric: tabular-nums;
+    outline: none;
+  }
+  .contact-number:focus-within { outline: 2px solid transparent; border-color: var(--ink); background: var(--card); box-shadow: var(--ring); }
+  .contact-number strong { display: flex; flex: none; align-items: center; gap: 4px; color: var(--ok); font-size: 13px; font-weight: 550; }
+  .apply-field[data-invalid] .contact-number { border-color: var(--danger); }
+
+  .contact-code { margin-top: 16px; padding: 18px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
+  .contact-code > label { display: block; font-size: 14px; font-weight: 550; }
+  .contact-code > .apply-hint { margin-top: 4px; }
+  .contact-code .otp { max-width: 340px; }
+  .contact-code .otp > span { height: 52px; border-radius: 12px; font-size: 20px; }
+
+  .contact-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
+  .contact-primary, .contact-quiet {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 0 22px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--card);
+    font-size: 14px;
+    font-weight: 550;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+  }
+  .contact-primary { border-color: var(--btn-bg); background: var(--btn-bg); color: var(--btn-fg); }
+  .contact-primary:disabled, .contact-quiet:disabled { opacity: .55; }
+  .contact-note { display: flex; align-items: flex-start; gap: 7px; margin-top: 14px; font-size: 13.5px; font-weight: 550; line-height: 1.5; color: var(--ok); }
+  .apply .contact-note svg { width: 16px; height: 16px; margin-top: 2px; }
+  .contact-undo { margin: 14px 0 0; }
+  .contact-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 18px; }
+  .contact-remove { display: block; margin-top: 12px; }
+
+  /* ---------- what customers will see ---------- */
+  .contact-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 16px 6px; }
+  .contact-buttons span {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 550;
+  }
+  .contact-buttons span[data-main] { flex-basis: 100%; border-color: var(--btn-bg); background: var(--btn-bg); color: var(--btn-fg); }
+  .apply .contact-buttons svg { width: 16px; height: 16px; }
+
+  @media (max-width: 640px) {
+    .contact-choices { grid-template-columns: minmax(0, 1fr); }
+    .contact-actions > button { width: 100%; }
+    .contact-code { padding: 14px 12px; }
+    .contact-code .otp > span { height: 48px; }
+  }
+  @media (max-width: 360px) {
+    .contact-number { gap: 8px; padding-inline: 10px; }
+    .contact-number strong svg { display: none; }
+    .contact-stages li { font-size: 11.5px; }
+  }
+
+  @media (hover: hover) {
+    .apply-card fieldset:not(:disabled) .contact-switch:hover { border-color: var(--field-border); }
+    .contact-quiet:not(:disabled):hover { border-color: var(--gh-3); }
+    .contact-primary:not(:disabled):hover { box-shadow: var(--shadow-lift); }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .contact-switch, .contact-number, .contact-stages li, .contact-primary, .contact-quiet {
+      transition: border-color .18s, background-color .18s, box-shadow .2s, color .18s;
+    }
+    .contact-switch input, .contact-switch input::before { transition: transform .2s var(--swift), background-color .2s; }
+    .contact-code, .contact-choices { animation: apply-open .22s var(--swift); }
+  }
+  @media (forced-colors: active) {
+    .contact-switch input { appearance: auto; }
+    .contact-switch input::before { display: none; }
+    .contact-stages li[aria-current] { border-color: Highlight; }
+  }
+}

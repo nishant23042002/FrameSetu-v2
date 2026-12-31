@@ -1,4 +1,5 @@
 import type { Creator, Photo } from "./creators";
+import { artistSamples } from "./artistSamples";
 
 const photo = (src: string, width: number, height: number, alt: string, position: string): Photo =>
   ({ src: `/media/${src}.webp`, width, height, alt, position });
@@ -133,4 +134,5 @@ export const samples: readonly Creator[] = [
       { name: "Party & Guest Makeup", short: "Party", price: [2000, 5000], unit: "per person", photo: photos.weddingGuest },
     ],
   },
+  ...artistSamples,
 ];

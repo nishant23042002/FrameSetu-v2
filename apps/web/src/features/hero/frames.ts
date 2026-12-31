@@ -78,6 +78,33 @@ export const frames = [
     source: "https://www.pexels.com/photo/elegant-indian-bridal-portrait-in-traditional-attire-30495792/",
     position: "50% 30%",
   },
+  {
+    style: "Bridal Mehendi",
+    craft: "Artists",
+    src: "/media/samples/artists/11733344.webp",
+    alt: "Intricate bridal mehendi across both palms",
+    credit: "Rezoana Amin Rayna",
+    source: "https://www.pexels.com/photo/henna-art-on-hands-of-a-bride-11733344/",
+    position: "50% 50%",
+  },
+  {
+    style: "Portrait Art",
+    craft: "Artists",
+    src: "/media/samples/artists/4752047.webp",
+    alt: "An artist drawing a charcoal portrait by hand",
+    credit: "igovar igovar",
+    source: "https://www.pexels.com/photo/artist-drawing-portrait-with-pencil-on-paper-4752047/",
+    position: "50% 45%",
+  },
+  {
+    style: "Rangoli",
+    craft: "Artists",
+    src: "/media/samples/artists/36778018.webp",
+    alt: "A colourful circular rangoli surrounded by oil lamps",
+    credit: "Kunwar Singh",
+    source: "https://www.pexels.com/photo/vibrant-diwali-rangoli-with-oil-lamps-36778018/",
+    position: "50% 50%",
+  },
 ] as const;
 
 export type Frame = (typeof frames)[number];

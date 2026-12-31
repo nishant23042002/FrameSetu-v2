@@ -50,7 +50,7 @@
     display: flex;
     align-items: center;
     width: 100%;
-    max-width: 450px;
+    max-width: 500px;
     min-height: 60px;
     margin-top: 24px;
     gap: 12px;
@@ -296,13 +296,14 @@
   .hero-picker {
     display: flex;
     gap: 6px;
-    width: min(100%, 450px);
+    width: min(100%, 500px);
     justify-content: space-between;
     margin-top: 16px;
   }
 
   .hero-picker button {
     flex: 1;
+    min-width: 0;
     color: var(--muted);
     font-size: 13px;
     border: 1px solid var(--line);
@@ -312,6 +313,16 @@
     color: var(--accent-text);
     border-color: currentColor;
     background: color-mix(in srgb, var(--accent-text) 5%, transparent);
+  }
+
+  @media (max-width: 459px), (min-width: 680px) and (max-width: 1050px) {
+    .hero-picker button {
+      flex-direction: column;
+      gap: 4px;
+      font-size: clamp(11px, 3.1vw, 12px);
+      min-height: 54px;
+      border-radius: 14px;
+    }
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -475,7 +486,7 @@
       font-size: 13px;
     }
 
-    .hero-search-detail, .hero-picker svg {
+    .hero-search-detail {
       display: none;
     }
   }

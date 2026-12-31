@@ -7,10 +7,13 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { customerRequest, useCustomer } from "./CustomerAccess";
 import { useCreatorSession } from "../creators/CreatorSession";
 import { CameraIcon, ArrowRightIcon, BookmarkIcon, CloseIcon, MailIcon, ShieldCheckIcon, UserIcon } from "../header/icons";
+import { useBotCheck } from "../otp/useBotCheck";
 import { OtpBoxes } from "../otp/OtpBoxes";
+import { pilot } from "../../showcase";
 import "./sign-in.css";
 import { routes } from "../header/content";
 import { works } from "../inspiration/works";
+import { markPressed } from "../press/PressEffect";
 
 const photo = works[0];
 const headings = {
@@ -26,7 +29,7 @@ type Step = keyof typeof headings;
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
 function Arrow() {
-  return <span className="customer-arrow" aria-hidden="true"><ArrowRightIcon width={18} height={18} /></span>;
+  return <span className="customer-arrow" aria-hidden="true"><span className="press-icon"><ArrowRightIcon width={18} height={18} /></span></span>;
 }
 
 export default function CustomerSignIn({ enquiries }: { enquiries: boolean }) {
@@ -34,6 +37,7 @@ export default function CustomerSignIn({ enquiries }: { enquiries: boolean }) {
   const router = useRouter();
   const { signedIn, pending, setPending, close, setSignedIn } = useCustomer();
   const dialog = useRef<HTMLDialogElement>(null);
+  const bot = useBotCheck("customer");
   const [busy, setBusy] = useState(false);
   const [devCode, setDevCode] = useState("");
   const [issued, setIssued] = useState(0);
@@ -87,10 +91,10 @@ export default function CustomerSignIn({ enquiries }: { enquiries: boolean }) {
   }
 
   async function request(action: Parameters<typeof customerRequest>[0]) {
-    if (busy) return;
+    if (busy || (action.action === "start" && !bot.ready)) return;
     setBusy(true);
     setError("");
-    const result = await customerRequest(action);
+    const result = await customerRequest(action, action.action === "start" ? bot.take() : undefined);
     setBusy(false);
     switch (result.status) {
       case "ok":
@@ -187,7 +191,8 @@ export default function CustomerSignIn({ enquiries }: { enquiries: boolean }) {
         <h1 id="customer-title" ref={heading} tabIndex={-1}>{headings[step]}</h1>
         {step === "mobile" && (
           <form onSubmit={submit} method="post" autoComplete="off">
-            <p>Sign in or create an account with your mobile number. No password needed, and you can still browse and enquire as a guest.</p>
+            <p>{pilot ? "Use your approved test number. This account is for sample enquiries only." :
+              "Sign in or create an account with your mobile number. No password needed, and you can still browse and enquire as a guest."}</p>
             <label className="customer-field">Mobile number
               <span className="customer-phone">
                 <span>+91</span>
@@ -196,7 +201,8 @@ export default function CustomerSignIn({ enquiries }: { enquiries: boolean }) {
                   onChange={(event) => { setMobile(event.target.value); setError(""); setRetryAt(0); }} />
               </span>
             </label>
-            <button className="customer-primary" type="submit" disabled={busy || retry > 0}>
+            {bot.widget}
+            <button className="customer-primary" type="submit" data-press aria-busy={busy} disabled={busy || !bot.ready || retry > 0}>
               <span>{retry ? `Try again in ${clock(retry)}` : "Send code"}</span>
               <Arrow />
             </button>
@@ -215,15 +221,20 @@ export default function CustomerSignIn({ enquiries }: { enquiries: boolean }) {
                 invalid={!!error || locked} describedBy={devCode ? "code-sent demo-code" : "code-sent"}
                 onChange={(next) => { setCode(next); setError(""); }}
                 // The sixth digit sends the code, so there is nothing left to press.
-                onComplete={(next) => { if (!locked) void request({ action: "verify", code: next }); }} />
+                onComplete={(next) => {
+                  if (locked) return;
+                  markPressed(field.current?.form?.querySelector("[type=submit]"));
+                  void request({ action: "verify", code: next });
+                }} />
             </div>
             {devCode && <p id="demo-code" className="customer-demo">Development code <strong>{devCode}</strong></p>}
             {error && !locked && <p role="alert">{error}</p>}
             {locked && <p role="alert">This code is no longer valid. Request a new one.</p>}
-            <button type="submit" className="customer-primary" disabled={busy || locked}><span>Verify code</span><Arrow /></button>
+            <button type="submit" className="customer-primary" data-press aria-busy={busy} disabled={busy || locked}><span>Verify code</span><Arrow /></button>
+            {bot.widget}
             <div className="customer-resend">
               <span>{locked ? "" : `Expires in ${clock(Math.max(0, 300 - elapsed))}`}</span>
-              <button disabled={busy || wait > 0} type="button" onClick={() => void request({ action: "start", mobile })}>{wait > 0 ? `Resend in ${clock(wait)}` : "Resend code"}</button>
+              <button data-press aria-busy={busy} disabled={busy || !bot.ready || wait > 0} type="button" onClick={() => void request({ action: "start", mobile })}>{wait > 0 ? `Resend in ${clock(wait)}` : "Resend code"}</button>
             </div>
           </form>
         )}
@@ -239,7 +250,7 @@ export default function CustomerSignIn({ enquiries }: { enquiries: boolean }) {
               <input type="checkbox" required id="accept" aria-label="Accept terms and acknowledge privacy policy" />
               <span><label htmlFor="accept">I accept the</label> <Link href={routes.terms} target="_blank">Terms of Use</Link> and have read the <Link href={routes.privacy} target="_blank">Privacy Policy</Link>.</span>
             </div>
-            <button className="customer-primary" type="submit" disabled={busy}><span>Create account</span><Arrow /></button>
+            <button className="customer-primary" type="submit" data-press aria-busy={busy} disabled={busy}><span>Create account</span><Arrow /></button>
           </form>
         )}
         {step === "signedIn" && (
@@ -253,7 +264,7 @@ export default function CustomerSignIn({ enquiries }: { enquiries: boolean }) {
               </>}
               <button type="button" onClick={() => visit(routes.devices)}><ShieldCheckIcon width={20} height={20} /> Devices &amp; recovery <Arrow /></button>
             </div>
-            <button className="customer-secondary" type="button" disabled={busy} onClick={() => void request({ action: "logout" })}>Sign out</button>
+            <button className="customer-secondary" type="button" data-press aria-busy={busy} disabled={busy} onClick={() => void request({ action: "logout" })}>Sign out</button>
           </>
         )}
         {error && step !== "code" && <p role="alert">{error}</p>}
@@ -266,7 +277,7 @@ export default function CustomerSignIn({ enquiries }: { enquiries: boolean }) {
         {step === "mobile" && (
           <div className="customer-creator">
             <CameraIcon width={38} height={38} />
-            <p><strong>Are you a creator?</strong> <span>Photographers, filmmakers and makeup artists sign in here.</span></p>
+            <p><strong>Are you a creator?</strong> <span>Photographers, filmmakers, makeup professionals and artists sign in here.</span></p>
             <div>
               <Link href={creator.signedIn ? creator.href : routes.creatorSignIn} onClick={close}>{creator.signedIn ? creator.label : "Creator sign-in"}</Link>
               {!creator.signedIn && <Link href={routes.join} onClick={close}>Join as a Creator</Link>}

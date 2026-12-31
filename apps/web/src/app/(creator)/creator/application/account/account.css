@@ -115,6 +115,7 @@
   .creator-account dialog :is(a, button) { display: flex; justify-content: center; width: 100%; margin-top: 12px; }
   html:has(.creator-account dialog[open]) { overflow: hidden; }
   @media (max-width: 820px) {
+    body:has(.creator-account) :is(.insta-float, .appearance-trigger) { display: none; }
     .creator-account { max-width: 610px; }
     .creator-account-layout { grid-template-columns: minmax(0, 1fr); }
     .creator-account h2, .creator-account legend { font-size: 22px; }
@@ -125,7 +126,7 @@
     .creator-account h1 { font-size: clamp(32px, 9vw, 41px); }
     .creator-account-heading span { font-size: 12px; padding-inline: 10px; }
     .creator-account-actions { flex-direction: column-reverse; gap: 4px; }
-    .creator-account-primary { width: 100%; }
+    .creator-account-primary { width: 100%; text-align: center; }
     .creator-mobile { padding-inline: 10px; font-size: 14px; gap: 6px; }
     .creator-account p { font-size: 14px; }
   }

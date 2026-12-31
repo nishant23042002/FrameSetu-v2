@@ -43,6 +43,7 @@ Desktop.ini
 *.swp
 
 # Local handover and superseded prototypes
+/docs/runbooks/pending-work-report.md
 /docs/design/CLAUDE-HANDOVER.md
 /apps/web/src/app/(public)/public-header.tsx
 /apps/web/src/app/(public)/public-header.module.css
@@ -51,3 +52,4 @@ Desktop.ini
 /apps/web/public/media/hero/18593312.webp
 /apps/web/public/media/hero/20738717.webp
 /apps/web/public/media/hero/30891939.webp
+.neon

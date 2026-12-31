@@ -4,11 +4,11 @@
  * ENTER (once, about 2 s): the two gold corners draw themselves in while the wordmark types itself out,
  * letter by letter (no cursor). Each new letter lands in gold and settles into ink.
  *
- * THEN, starting 3.6 s after the page opens, THE FOUR CRAFTS:
+ * THEN, starting 3.6 s after the page opens, THE FIVE CRAFTS:
  *   0.3 s   the corners click like a shutter, the letters black out and a warm flash blooms;
- *   0.45 s  a strip rises into the frame and steps through the four kinds of creator on the site, one at a
- *           time: Photography, Films, Makeup, Salon (0.8 s on each, 0.34 s to move to the next);
- *   5.45 s  the strip has gone, the corners click again and the name is back.
+ *   0.45 s  a strip rises into the frame and steps through the five crafts on the site, one at a
+ *           time: Photography, Films, Makeup, Artists, Salon (0.8 s on each, 0.34 s to move to the next);
+ *   6.59 s  the strip has gone, the corners click again and the name is back.
  * The name shines between reels. The entire sequence repeats every --wm-cycle.
  * Hover or keyboard focus on the logo fires a camera click of its own (a script plays it, see HeaderBar),
  * but never while the strip is showing.
@@ -56,17 +56,17 @@
   }
 }
 
-/* ---------- THE FOUR CRAFTS (timings below assume the default 16 s cycle) ---------- */
+/* ---------- THE FIVE CRAFTS (timings below assume the default 16 s cycle) ---------- */
 @keyframes wm-crafts-letters {
   0%,
   1.8687% {
     opacity: 1;
   }
   1.875%,
-  34.0562% {
+  41.1812% {
     opacity: 0;
   }
-  34.0625%,
+  41.1875%,
   100% {
     opacity: 1;
   }
@@ -78,10 +78,10 @@
     opacity: 0;
   }
   3.25%,
-  33.4375% {
+  40.5625% {
     opacity: 1;
   }
-  33.5%,
+  40.625%,
   100% {
     opacity: 0;
   }
@@ -97,14 +97,14 @@
     animation-timing-function: ease-out;
   }
   4.375%,
-  34.0562% {
+  41.1812% {
     opacity: 0;
   }
-  34.0625% {
+  41.1875% {
     opacity: 0.85;
     animation-timing-function: ease-out;
   }
-  37.4375%,
+  44.5625%,
   100% {
     opacity: 0;
   }
@@ -126,20 +126,20 @@
     animation-timing-function: cubic-bezier(0.34, 1.4, 0.64, 1);
   }
   4.0625%,
-  33.3125% {
+  40.4375% {
     translate: 0 0;
     stroke: #d1ae7c;
   }
-  34.0625% {
+  41.1875% {
     translate: 28px 21px;
     stroke: #f2a65e;
   }
-  34.5625% {
+  41.6875% {
     translate: 28px 21px;
     stroke: #f2a65e;
     animation-timing-function: cubic-bezier(0.34, 1.4, 0.64, 1);
   }
-  36.25%,
+  43.375%,
   100% {
     translate: 0 0;
     stroke: #d1ae7c;
@@ -162,20 +162,20 @@
     animation-timing-function: cubic-bezier(0.34, 1.4, 0.64, 1);
   }
   4.0625%,
-  33.3125% {
+  40.4375% {
     translate: 0 0;
     stroke: #d1ae7c;
   }
-  34.0625% {
+  41.1875% {
     translate: -28px -21px;
     stroke: #f2a65e;
   }
-  34.5625% {
+  41.6875% {
     translate: -28px -21px;
     stroke: #f2a65e;
     animation-timing-function: cubic-bezier(0.34, 1.4, 0.64, 1);
   }
-  36.25%,
+  43.375%,
   100% {
     translate: 0 0;
     stroke: #d1ae7c;
@@ -221,7 +221,14 @@
   33.4375% {
     transform: translateY(-560px);
   }
-  33.5625%,
+  38.4375% {
+    transform: translateY(-560px);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.12, 1);
+  }
+  40.5625% {
+    transform: translateY(-700px);
+  }
+  40.6875%,
   100% {
     transform: translateY(140px);
   }

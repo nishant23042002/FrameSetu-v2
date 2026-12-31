@@ -82,7 +82,7 @@ export function AccountSettings({ initial, scope }: { initial?: Settings; scope:
                 <div className="settings-name">
                   <input id="display-name" maxLength={80} autoComplete="name" readOnly={busy} value={name}
                     onChange={(event) => { setName(event.target.value); setNotice(""); }} />
-                  <button type="submit" disabled={busy || name.trim() === settings.name}>Save name</button>
+                  <button type="submit" data-press aria-busy={busy} disabled={busy || name.trim() === settings.name}>Save name</button>
                 </div>
               </form>
               <p className="settings-verified"><ShieldCheckIcon width={18} height={18} /> Mobile verified</p>

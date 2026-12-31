@@ -3,11 +3,12 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { creators, isSample, priceRange, type Creator } from "../creators/creators";
+import { combinedPrices, creators, isSample, priceRange, type Creator } from "../creators/creators";
 import { countFor, findCreators, servicesOf } from "../creators/directory";
 import { ArrowRightIcon, ChevronDownIcon, CloseIcon } from "../header/icons";
 import { towns } from "./coverage";
 import { showcase } from "../../showcase";
+import { LinkBusy } from "../press/LinkBusy";
 
 type Preview = { place: string; service: string };
 
@@ -21,9 +22,7 @@ function priceOf(found: readonly Creator[], service: string) {
   const offers = found.flatMap((creator) => creator.services.filter(({ name }) => name === service));
   const [first] = offers;
   if (!first) return null;
-  const range = priceRange({
-    price: [Math.min(...offers.map(({ price }) => price[0])), Math.max(...offers.map(({ price }) => price[1]))],
-  });
+  const range = priceRange({ price: combinedPrices(offers.filter(item => item.unit === first.unit)) });
   return { range, unit: first.unit };
 }
 
@@ -138,12 +137,12 @@ export function AreaFinder() {
           <div className="finder-answer">
             {other ? (
               <>
-                {showcase ? <Link className="finder-action" href="/contact">Ask about coverage<i aria-hidden="true"><ArrowRightIcon /></i></Link> : <>
+                {showcase ? <Link className="finder-action" data-press href="/contact">Ask about coverage<i aria-hidden="true"><LinkBusy><ArrowRightIcon /></LinkBusy></i></Link> : <>
                 <div className="finder-fields">
                   <label>Town<input name="locality" required maxLength={80} pattern=".*\S.*" placeholder="Mahad" /></label>
                   <label>District<input name="district" required maxLength={80} pattern=".*\S.*" placeholder="Raigad" /></label>
                 </div>
-                <button className="finder-action" type="submit">Preview request<i aria-hidden="true"><ArrowRightIcon /></i></button>
+                <button className="finder-action" data-press type="submit">Preview request<i aria-hidden="true"><ArrowRightIcon /></i></button>
                 <p className="finder-hint">Local preview only. No request will be sent.</p>
                 </>}
               </>
@@ -187,8 +186,8 @@ export function AreaFinder() {
                   )}
                 </div>
                 {found.length ? (
-                  <Link className="finder-action" href={`/creators?${listing}`}>
-                    See {many(found.length)}<i aria-hidden="true"><ArrowRightIcon /></i>
+                  <Link className="finder-action" data-press href={`/creators?${listing}`}>
+                    See {many(found.length)}<i aria-hidden="true"><LinkBusy><ArrowRightIcon /></LinkBusy></i>
                   </Link>
                 ) : (
                   <button className="finder-action" type="button" onClick={() => pickService("")}>

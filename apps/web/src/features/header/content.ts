@@ -8,6 +8,13 @@ export const routes = {
   creatorSignIn: "/creator/sign-in",
   creatorDashboard: "/creator/dashboard",
   creatorAccount: "/creator/application/account",
+  creatorBusiness: "/creator/application/business",
+  creatorServices: "/creator/application/services",
+  creatorPackages: "/creator/application/packages",
+  creatorPortfolio: "/creator/application/portfolio",
+  creatorContact: "/creator/application/contact",
+  creatorReview: "/creator/application/review",
+  creatorStatus: "/creator/application/status",
   creators: "/creators",
   shortlist: "/shortlist",
   saved: "/account/saved",
@@ -92,7 +99,7 @@ export const copy = {
   statement: "Every moment deserves its *frame.*",
   desc: {
     inspiration: "Fresh work from creators near you",
-    categories: "Photography, films and makeup",
+    categories: "Photography, films, makeup and artists",
     styles: "Pick a look, then find who creates it",
     locations: "Creators town by town, from Mumbai to Raigad",
     trust: "How verification and reviews work",
@@ -100,12 +107,13 @@ export const copy = {
   } as Record<string, string>,
   discover: "Discover",
   megaTitle: "Find your *look*",
-  megaLead: "Explore photography, films and makeup near you. Start with a style you love.",
+  megaLead: "Explore photography, films, makeup and artists near you. Start with a style you love.",
   popularNow: "Popular right now",
   craftsTitle: "Browse by craft",
   craftPhoto: "Photography",
   craftFilm: "Films",
   craftBeauty: "Makeup",
+  craftArtists: "Artists",
   craftSalon: "Salon",
   themeLabel: "Appearance",
   kbdNavigate: "Navigate",
@@ -115,7 +123,7 @@ export const copy = {
 
 export type HeaderCopy = typeof copy;
 
-export const popular = ["Wedding in Alibag", "Wedding Films in Alibag", "Bridal Makeup in Alibag"];
+export const popular = ["Wedding in Alibag", "Wedding Films in Alibag", "Bridal Makeup in Alibag", "Bridal Mehendi in Roha"];
 
 const names: Record<SearchSuggestion["group"], readonly string[]> = {
   services: servicesOf(),

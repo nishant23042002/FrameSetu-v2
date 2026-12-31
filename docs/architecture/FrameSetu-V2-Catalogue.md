@@ -1,6 +1,6 @@
 # FrameSetu-V2 | PostgreSQL design · Step 2 of 7
 
-**Catalogue, discovery and locations · 30 services and Raigad confirmed**
+**Catalogue, discovery and locations · 44 services and Raigad confirmed**
 
 [Step 1 — Ownership and access](FrameSetu-V2-Database.md) · [Production pilot](FrameSetu-V2-Architecture.md)
 
@@ -15,9 +15,14 @@ A category is a browsing section. A service is an offer a customer can enquire a
 | Photography | Active | Wedding, Pre-wedding, Engagement, Portrait, Fashion & Model, Product, Food, Maternity, Newborn & Baby, Kids & Family, Corporate, Event, Real Estate, Drone Photography |
 | Films & Videography | Active | Wedding Films, Pre-wedding Films, Event Videography, Commercial Films, Corporate Videos, Drone Videography, Reels & Social Media Videos |
 | Beauty & Makeup | Active | Bridal Makeup, Engagement Makeup, Reception Makeup, Party & Guest Makeup, Groom Makeup, Maternity Makeup, Hairstyling, Saree Draping, Makeup Training |
+| Artists · Art & Handmade Creations | Active | Hand Embroidery & Textile Art, Fabric Painting, Painting & Canvas Art, Sketching & Portrait Art, Custom Portrait Artists, Handmade Gifts & Personalised Art, Calligraphy & Custom Name Art |
+| Artists · Mehendi Artists | Active | Bridal Mehendi, Engagement Mehendi, Traditional Mehendi, Minimal & Modern Mehendi, Festival Mehendi |
+| Artists · Additional Artist Services | Active | Live Wedding Painters, Rangoli Artists |
 | Salon Services | Coming Soon | Future catalogue includes hair styling, skin care, hair treatments, nail art, spa and home beauty services. No active service offers or appointment slots. |
 
-The active list contains 30 services. Use complete display names such as Wedding Photography, Event Photography and Product Photography. Use stable codes such as photo.wedding and film.wedding for integration. UI labels and slugs can change. Beauty parlour and salon describe business types. Professional Makeup Artist and Makeup Trainer describe people. Training has a course-specific form and separate pricing. It appears under Beauty & Makeup only when offered, with its own inquiry flow.
+The active list contains 44 services. Artists is the fourth top-level category. Art & Handmade Creations, Mehendi Artists and Additional Artist Services are its three subcategories. Use one Artists filter with subcategory groups and stable service IDs. A creator can offer multiple subcategories on one profile. Use complete display names such as Wedding Photography, Event Photography and Product Photography. Use stable codes such as photo.wedding and film.wedding for integration. UI labels and slugs can change. Beauty parlour and salon describe business types. Professional Makeup Artist and Makeup Trainer describe people. Training has a course-specific form and separate pricing. It appears under Beauty & Makeup only when offered, with its own inquiry flow.
+
+**Unlisted services.** Allow an applicant to propose an original service under an active category. Retain a private stable ID, name, speciality, price, delivery, coverage, availability and linked evidence in the same draft and submitted revision as catalogue offers. Reject duplicate names. The reviewer maps it to an existing service or approves a new catalogue record with a permanent code and aliases. Preserve the original submission and resolve all linked projects and packages before publication. Until then, keep the proposed name out of public filters, suggestions and counts. A proposal never activates a closed category.
 
 **Event specialities.** Keep Birthday, Pre-birthday, Baby Shower, Haldi and Mehendi as selectable occasions. A birthday shoot appears under Event Photography or Event Videography, with the appropriate occasion. A pre-birthday portrait may also use Portrait Photography. Show these shortcuts alongside services. A project can represent several occasions. A service can support more than one occasion.
 
@@ -117,7 +122,7 @@ All IDs are UUIDs. Use stable codes, UTC creation/update timestamps, documented 
 
 ## 6. Confirmed scope and market expansion
 
-All 30 services, including Makeup Training, are approved. Raigad is the first market. Evaluate Mumbai in parallel and prioritise other areas using verified demand and available supply. Use the [area request and expansion workflow](FrameSetu-V2-Area-Requests.md) for coverage gaps. A verified creator may declare additional service areas before a separate market page opens.
+All 44 services, including Makeup Training, are approved. Raigad is the first market. Evaluate Mumbai in parallel and prioritise other areas using verified demand and available supply. Use the [area request and expansion workflow](FrameSetu-V2-Area-Requests.md) for coverage gaps. A verified creator may declare additional service areas before a separate market page opens.
 
 Continue to [Step 3 — Creator application, profile, portfolio and approval](FrameSetu-V2-Creator.md).
 

@@ -1,4 +1,4 @@
-import { creators, isSample, type Craft, type Photo } from "../creators/creators";
+import { combinedPrices, creators, isSample, type Craft, type Photo, type Service } from "../creators/creators";
 import { servicesOf } from "../creators/directory";
 import { sampleWork } from "../creators/samples";
 import { frames } from "../hero/frames";
@@ -7,7 +7,7 @@ export type Offer = {
   name: string;
   /** How many creators offer it. */
   creators: number;
-  price: readonly [from: number, to: number];
+  price: Service["price"];
   unit: string;
   photo: Photo;
   /** The creator for their own work, the photographer for stock. Absent where that is not recorded. */
@@ -25,13 +25,10 @@ export function categoryServices(craft: Craft): Offer[] {
       // A day rate and an event price are never combined into one range.
       const unit = offered[0]!.service.unit;
       const alike = offered.filter(({ service }) => service.unit === unit);
-      const price = [
-        Math.min(...alike.map(({ service }) => service.price[0])),
-        Math.max(...alike.map(({ service }) => service.price[1])),
-      ] as const;
+      const price = combinedPrices(alike.map(item => item.service));
       return { name, unit, price, offered };
     })
-    .sort((a, b) => b.offered.length - a.offered.length || b.price[1] - a.price[1])
+    .sort((a, b) => b.offered.length - a.offered.length || (b.price[1] ?? b.price[0]) - (a.price[1] ?? a.price[0]))
     .map(({ name, unit, price, offered }) => {
       // A creator's own work comes before stock, and a photograph is not repeated within a category.
       const choices = [

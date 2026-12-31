@@ -17,10 +17,10 @@ type Action =
   | { action: "verify"; code: string }
   | { action: "register"; name: string; terms: true };
 
-export async function customerRequest(body: Action): Promise<Result> {
+export async function customerRequest(body: Action, bot?: string): Promise<Result> {
   try {
     const response = await fetch("/api/v1/customer/auth", {
-      method: "POST", cache: "no-store", headers: { "Content-Type": "application/json" },
+      method: "POST", cache: "no-store", headers: { "Content-Type": "application/json", ...(bot && { "x-turnstile-token": bot }) },
       body: JSON.stringify(body), signal: AbortSignal.timeout(30000),
     });
     return await response.json() as Result;

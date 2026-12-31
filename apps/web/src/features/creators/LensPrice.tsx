@@ -20,8 +20,11 @@ export function LensPrice({ price }: Pick<Service, "price">) {
     let frame = requestAnimationFrame(function count(now) {
       const progress = length ? Math.min(1, Math.max(0, now - began) / length) : 1;
       const eased = 1 - (1 - progress) ** 4;
-      const between = (index: 0 | 1) => Math.round((from[index] + (price[index] - from[index]) * eased) / 100) * 100;
-      last.current = progress === 1 ? price : [between(0), between(1)];
+      const between = (index: 0 | 1) => {
+        const start = from[index] ?? from[0];
+        return Math.round((start + ((price[index] ?? price[0]) - start) * eased) / 100) * 100;
+      };
+      last.current = progress === 1 ? price : price[1] === undefined ? [between(0)] : [between(0), between(1)];
       setShown(last.current);
       if (progress < 1) frame = requestAnimationFrame(count);
     });

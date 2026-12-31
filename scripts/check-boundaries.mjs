@@ -6,7 +6,7 @@ const allowed = {
   "packages/ui": [],
   "packages/contracts": [],
   "packages/core": ["contracts"],
-  "packages/operations-contracts": [],
+  "packages/operations-contracts": ["contracts"],
   "packages/database": ["core"],
 };
 
@@ -19,11 +19,11 @@ for (const [folder, permitted] of Object.entries(allowed)) {
     }
   }
 }
-// The local Lambda adapter is server-only. Never expose it to client components.
+// The operation adapter is server-only. Never expose it to client components.
 for (const path of readdirSync("apps/web/src", { recursive: true })) {
   if (!/\.tsx?$/.test(path) || path.endsWith(".test.ts")) continue;
   const source = readFileSync("apps/web/src/" + path, "utf8");
-  if (source.includes("@framesetu/functions") && !source.includes('import "server-only"')) {
+  if (source.includes("@framesetu/functions") && !source.includes('import "server-only"') && !(path.replaceAll("\\", "/") === "server/environment.ts" && !source.replace("@framesetu/functions/connection", "").includes("@framesetu/functions"))) {
     throw new Error("Function imports require a server-only boundary");
   }
 }

@@ -6,6 +6,7 @@ import { useCreatorSession } from "../creators/CreatorSession";
 import { ArrowRightIcon } from "../header/icons";
 import { JoinGlow } from "../header/JoinGlow";
 import { works } from "../inspiration/works";
+import { LinkBusy } from "../press/LinkBusy";
 import "./invitation.css";
 
 const prints = works.filter(({ src }) =>
@@ -22,15 +23,15 @@ export function CreatorInvitation() {
     <section id="join" aria-labelledby="join-title" className="creator-invitation">
       <div className="invite-copy">
         <h2 id="join-title">{signedIn ? <>Your creator <em>account.</em></> : <>Your work deserves<br /> its own <em>frame.</em></>}</h2>
-        <p>{signedIn ? "Prepare your application, check your listing status and manage your account in Creator Studio." : "Show your photography, films and makeup on one profile so customers can find you, wherever you are."}</p>
+        <p>{signedIn ? "Continue your private application. Creator Studio opens after approval." : "Show your photography, films, makeup or artwork on one profile so customers can find you, wherever you are."}</p>
         {!signedIn && <div className="invite-offer">
           <p>One free month, then <strong>₹999/month</strong></p>
           <p>Per business, plus applicable taxes</p>
         </div>}
-        <Link className="invite-action" href={href} prefetch={false}>
+        <Link className="invite-action" data-press href={href} prefetch={false}>
           {!signedIn && <JoinGlow />}
           {label}
-          <span className="arr"><ArrowRightIcon /></span>
+          <span className="arr"><LinkBusy><ArrowRightIcon /></LinkBusy></span>
         </Link>
       </div>
       <figure className="invite-portfolio">

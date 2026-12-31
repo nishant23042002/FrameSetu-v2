@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useBotCheck } from "../../../../features/otp/useBotCheck";
 import { useRouter } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useRef, useState } from "react";
@@ -9,6 +10,7 @@ import { useCreatorSession } from "../../../../features/creators/CreatorSession"
 import { creatorRequest, type CreatorAction } from "../../../../features/creators/creatorRequest";
 import { ArrowRightIcon, ShieldCheckIcon, CheckIcon, ChevronDownIcon } from "../../../../features/header/icons";
 import { OtpBoxes } from "../../../../features/otp/OtpBoxes";
+import { markPressed } from "../../../../features/press/PressEffect";
 
 type State = Extract<Awaited<ReturnType<typeof creatorRequest>>, { status: keyof typeof titles }>;
 const titles = {
@@ -22,6 +24,7 @@ const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds
 const date = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
 
 export function CreatorAccess({ mode }: { mode: "dummy" | "sms" | "closed" }) {
+  const bot = useBotCheck("creator");
   const preview = mode !== "closed";
   const router = useRouter();
   const { setSignedIn } = useCreatorSession();
@@ -88,11 +91,11 @@ export function CreatorAccess({ mode }: { mode: "dummy" | "sms" | "closed" }) {
     if (busy) return;
     setBusy(true);
     setError("");
-    const result = await creatorRequest(action);
+    const result = await creatorRequest(action, action.action === "start" ? bot.take() : undefined);
     setBusy(false);
     if (result.status === "wrong") {
       setError(action.action === "factor"
-        ? `Use a fresh code from your ${mode === "dummy" ? "development" : "SMS test"} authenticator entry. Check that your phone’s time is set automatically. ${result.attemptsLeft} attempts left.`
+        ? `Use a fresh code from your ${mode === "dummy" ? "development" : process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ? "FrameSetu Creator" : "SMS test"} authenticator entry. Check that your phone’s time is set automatically. ${result.attemptsLeft} attempts left.`
         : "That mobile code didn’t match. Check the SMS and try again.");
       setCode("");
       input.current?.focus();
@@ -109,7 +112,7 @@ export function CreatorAccess({ mode }: { mode: "dummy" | "sms" | "closed" }) {
         : "Use the mobile number configured for this test.");
       return;
     }
-    if (result.status === "unavailable" || result.status === "conflict") {
+    if (result.status === "unavailable" || result.status === "conflict" || result.status === "invalid") {
       setError("Couldn’t reach creator sign-in. Please try again.");
       return;
     }
@@ -152,7 +155,7 @@ export function CreatorAccess({ mode }: { mode: "dummy" | "sms" | "closed" }) {
 
   return (
     <section aria-labelledby="creator-access-title">
-      <div className="creator-label"><ShieldCheckIcon /> Creator Studio</div>
+      <div className="creator-label"><ShieldCheckIcon /> My Application</div>
       {preview && ready && step !== "signedIn" && (
         <ol className="creator-steps" aria-label="Sign-in steps">
           {stages.map((name, index) => (
@@ -180,16 +183,16 @@ export function CreatorAccess({ mode }: { mode: "dummy" | "sms" | "closed" }) {
               ))}
             </ul>
             {!state.devices?.length && <p>No remembered browsers.</p>}
-            <button className="creator-primary" disabled={busy} onClick={() => void send({ action: "logout" })}><span>Sign out</span><span className="creator-arrow" aria-hidden="true"><ArrowRightIcon /></span></button>
+            <button className="creator-primary" data-press aria-busy={busy} disabled={busy} onClick={() => void send({ action: "logout" })}><span>Sign out</span><span className="creator-arrow" aria-hidden="true"><span className="press-icon"><ArrowRightIcon /></span></span></button>
             <div className="creator-options">
               <button disabled={busy} onClick={() => confirm()}>Sign out everywhere</button>
-              <button disabled={busy} onClick={() => void send({ action: "status" })}>Refresh</button>
+              <button data-press aria-busy={busy} disabled={busy} onClick={() => void send({ action: "status" })}>Refresh</button>
             </div>
           </div>
         ) : (
           <form className="creator-panel" key={expired ? "expired" : step} method="post" autoComplete="off" onSubmit={(event) => {
             event.preventDefault();
-            if (step === "guest") void send({ action: "start", mobile });
+            if (step === "guest" && bot.ready) void send({ action: "start", mobile });
             else if (factor) void send({ action: "factor", code, remember: new FormData(event.currentTarget).has("remember") });
             else void send({ action: "verify", code });
           }}>
@@ -228,7 +231,7 @@ export function CreatorAccess({ mode }: { mode: "dummy" | "sms" | "closed" }) {
                 </>}
                 {step === "factor" && <p>{mode === "dummy"
                   ? "Use the authenticator entry you set up for development on port 3000. Your SMS test on port 3100 uses a separate entry."
-                  : "Use the authenticator entry you set up for the SMS test on port 3100."}</p>}
+                  : process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ? "Use your FrameSetu Creator authenticator entry." : "Use the authenticator entry you set up for the SMS test on port 3100."}</p>}
                 {factor && <div className="creator-time">
                   <p>Enter the six-digit code from your app, not the SMS. Time left {clock(remaining)}</p>
                   <span aria-hidden="true"><i style={{ width: `${Math.min(100, (remaining / (state.expiresIn || remaining || 1)) * 100)}%` }} /></span>
@@ -239,18 +242,22 @@ export function CreatorAccess({ mode }: { mode: "dummy" | "sms" | "closed" }) {
                     readOnly={busy} invalid={!!error}
                     onChange={(next) => { setCode(next); setError(""); }}
                     // The SMS code sends itself. The authenticator step waits, because it also asks about remembering.
-                    onComplete={factor ? undefined : (next) => void send({ action: "verify", code: next })} />
+                    onComplete={factor ? undefined : (next) => {
+                      markPressed(input.current?.form?.querySelector("[type=submit]"));
+                      void send({ action: "verify", code: next });
+                    }} />
                 </div>
                 {factor && <label className="creator-remember"><input type="checkbox" name="remember" /> Remember this private browser for 30 days</label>}
               </>
             )}
-            {expired ? <button className="creator-primary" type="button" disabled={busy} onClick={() => void send({ action: "logout" })}><span>Start again</span><span className="creator-arrow" aria-hidden="true"><ArrowRightIcon /></span></button>
-            : <button className="creator-primary" type="submit" disabled={busy || (step === "guest" ? !!wait : code.length !== 6)}>
-              <span>{step === "guest" ? wait ? `Try again in ${clock(wait)}` : "Send code" : factor ? "Verify authenticator" : "Verify code"}</span><span className="creator-arrow" aria-hidden="true"><ArrowRightIcon /></span>
+            {(step === "guest" || step === "code") && bot.widget}
+            {expired ? <button className="creator-primary" type="button" data-press aria-busy={busy} disabled={busy} onClick={() => void send({ action: "logout" })}><span>Start again</span><span className="creator-arrow" aria-hidden="true"><span className="press-icon"><ArrowRightIcon /></span></span></button>
+            : <button className="creator-primary" type="submit" data-press aria-busy={busy} disabled={busy || (step === "guest" ? !!wait || !bot.ready : code.length !== 6)}>
+              <span>{step === "guest" ? wait ? `Try again in ${clock(wait)}` : "Send code" : factor ? "Verify authenticator" : "Verify code"}</span><span className="creator-arrow" aria-hidden="true"><span className="press-icon"><ArrowRightIcon /></span></span>
             </button>}
             {step === "code" && <div className="creator-options">
               <button type="button" disabled={busy} onClick={() => { setState({ status: "guest" }); setCode(""); setError(""); }}>Change number</button>
-              <button type="button" disabled={busy || !!wait} onClick={() => void send({ action: "start", mobile })}>{wait ? `Resend in ${clock(wait)}` : "Resend code"}</button>
+              <button type="button" data-press aria-busy={busy} disabled={busy || !bot.ready || !!wait} onClick={() => void send({ action: "start", mobile })}>{wait ? `Resend in ${clock(wait)}` : "Resend code"}</button>
             </div>}
             {factor && !expired && <button type="button" className="creator-quiet" disabled={busy} onClick={() => void send({ action: "logout" })}>Cancel sign-in</button>}
             {step === "factor" && !expired && mode === "dummy" && (
@@ -266,14 +273,14 @@ export function CreatorAccess({ mode }: { mode: "dummy" | "sms" | "closed" }) {
         )}
       {error && !expired && <p role="alert">{error}</p>}
       <div className="creator-options creator-bottom">
-        <Link href={step === "signedIn" ? routes.creatorDashboard : routes.join}>{step === "signedIn" ? "Creator Studio" : "Join & pricing"} <ArrowRightIcon /></Link>
+        <Link href={step === "signedIn" ? routes.creatorDashboard : routes.join}>{step === "signedIn" ? "My Application" : "Join & pricing"} <ArrowRightIcon /></Link>
         <Link href={routes.contact + "?topic=recovery"}>Lost access?</Link>
       </div>
       <dialog ref={dialog} aria-labelledby="creator-confirm" onCancel={(event) => { if (busy) event.preventDefault(); }}>
         <h2 id="creator-confirm">{remove ? "Remove this browser?" : "Sign out everywhere?"}</h2>
         <p>{remove ? "This browser will lose access and must verify again." : "All creator sessions will end and every browser will need your authenticator again."}</p>
-        <button className="creator-primary" disabled={busy} onClick={() => void send(remove ? { action: "remove", id: remove } : { action: "everywhere" })}>
-          <span>{remove ? "Remove browser" : "Sign out everywhere"}</span><span className="creator-arrow" aria-hidden="true"><CheckIcon /></span>
+        <button className="creator-primary" data-press aria-busy={busy} disabled={busy} onClick={() => void send(remove ? { action: "remove", id: remove } : { action: "everywhere" })}>
+          <span>{remove ? "Remove browser" : "Sign out everywhere"}</span><span className="creator-arrow" aria-hidden="true"><span className="press-icon"><CheckIcon /></span></span>
         </button>
         <button className="creator-secondary" disabled={busy} onClick={() => dialog.current?.close()}>Cancel</button>
         {error && <p role="alert">{error}</p>}

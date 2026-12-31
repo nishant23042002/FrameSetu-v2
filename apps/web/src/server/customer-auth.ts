@@ -13,25 +13,30 @@ const local = environment.environment === "local";
 const dev = !showcase && local && process.env.NODE_ENV === "development" && !process.env.VERCEL_ENV;
 export const test = dev && process.env.FRAMESETU_OTP_MODE === "2factor-test";
 export const dummy = dev && (process.env.FRAMESETU_OTP_MODE ?? "dummy") === "dummy";
-export const enabled = !showcase && (dummy || test || (!local && process.env.FRAMESETU_OTP_MODE === "2factor"));
+const hostedPilot = environment.pilot && !local;
+export const enabled = !showcase && (dummy || test || hostedPilot || environment.operational);
 export const secure = !local;
-const prefix = secure ? "__Host-fs" : test ? "fs-sms-test" : "fs-dev";
+const prefix = secure ? (hostedPilot ? "__Host-fs-pilot" : "__Host-fs") : test ? "fs-sms-test" : environment.pilot ? "fs-pilot-test" : "fs-dev";
 export const sessionName = prefix + "-customer";
 export const challengeName = prefix + "-challenge";
 export const deviceName = prefix + "-device";
 export const cookie = { path: "/", httpOnly: true, secure, sameSite: "strict" as const };
 
 export function allowedOrigin(origin: string | null) {
-  if (!origin) return false;
+  if (!origin || showcase) return false;
   if (!local) return origin === environment.publicOrigin;
   if (!dev) return false;
   const allowed = ["http://localhost:3000", "http://127.0.0.1:3000"];
+  if (dummy && process.env.FRAMESETU_E2E === "1" && process.env.FRAMESETU_LOCAL_AUTH === "1") {
+    allowed.push("http://127.0.0.1:3417");
+  }
   if (test) allowed.push("http://localhost:3100");
   if ((dummy || test) && process.env.FRAMESETU_DEV_HOST) allowed.push(`http://${process.env.FRAMESETU_DEV_HOST}:3000`);
   return allowed.includes(origin);
 }
 
 export function localPassword() {
+  if (!dev) throw new Error("Local database disabled");
   return process.env.FRAMESETU_LOCAL_DB_PASSWORD ??
     parseEnv(readFileSync(resolve(process.cwd(), "../../.env"), "utf8")).FRAMESETU_LOCAL_DB_PASSWORD ?? "";
 }
@@ -47,24 +52,10 @@ export function keyed(value: string) {
 
 export async function operation(input: CustomerOperation): Promise<CustomerResult> {
   if (!enabled) throw new Error("Auth disabled");
-  if (local) {
-    const { customerOperation, localDatabase } = await import("@framesetu/functions");
-    return customerOperation(localDatabase(localPassword()), input);
-  }
-  const { LambdaClient, InvokeCommand } = await import("@aws-sdk/client-lambda");
-  const { awsCredentialsProvider } = await import("@vercel/oidc-aws-credentials-provider");
-  const roleArn = process.env.FRAMESETU_AUTH_ROLE_ARN;
-  const functionName = process.env.FRAMESETU_AUTH_FUNCTION;
-  if (!roleArn || !functionName) throw new Error("Missing auth function");
-  const client = new LambdaClient({ region: "ap-south-1", credentials: awsCredentialsProvider({ roleArn }), maxAttempts: 1 });
-  try {
-    const result = await client.send(new InvokeCommand({ FunctionName: functionName, Payload: Buffer.from(JSON.stringify(input)) }),
-      { abortSignal: AbortSignal.timeout(8000) });
-    if (result.FunctionError || !result.Payload) throw new Error("Auth function failed");
-    return JSON.parse(Buffer.from(result.Payload).toString("utf8")) as CustomerResult;
-  } finally {
-    client.destroy();
-  }
+  const { customerOperation, localDatabase, hostedDatabase } = await import("@framesetu/functions");
+  if (!local && input.operation === "start" && input.mode !== "2factor") throw new Error("Invalid provider");
+  if (input.operation === "pilotEnquiries" && !environment.pilot) throw new Error("Pilot disabled");
+  return customerOperation(local ? localDatabase(localPassword()) : hostedDatabase("customer"), input);
 }
 
 // The provider puts secrets in the URL. Keep it outside Next's fetch logging.
@@ -73,7 +64,8 @@ export function sendSms(key: string, mobile: string, code: string): Promise<void
     const fail = () => reject(new Error("SMS unavailable"));
     const req = request({
       hostname: "2factor.in",
-      path: `/API/V1/${encodeURIComponent(key)}/SMS/${mobile}/${code}`,
+      path: `/API/V1/${encodeURIComponent(key)}/SMS/${mobile}/${code}` +
+        (local ? "" : "/" + encodeURIComponent(process.env.TWO_FACTOR_TEMPLATE!)),
       method: "POST",
       signal: AbortSignal.timeout(10000),
     }, (response) => {
@@ -100,7 +92,7 @@ export function sendSms(key: string, mobile: string, code: string): Promise<void
 
 export async function start(mobile: string, client: string, challenge: string) {
   const phone = "+91" + mobile;
-  if (test && phone !== process.env.FRAMESETU_TEST_PHONE) return { status: "blocked" };
+  if ((test || hostedPilot) && phone !== process.env.FRAMESETU_TEST_PHONE) return { status: "blocked" };
   const key = process.env.TWO_FACTOR_API_KEY?.trim();
   if (!dummy && !key) throw new Error("Missing SMS key");
   const code = String(randomInt(100000, 1000000));

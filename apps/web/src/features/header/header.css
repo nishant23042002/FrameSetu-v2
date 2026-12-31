@@ -1390,6 +1390,9 @@
     flex: none;
     color: var(--accent-text);
   }
+  .hdr-crafts li[data-craft="salon"] { grid-column: 1 / -1; }
+  .hdr-crafts li[data-craft="salon"] a { height: 44px; }
+  .hdr-craft small { margin-left: auto; font-size: 12px; font-weight: 450; color: var(--muted); }
   .hdr-craft:active {
     transform: scale(0.97);
   }

@@ -1,0 +1,44 @@
+import { expect, test } from "@playwright/test";
+
+test("pilot saves a private test enquiry without sending customer details", async ({ page, isMobile }) => {
+  test.skip(process.env.FRAMESETU_PILOT !== "1" || process.env.FRAMESETU_LOCAL_AUTH !== "1", "Run pnpm test:pilot");
+  test.setTimeout(60000);
+  await page.goto("/enquire?creator=jay-satve&creator=bharat-thakre");
+  const main = page.getByRole("main");
+  await expect(page.getByText(/Test site · Sample creators/)).toBeVisible();
+  await expect(main.getByLabel("Mobile number")).toHaveCount(0);
+  await main.getByLabel("Event type").fill("Wedding");
+  await main.getByLabel("Town").fill("Roha");
+  await main.getByLabel("Dates are flexible").check();
+  await main.getByRole("button", { name: "Review enquiry" }).click();
+  await main.getByRole("button", { name: "Preview confirmation" }).click();
+  await main.getByRole("button", { name: "Sign in to save" }).click();
+  const modal = page.locator(".customer-entry");
+  await modal.getByLabel("Mobile number").fill(isMobile ? "9000000001" : "9000000002");
+  await modal.getByText("Send code").click();
+  await modal.getByLabel("Six-digit code").fill(await modal.locator("#demo-code strong").innerText());
+  await modal.getByRole("checkbox").check();
+  await modal.getByText("Create account").click();
+  await modal.getByRole("button", { name: "Close sign-in" }).click();
+  await main.getByRole("button", { name: "Save test enquiry" }).click();
+  await main.getByRole("link", { name: "View My Enquiries" }).click();
+  await expect(page).toHaveURL(/\/account\/enquiries$/);
+  await expect(main).toContainText("Jay Satve");
+  await page.reload();
+  await expect(main).toContainText("Bharat Thakre");
+  await expect(main).not.toContainText("Roha");
+  await expect(main).not.toContainText("900000000");
+  const endpoint = "/api/v1/customer/enquiries";
+  const list = await page.request.post(endpoint, { headers: { origin: "http://127.0.0.1:3417" }, data: { action: "list" } });
+  expect(list.status()).toBe(200);
+  const { enquiries, scope } = await list.json();
+  expect(enquiries).toHaveLength(1);
+  expect(Object.keys(enquiries[0]).sort()).toEqual(["created", "id", "recipients"]);
+  const invalid = await page.request.post(endpoint, { headers: { origin: "http://127.0.0.1:3417" },
+    data: { action: "save", id: crypto.randomUUID(), scope, recipients: [{ profile: "unknown", service: "Invalid" }] } });
+  expect(invalid.status()).toBe(400);
+  const blocked = await page.request.post(endpoint, { headers: { origin: "https://example.test" }, data: { action: "list" } });
+  expect(blocked.status()).toBe(403);
+  await main.getByRole("button", { name: "Remove test enquiry" }).click();
+  await expect(main).toContainText("No test enquiries yet");
+});
