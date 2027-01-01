@@ -12,6 +12,7 @@ import { useSearch } from "./SearchProvider";
 export function HomeDock() {
   const [active, setActive] = useState<"home" | "styles">("home");
   const [overTools, setOverTools] = useState(false);
+  const [overTrust, setOverTrust] = useState(false);
   const openSearch = useSearch();
   const { saved } = useShortlist();
 
@@ -36,6 +37,17 @@ export function HomeDock() {
     return () => observer.disconnect();
   }, []);
 
+  useEffect(() => {
+    const board = document.querySelector(".trust-board");
+    if (!board) return;
+    // That board fills the screen, so the floating buttons step aside once it reaches the strip they sit in.
+    const observer = new IntersectionObserver(([entry]) => {
+      setOverTrust(Boolean(entry?.isIntersecting));
+    }, { rootMargin: "-75% 0px -94px 0px" });
+    observer.observe(board);
+    return () => observer.disconnect();
+  }, []);
+
   function jump(event: MouseEvent<HTMLAnchorElement>, target: "page-top" | "styles") {
     if (event.metaKey || event.altKey || event.ctrlKey || event.shiftKey) return;
     const section = document.getElementById(target);
@@ -47,7 +59,7 @@ export function HomeDock() {
   }
 
   return (
-    <nav aria-label="Quick navigation" className="dock" data-section={active} data-over-tools={overTools}>
+    <nav aria-label="Quick navigation" className="dock" data-section={active} data-over-tools={overTools || overTrust}>
       <div className="dock-track">
         <a href="#page-top" className="dock-tab" aria-current={active === "home" ? "location" : undefined}
           onClick={(event) => jump(event, "page-top")}>

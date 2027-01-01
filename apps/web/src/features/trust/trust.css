@@ -1,27 +1,39 @@
+/*
+ * One screen of it: the section takes whatever height is left under the header. The photograph and the answer
+ * cards stretch to use it, and the section only grows past the screen when its words would not fit.
+ * Heights use svh, so it does not resize as a phone's address bar hides.
+ */
 @layer components {
   .trust {
     container: trust / inline-size;
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100svh - var(--hdr-h));
     max-width: 1240px;
     margin-inline: auto;
-    padding: var(--section-gap) 16px;
+    padding: clamp(12px, 2.6svh, 32px) 16px;
     scroll-margin-top: var(--hdr-h);
   }
 
   /* One dark frame holds the photograph and the answers, in both themes. */
   .trust-board {
     --soft: rgb(255 255 255 / 0.72);
-    --tile: rgb(255 255 255 / 0.06);
+    --tile: rgb(255 255 255 / 0.055);
+    --edge: rgb(255 255 255 / 0.09);
+    position: relative;
     display: grid;
+    flex: 1;
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(clamp(132px, 22svh, 300px), 1fr) auto;
     gap: 10px;
     padding: 10px;
     border-radius: 30px;
-    background: var(--midnight);
+    background-color: var(--midnight);
     color: #fff;
   }
 
   [data-theme="dark"] .trust-board {
-    background: var(--surface-2);
+    background-color: var(--surface-2);
   }
 
   .trust-board :focus-visible {
@@ -31,7 +43,6 @@
   .trust-media {
     position: relative;
     isolation: isolate;
-    height: clamp(216px, 58cqi, 300px);
     overflow: hidden;
     border-radius: 22px;
     background: #2a2b30;
@@ -48,16 +59,58 @@
     position: absolute;
     inset: 0;
     z-index: -1;
-    background: linear-gradient(0deg, rgb(10 11 14 / 0.9), rgb(10 11 14 / 0.45) 38%, transparent 68%);
+    background: linear-gradient(0deg, rgb(10 11 14 / 0.92), rgb(10 11 14 / 0.46) 38%, transparent 70%);
+  }
+
+  /* A viewfinder's four corners, which refocus as the topic changes. */
+  .trust-frame {
+    --c: rgb(255 255 255 / 0.62);
+    position: absolute;
+    inset: 12px;
+    background:
+      linear-gradient(var(--c) 0 0) top left / 20px 1.5px,
+      linear-gradient(var(--c) 0 0) top left / 1.5px 20px,
+      linear-gradient(var(--c) 0 0) top right / 20px 1.5px,
+      linear-gradient(var(--c) 0 0) top right / 1.5px 20px,
+      linear-gradient(var(--c) 0 0) bottom left / 20px 1.5px,
+      linear-gradient(var(--c) 0 0) bottom left / 1.5px 20px,
+      linear-gradient(var(--c) 0 0) bottom right / 20px 1.5px,
+      linear-gradient(var(--c) 0 0) bottom right / 1.5px 20px;
+    background-repeat: no-repeat;
+    pointer-events: none;
+  }
+
+  [data-topic="prices"] .trust-media img {
+    transform: scale(1.08) translate(2%, 1%);
+  }
+
+  [data-topic="verified"] .trust-media img {
+    transform: scale(1.12) translate(-3%, 2%);
+  }
+
+  [data-topic="reviews"] .trust-media img {
+    transform: scale(1.05) translate(0, -2%);
+  }
+
+  [data-topic="prices"] .trust-frame {
+    inset: 18px;
+  }
+
+  [data-topic="verified"] .trust-frame {
+    inset: 14px;
+  }
+
+  [data-topic="reviews"] .trust-frame {
+    inset: 20px;
   }
 
   .trust-heading {
     position: absolute;
-    inset: auto 18px 16px;
+    inset: auto 26px 24px;
   }
 
   .trust h2 {
-    font: 550 clamp(31px, 5cqi, 50px)/1.04 var(--font-display);
+    font: 550 clamp(30px, min(7cqi, 7svh), 58px)/1.02 var(--font-display);
     letter-spacing: -0.045em;
   }
 
@@ -68,6 +121,7 @@
   }
 
   .trust-heading p {
+    max-width: 34ch;
     margin-top: 6px;
     color: rgb(255 255 255 / 0.84);
     font-size: 14px;
@@ -77,8 +131,8 @@
   /* A small chip to look at, a full-size target to tap. */
   .trust-credit {
     position: absolute;
-    top: 4px;
-    right: 10px;
+    top: 14px;
+    right: 24px;
     display: inline-flex;
     align-items: center;
     min-height: 44px;
@@ -96,6 +150,7 @@
 
   .trust-explore {
     container: explore / inline-size;
+    position: relative;
     display: grid;
     grid-template-rows: auto 1fr;
     gap: 10px;
@@ -128,10 +183,10 @@
     flex-direction: column;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 10px;
+    gap: 8px;
     min-width: 0;
-    min-height: 88px;
-    padding: 14px;
+    min-height: 84px;
+    padding: 13px 14px;
     border-radius: 18px;
     background: var(--tile);
     color: #fff;
@@ -160,14 +215,17 @@
     padding: 14px;
     border-radius: 22px;
     background: var(--tile);
+    box-shadow: inset 0 0 0 1px var(--edge);
+    touch-action: pan-y pinch-zoom;
   }
 
   .trust-stage > [role="tabpanel"] {
     grid-area: 1 / 1;
+    position: relative;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: 12px;
+    gap: clamp(10px, 1.8svh, 20px);
     min-width: 0;
     visibility: hidden;
     opacity: 0;
@@ -178,11 +236,34 @@
     opacity: 1;
   }
 
+  /* The topic's own icon, drawn large and faint where there is room to spare. */
+  .trust-mark {
+    display: none;
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: clamp(72px, 18cqi, 170px);
+    height: auto;
+    aspect-ratio: 1;
+    color: var(--gh-2);
+    stroke-width: 0.8;
+    opacity: 0.16;
+    pointer-events: none;
+  }
+
   .trust-lead {
     max-width: 40ch;
-    font: 500 16.5px/1.35 var(--font-display);
-    letter-spacing: -0.015em;
+    font: 500 clamp(16.5px, min(5cqi, 2.6svh), 22px)/1.3 var(--font-display);
+    letter-spacing: -0.02em;
     text-wrap: balance;
+  }
+
+  /* Whatever is under the answer's headline takes the spare height, up to a point. */
+  .trust-body {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    max-height: max(300px, 48svh);
   }
 
   .trust-note {
@@ -192,22 +273,31 @@
     line-height: 1.4;
   }
 
-  /* The path of one request. */
-  .trust-flow {
+  .trust-cards {
     display: grid;
-    gap: 8px;
+    flex: 1 0 auto;
+    grid-auto-rows: 1fr;
+    gap: 7px;
   }
 
-  .trust-flow li {
+  .trust-card,
+  .trust-tile {
+    border-radius: 16px;
+    background: var(--tile);
+    box-shadow: inset 0 0 0 1px var(--edge);
+  }
+
+  .trust-card {
     position: relative;
     display: flex;
     align-items: center;
     gap: 12px;
+    padding: 7px 10px;
     font-size: 13.5px;
     line-height: 1.35;
   }
 
-  .trust-flow li > span {
+  .trust-chip {
     display: flex;
     flex: none;
     align-items: center;
@@ -220,30 +310,53 @@
     color: var(--gh-1);
   }
 
-  .trust-flow li:last-child > span {
-    background: var(--golden-hour);
-    color: #16130d;
-  }
-
-  .trust-flow svg {
+  .trust-chip svg {
     width: 15px;
     height: 15px;
   }
 
-  .trust-flow li:last-child svg {
+  .trust-crafts {
+    background: var(--golden-hour);
+    color: #16130d;
+  }
+
+  .trust-crafts svg {
     width: 12px;
     height: 12px;
   }
 
-  .trust-flow li + li::before {
-    content: "";
-    position: absolute;
-    bottom: 100%;
-    left: 21.25px;
-    width: 1.5px;
-    height: 8px;
-    background: var(--gh-2);
-    opacity: 0.55;
+  /* A request's path and a review's steps, both counted in the order they happen. */
+  .trust-cards {
+    counter-reset: step;
+  }
+
+  .trust-cards li {
+    counter-increment: step;
+  }
+
+  /* In a list the review's number leads each row; standing cards show its icon and a large number instead. */
+  .trust-steps .trust-chip {
+    display: none;
+  }
+
+  .trust-steps li::before {
+    content: counter(step);
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.09);
+    color: var(--gh-1);
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+
+  .trust-steps li:last-child::before,
+  .trust-steps li:last-child .trust-chip {
+    background: var(--golden-hour);
+    color: #16130d;
   }
 
   .trust-estimate {
@@ -256,7 +369,7 @@
     flex-direction: column;
     justify-content: center;
     padding: 10px 14px;
-    border-radius: 15px;
+    border-radius: 16px;
     background: #f7f7f6;
     color: #0e0e10;
     font-size: 12px;
@@ -274,24 +387,35 @@
     color: #56565a;
   }
 
+  .trust-tile {
+    display: flex;
+    flex-direction: column;
+    padding: 10px 12px;
+  }
+
   .trust-list {
     display: grid;
-    gap: 4px;
+    flex: 1;
+    grid-auto-rows: 1fr;
     font-size: 13px;
     line-height: 1.4;
   }
 
   .trust-list li {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     gap: 7px;
+    padding-block: 3px;
+  }
+
+  .trust-list li + li {
+    border-top: 1px solid var(--edge);
   }
 
   .trust-list svg {
     flex: none;
     width: 15px;
     height: 15px;
-    margin-top: 1px;
     color: var(--gh-2);
   }
 
@@ -299,12 +423,6 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
-  }
-
-  .trust-checks > div {
-    padding: 10px;
-    border-radius: 14px;
-    background: var(--tile);
   }
 
   .trust-not {
@@ -382,53 +500,6 @@
     text-underline-offset: 4px;
   }
 
-  /* A review's four steps, in the order they happen. */
-  .trust-steps {
-    display: grid;
-    gap: 8px;
-    counter-reset: step;
-  }
-
-  .trust-steps li {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    font-size: 13.5px;
-    line-height: 1.35;
-    counter-increment: step;
-  }
-
-  .trust-steps li::before {
-    content: counter(step);
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    background: rgb(255 255 255 / 0.09);
-    color: var(--gh-1);
-    font-size: 12.5px;
-    font-weight: 600;
-  }
-
-  .trust-steps li:last-child::before {
-    background: var(--golden-hour);
-    color: #16130d;
-  }
-
-  .trust-steps li + li::after {
-    content: "";
-    position: absolute;
-    bottom: calc(100% - 1px);
-    left: 13.25px;
-    width: 1.5px;
-    height: 10px;
-    background: var(--gh-2);
-    opacity: 0.55;
-  }
-
   /* The narrowest phones: the longer column takes more of the room, so its words stay on one line. */
   @container explore (max-width: 299px) {
     .trust-checks {
@@ -436,7 +507,7 @@
       gap: 6px;
     }
 
-    .trust-checks > div {
+    .trust-checks .trust-tile {
       padding: 9px 7px;
     }
 
@@ -451,12 +522,11 @@
     .trust-checks .trust-list svg {
       width: 12px;
       height: 12px;
-      margin-top: 2px;
     }
   }
 
-  /* Room for the four topics in a row, and for the pictures to run across. */
-  @container explore (min-width: 540px) {
+  /* Room for the four topics in a row, and for the cards to stand side by side. */
+  @container explore (min-width: 500px) {
     .trust-tabs {
       grid-template-columns: repeat(4, minmax(0, 1fr));
     }
@@ -468,93 +538,155 @@
     }
 
     .trust-tabs button {
-      min-height: 108px;
+      min-height: clamp(96px, 13svh, 136px);
     }
 
     .trust-stage {
-      padding: 20px;
+      padding: clamp(16px, 2.6svh, 28px);
+    }
+
+    .trust-mark {
+      display: block;
     }
 
     .trust-lead {
-      font-size: clamp(20px, 3.4cqi, 24px);
-      line-height: 1.3;
-      letter-spacing: -0.025em;
+      max-width: min(22em, 82%);
+      font-size: clamp(20px, min(4.4cqi, 4.4svh), 38px);
+      line-height: 1.18;
+      letter-spacing: -0.03em;
     }
 
-    .trust-flow {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+    .trust-body {
+      min-height: 150px;
+    }
+
+    .trust-note {
+      margin-bottom: 10px;
+    }
+
+    .trust-cards {
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
       gap: 10px;
     }
 
-    .trust-flow li {
+    .trust-card {
       flex-direction: column;
       align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      padding: clamp(14px, 2.2svh, 22px) 14px;
+      font: 500 clamp(14px, min(2.4cqi, 2.4svh), 19px)/1.3 var(--font-display);
+      letter-spacing: -0.015em;
+    }
+
+    /* The gold rule across each card, which draws in card by card. */
+    .trust-cards .trust-card::after {
+      content: "";
+      position: absolute;
+      inset: 0 16px auto;
+      height: 2px;
+      border-radius: 2px;
+      background: var(--golden-hour);
+      transform-origin: left;
+    }
+
+    .trust-chip {
+      width: clamp(58px, 9svh, 76px);
+      height: clamp(40px, 6svh, 52px);
+    }
+
+    .trust-chip svg {
+      width: 19px;
+      height: 19px;
+    }
+
+    .trust-crafts svg {
+      width: 15px;
+      height: 15px;
+    }
+
+    .trust-steps .trust-chip {
+      display: flex;
+    }
+
+    .trust-cards li::before,
+    .trust-steps li:last-child::before {
+      content: counter(step);
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      width: auto;
+      height: auto;
+      border-radius: 0;
+      background: none;
+      color: rgb(241 228 198 / 0.2);
+      font: italic 400 clamp(56px, min(13cqi, 15svh), 150px)/1 var(--font-accent);
+      pointer-events: none;
+    }
+
+    .trust-estimate,
+    .trust-checks {
       gap: 10px;
-    }
-
-    .trust-flow li > span {
-      width: 58px;
-      height: 40px;
-    }
-
-    .trust-flow li + li::before {
-      top: 20px;
-      right: calc(100% + 6px);
-      bottom: auto;
-      left: auto;
-      width: calc(100% - 58px - 2px);
-      height: 1.5px;
     }
 
     .trust-estimate {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 16px;
+    }
+
+    .trust-price {
+      padding: 16px 20px;
+      font-size: 13px;
     }
 
     .trust-price strong {
-      font-size: clamp(22px, 4cqi, 27px);
+      margin-block: 6px;
+      font-size: clamp(22px, min(4.6cqi, 5svh), 38px);
     }
 
-    .trust-checks > div {
-      padding: 14px;
+    .trust-tile {
+      padding: 14px 16px;
     }
 
-    .trust-steps {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+    .trust-list {
+      font-size: clamp(13px, min(2.2cqi, 2.1svh), 16px);
+    }
+
+    .trust-list li {
       gap: 10px;
-    }
-
-    .trust-steps li {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 10px;
-    }
-
-    .trust-steps li + li::after {
-      top: 13.5px;
-      right: calc(100% + 6px);
-      bottom: auto;
-      left: auto;
-      width: calc(100% - 28px);
-      height: 1.5px;
     }
   }
 
   /* Wide: the photograph stands beside the answers. */
   @container trust (min-width: 900px) {
     .trust-board {
-      grid-template-columns: minmax(0, 0.68fr) minmax(0, 1fr);
-      padding: 12px;
+      grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr);
+      grid-template-rows: 1fr;
       gap: 12px;
+      padding: 12px;
     }
 
     .trust-media {
-      height: auto;
       min-height: 340px;
     }
 
     .trust-heading {
-      inset: auto 28px 28px;
+      inset: auto 34px 34px;
+    }
+
+    .trust h2 {
+      font-size: clamp(42px, min(6cqi, 10svh), 78px);
+      line-height: 0.98;
+    }
+
+    .trust h2 em {
+      display: block;
+    }
+
+    .trust-heading p {
+      margin-top: 14px;
+      font-size: 15px;
     }
   }
 
@@ -564,9 +696,246 @@
     }
   }
 
+  /* Phones: the topics lie flat, so the photograph and a whole answer share the screen with them. */
+  @media (max-width: 599px) {
+    .trust-tabs button {
+      flex-direction: row;
+      align-items: center;
+      justify-content: flex-start;
+      min-height: 54px;
+      padding: 7px 10px;
+      font-size: 13px;
+    }
+
+    .trust-tabs button svg {
+      width: 18px;
+      height: 18px;
+    }
+  }
+
+  @media (max-width: 599px) and (max-height: 780px) {
+    .trust {
+      padding-block-start: 10px;
+    }
+
+    .trust-board {
+      grid-template-rows: minmax(104px, 1fr) auto;
+      gap: 8px;
+      padding: 8px;
+    }
+
+    .trust-heading {
+      inset: auto 28px 24px;
+    }
+
+    .trust .trust-heading h2 {
+      font-size: 28px;
+    }
+
+    .trust-heading p {
+      display: none;
+    }
+
+    .trust-explore,
+    .trust-tabs {
+      gap: 6px;
+    }
+
+    .trust-pill {
+      width: calc((100% - 6px) / 2);
+      height: calc((100% - 6px) / 2);
+      border-radius: 14px;
+      translate: calc(var(--x) * (100% + 6px)) calc(var(--y) * (100% + 6px));
+    }
+
+    .trust-tabs button {
+      min-height: 46px;
+      padding-block: 5px;
+      border-radius: 14px;
+      font-size: 12.5px;
+      line-height: 1.2;
+    }
+
+    .trust-stage {
+      padding: 11px;
+    }
+
+    .trust-lead {
+      font-size: 15.5px;
+    }
+
+    .trust-cards {
+      gap: 5px;
+    }
+
+    .trust-card {
+      padding-block: 5px;
+    }
+  }
+
+  /* A phone on its side: the photograph narrows and everything beside it tightens. */
+  @media (min-width: 600px) and (max-height: 560px) {
+    /* Inset from the sides, clear of the floating buttons and a phone's notch. */
+    .trust {
+      padding: 10px max(68px, env(safe-area-inset-right)) 10px max(68px, env(safe-area-inset-left));
+    }
+
+    .trust-board {
+      grid-template-columns: minmax(0, 0.42fr) minmax(0, 1fr);
+      grid-template-rows: 1fr;
+      gap: 8px;
+      padding: 8px;
+    }
+
+    .trust-media {
+      min-height: 0;
+    }
+
+    .trust-heading {
+      inset: auto 28px 26px;
+    }
+
+    .trust .trust-heading h2 {
+      font-size: 28px;
+    }
+
+    .trust h2 em {
+      display: block;
+    }
+
+    .trust-heading p,
+    .trust-credit,
+    .trust-mark {
+      display: none;
+    }
+
+    .trust-tabs {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .trust-pill {
+      width: calc((100% - 18px) / 4);
+      height: 100%;
+      translate: calc(var(--i) * (100% + 6px)) 0;
+    }
+
+    .trust-tabs button {
+      gap: 4px;
+      min-height: 56px;
+      padding: 7px 8px;
+      border-radius: 14px;
+      font-size: 11.5px;
+      line-height: 1.2;
+    }
+
+    .trust-pill {
+      border-radius: 14px;
+    }
+
+    .trust-tabs button svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    .trust-stage {
+      padding: 10px;
+    }
+
+    .trust-stage > [role="tabpanel"] {
+      gap: 8px;
+    }
+
+    .trust-lead {
+      max-width: none;
+      font-size: 15px;
+    }
+
+    .trust-body {
+      min-height: 0;
+    }
+
+    .trust-note {
+      margin-bottom: 4px;
+    }
+
+    .trust-cards {
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+      gap: 6px;
+    }
+
+    .trust-card {
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 9px;
+      font-size: 12px;
+    }
+
+    .trust-chip {
+      width: 40px;
+      height: 26px;
+    }
+
+    .trust-steps .trust-chip {
+      display: flex;
+    }
+
+    .trust-cards li::before,
+    .trust-steps li:last-child::before {
+      display: none;
+    }
+
+    .trust-estimate {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .trust-price,
+    .trust-tile {
+      padding: 8px 10px;
+    }
+
+    .trust-price strong {
+      font-size: 20px;
+    }
+
+    .trust-list {
+      font-size: 12px;
+    }
+  }
+
+  /* On phones the quick-navigation bar floats over the foot of the screen, so the board stops above it. */
+  @media (max-width: 639px) {
+    body:has(.dock) .trust {
+      padding-bottom: calc(86px + env(safe-area-inset-bottom));
+    }
+  }
+
   @media (hover: hover) and (pointer: fine) {
+    .trust-board::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: radial-gradient(520px circle at var(--mx, 50%) var(--my, 50%), rgb(209 174 124 / 0.17), transparent 68%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .trust-board:hover::before {
+      opacity: 1;
+    }
+
     .trust-tabs button[aria-selected="false"]:hover {
       background: rgb(255 255 255 / 0.12);
+    }
+
+    .trust-card:hover,
+    .trust-tile:hover {
+      background-color: rgb(255 255 255 / 0.1);
+      transform: translateY(-3px);
     }
 
     .trust-credit:hover span {
@@ -579,7 +948,9 @@
   @media (forced-colors: active) {
     .trust-board,
     .trust-tabs button,
-    .trust-stage {
+    .trust-stage,
+    .trust-card,
+    .trust-tile {
       border: 1px solid CanvasText;
     }
 
@@ -613,6 +984,18 @@
       transition: color 0.25s, background-color 0.25s;
     }
 
+    .trust-media img {
+      transition: transform 0.9s var(--ease-out);
+    }
+
+    .trust-frame {
+      transition: inset 0.5s var(--ease-out);
+    }
+
+    .trust-board::before {
+      transition: opacity 0.35s;
+    }
+
     /* The old answer leaves quickly as the new one comes in, so the space is never blank. */
     .trust-stage > [role="tabpanel"] {
       transition: opacity 0.14s, visibility 0s 0.14s;
@@ -620,6 +1003,32 @@
 
     .trust-stage > [data-on] {
       transition: opacity 0.28s var(--ease-out), visibility 0s;
+    }
+
+    /* Its cards then rise into place one after another. */
+    .trust-rise {
+      opacity: 0;
+      translate: 0 16px;
+      transition: opacity 0.14s, translate 0.14s, transform 0.25s var(--ease-out), background-color 0.25s;
+    }
+
+    .trust-stage > [data-on] .trust-rise {
+      opacity: 1;
+      translate: 0;
+      transition:
+        opacity 0.4s var(--ease-out) calc(var(--n) * 80ms),
+        translate 0.55s var(--ease-out) calc(var(--n) * 80ms),
+        transform 0.25s var(--ease-out),
+        background-color 0.25s;
+    }
+
+    .trust-card::after {
+      transform: scaleX(0);
+    }
+
+    .trust-stage > [data-on] .trust-card::after {
+      transform: scaleX(1);
+      transition: transform 0.6s var(--ease-out) calc(var(--n) * 140ms + 150ms);
     }
   }
 
