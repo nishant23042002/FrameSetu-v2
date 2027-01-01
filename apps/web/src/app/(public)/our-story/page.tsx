@@ -18,6 +18,15 @@ export const metadata: Metadata = {
 
 const founders = [
   {
+    id: "vijay-more",
+    name: "Vijay More",
+    role: "Founder & CEO",
+    bio: "Leading the vision, business strategy, brand development and overall growth of FRAMESETU.",
+    portrait: "/media/story/vijay-more.webp",
+    alt: "Black and white portrait of Vijay More",
+    instagram: "i_viijaymore",
+  },
+  {
     id: "bharat-thakre",
     name: "Bharat Thakre",
     role: "Co-Founder",
@@ -26,15 +35,6 @@ const founders = [
     portrait: "/media/story/bharat-thakre.webp",
     alt: "Bharat Thakre holding a camera",
     instagram: "bharat_thakre_",
-  },
-  {
-    id: "vijay-more",
-    name: "Vijay More",
-    role: "Founder & CEO",
-    bio: "Leading the vision, business strategy, brand development and overall growth of FRAMESETU.",
-    portrait: "/media/story/vijay-more.webp",
-    alt: "Black and white portrait of Vijay More",
-    instagram: "i_viijaymore",
   },
   {
     id: "nishant-sapkal",
